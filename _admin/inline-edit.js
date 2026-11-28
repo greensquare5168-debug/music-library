@@ -17,6 +17,7 @@
   var OWNER_EMAILS = ['greensquare5168@gmail.com','Linxiaolong0395@gmail.com'];
   var SB_URL = '', SB_KEY = '';
   try { SB_URL = (window.SUPABASE_URL || '').trim(); SB_KEY = (window.SUPABASE_ANON_KEY || '').trim(); } catch (e) {}
+  try{ window.__U4IE_KEYS = { url: !!SB_URL, keyLen: (SB_KEY||'').length, cfgScript: !!document.querySelector('script[src*="supabase-config"]'), me: !!window.__U4_ME }; }catch(e){}
   if (!SB_URL || SB_KEY.length < 20) { try{ window.__U4IE_SKIP='no-supabase-config'; }catch(e){} return; }   // 這頁沒有 supabase-config.js → 不啟用
 
   /* 2026-11-27 16:25 修：新版 supabase-js 把 session 存在「扁平」結構，
