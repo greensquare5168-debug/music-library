@@ -85,6 +85,7 @@
      光讀 localStorage 不可靠（新版 supabase 把 token 分段存、key 名可能是 sb-<ref>-auth-token，
      也可能存到 sessionStorage）。改成：讀不到就直接問 Supabase /auth/v1/user 一次，
      拿到 email 才算數；結果快取在 window.__u4ieWho，避免每頁重問。 */
+  try{ window.__U4IE_MARK = (window.__U4IE_MARK||[]); window.__U4IE_MARK.push('A3-after-sbSession'); }catch(e){}
   var AUTH_URL = SB_URL.replace(/\/$/, '') + '/auth/v1/user';
   function rawKey() {
     try {
