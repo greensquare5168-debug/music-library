@@ -178,6 +178,12 @@
      改成：只有「曲目頁」才啟用完整就地編輯；其他頁面仍顯示 ✏️，
      點下去說明「這頁目前不支援就地編輯」，不再整支腳本提前結束。 */
   var IS_TRACK = PATH.indexOf('/罐頭音樂研究所/圖書館音樂/') >= 0;
+  /* 2026-11-28 22:55（孝瓏問「為什麼這頁不能編輯」）：
+     節目頁（使用公司／品牌／節目／集）也要能就地編輯。
+     這類頁面的「曲名／作者／使用作品」位於 .album-card 內的 h1 + ul.entries，
+     與曲目頁同一套解析（pickText / pickArtist / pickUsage），所以直接放行。
+     仍然白名單制：只認 罐頭音樂研究所/ 底下、且頁面有 .album-card 的頁面。 */
+  var IS_PROGRAM = PATH.indexOf('/罐頭音樂研究所/') >= 0 && !!document.querySelector('.album-card');
 
   /* rel：從 GitHub Pages 根算起，例如 罐頭音樂研究所/圖書館音樂/<品牌>/<專輯>/<曲目>/index.html */
   function relPath() {
@@ -575,8 +581,8 @@
     b.type = 'button';
     b.title = '就地編輯這一頁（站主）';
     b.onclick = function () {
-      if (!IS_TRACK) {
-        alert('這一頁（' + (document.querySelector('h1') ? document.querySelector('h1').textContent.trim() : '目前頁面') + '）目前還不能就地編輯。\n\n可以就地編輯的是「圖書館音樂」裡的曲目頁（曲名／作者／使用作品／✓）。\n要我開放這一頁，跟我說一聲。');
+      if (!IS_TRACK && !IS_PROGRAM) {
+        alert('這一頁（' + (document.querySelector('h1') ? document.querySelector('h1').textContent.trim() : '目前頁面') + '）目前還不能就地編輯。\n\n可以就地編輯的是「圖書館音樂」的曲目頁，以及「使用公司」下的節目集數頁（曲名／作者／使用作品）。\n要我開放這一頁，跟我說一聲。');
         return;
       }
       if (EDIT) { exitEditor(true); return; }
