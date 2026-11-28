@@ -577,14 +577,20 @@
      appendChild 直接丟錯、整支腳本死掉（這才是 ✏️ 一直不出現的真正原因，前面兩次都不是）
      → 沒 head 就掛在 documentElement，兩個都沒有就等 DOM 好了再掛 */
   function injectCSS() {
-    var host = document.head || document.documentElement;
-    if (!host) return false;
-    var style = document.createElement('style');
-    style.textContent = CSS;
-    host.appendChild(style);
-    return true;
+    try{
+      var host = document.head || document.documentElement;
+      if (!host) return false;
+      var style = document.createElement('style');
+      style.textContent = CSS;
+      host.appendChild(style);
+      return true;
+    }catch(e){ try{ window.__U4IE_CSSERR = String(e && e.message || e); }catch(_){} return false; }
   }
-  if (!injectCSS()) {
+  /* 2026-11-28 修正：原本 injectCSS() 若丟錯（CSS 變數問題等）會直接中斷 IIFE，
+     後面的 boot()／DOMContentLoaded 註冊全部沒執行 → ✏️ 永遠不出現（實測 boots=0）
+     → 改成：CSS 失敗也一定要繼續跑 boot */
+  try{ window.__U4IE_CSS = injectCSS(); }catch(e){ try{ window.__U4IE_CSSERR = String(e && e.message || e); }catch(_){} window.__U4IE_CSS = false; }
+  if (!window.__U4IE_CSS) {
     document.addEventListener('DOMContentLoaded', function () { injectCSS(); boot(); });
   }
 
