@@ -18,6 +18,7 @@
   var SB_URL = '', SB_KEY = '';
   try { SB_URL = (window.SUPABASE_URL || '').trim(); SB_KEY = (window.SUPABASE_ANON_KEY || '').trim(); } catch (e) {}
   try{ window.__U4IE_KEYS = { url: !!SB_URL, keyLen: (SB_KEY||'').length, cfgScript: !!document.querySelector('script[src*="supabase-config"]'), me: !!window.__U4_ME }; }catch(e){}
+  try{ window.__U4IE_MARK = (window.__U4IE_MARK||[]); window.__U4IE_MARK.push('A-keys'); }catch(e){}
   if (!SB_URL || SB_KEY.length < 20) { try{ window.__U4IE_SKIP='no-supabase-config'; }catch(e){} return; }   // 這頁沒有 supabase-config.js → 不啟用
 
   /* 2026-11-27 16:25 修：新版 supabase-js 把 session 存在「扁平」結構，
@@ -594,6 +595,7 @@
     document.addEventListener('DOMContentLoaded', function () { injectCSS(); boot(); });
   }
 
+  try{ window.__U4IE_MARK = (window.__U4IE_MARK||[]); window.__U4IE_MARK.push('B-before-boot-def'); }catch(e){}
   /* 2026-11-27 17:25：載入結果做個 console 標記，出問題時一眼看得懂 */
   function boot() {
     try{ window.__U4IE_BOOTS=((window.__U4IE_BOOTS||0)+1); }catch(e){}
@@ -623,6 +625,7 @@
       }
     });
   }
+  try{ window.__U4IE_MARK = (window.__U4IE_MARK||[]); window.__U4IE_MARK.push('C-reached-end rs='+document.readyState); }catch(e){}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   [400, 1200, 2500].forEach(function (t) { setTimeout(boot, t); });
