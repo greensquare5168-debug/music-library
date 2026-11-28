@@ -9,6 +9,11 @@
      - 不 import 任何套件：直接讀 Supabase 存在 localStorage 的登入 session
 */
 (function () {
+  /* 2026-11-28 診斷：把執行期錯誤記在 window.__U4IE_ERR，方便遠端確認為什麼 ✏️ 不出現 */
+  try{ window.addEventListener('error', function(ev){
+    window.__U4IE_ERR = (window.__U4IE_ERR||[]);
+    window.__U4IE_ERR.push((ev.message||'')+' @'+(ev.filename||'').split('/').pop()+':'+(ev.lineno||''));
+  }); }catch(e){}
   var OWNER_EMAILS = ['greensquare5168@gmail.com','Linxiaolong0395@gmail.com'];
   var SB_URL = '', SB_KEY = '';
   try { SB_URL = (window.SUPABASE_URL || '').trim(); SB_KEY = (window.SUPABASE_ANON_KEY || '').trim(); } catch (e) {}
