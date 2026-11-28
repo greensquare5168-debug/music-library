@@ -119,6 +119,7 @@
       var m0 = { email: String(window.__U4_ME.email), isOwner: isOwnerOf(window.__U4_ME.email), exp: Date.now() + 300000 };
       window.__u4ieWho = m0; return m0;
     }
+    probeServer();
     var fast = readFast();
     if (fast.email && fast.isOwner) return fast;
     var ak = rawKey();
@@ -177,6 +178,20 @@
      連 ✏️ 都不會出現（等於半個站的編輯器都消失）。
      改成：只有「曲目頁」才啟用完整就地編輯；其他頁面仍顯示 ✏️，
      點下去說明「這頁目前不支援就地編輯」，不再整支腳本提前結束。 */
+  try{ window.__U4IE_SERVER_READY = false; }catch(e){}
+  function probeServer() {
+    /* 探一下 site_edits 表在不在：沒有表 → 存檔一定失敗，先讓她知道 */
+    if (!SB_URL || !SB_KEY) return;
+    var s = null;
+    try { s = sbSession(); } catch (e) {}
+    var tok = (s && s.access_token) || SB_KEY;
+    fetch(SB_URL.replace(/\/+$/, '') + '/rest/v1/site_edits?select=id&limit=1', {
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok }
+    }).then(function (r) {
+      window.__U4IE_SERVER_READY = (r.status === 200 || r.status === 206);
+      window.__U4IE_SERVER_CODE = r.status;
+    }).catch(function () { window.__U4IE_SERVER_READY = false; });
+  }
   var IS_TRACK = PATH.indexOf('/罐頭音樂研究所/圖書館音樂/') >= 0;
   /* 2026-11-28 22:55（孝瓏問「為什麼這頁不能編輯」）：
      節目頁（使用公司／品牌／節目／集）也要能就地編輯。
@@ -184,6 +199,7 @@
      與曲目頁同一套解析（pickText / pickArtist / pickUsage），所以直接放行。
      仍然白名單制：只認 罐頭音樂研究所/ 底下、且頁面有 .album-card 的頁面。 */
   var IS_PROGRAM = PATH.indexOf('/罐頭音樂研究所/') >= 0 && !!document.querySelector('.album-card');
+  /* window.__U4IE_SERVER_READY 由 login.js / 本檔檢查設定：後端表存在才會是 true（預設 false） */
 
   /* rel：從 GitHub Pages 根算起，例如 罐頭音樂研究所/圖書館音樂/<品牌>/<專輯>/<曲目>/index.html */
   function relPath() {
@@ -581,6 +597,12 @@
     b.type = 'button';
     b.title = '就地編輯這一頁（站主）';
     b.onclick = function () {
+      /* 2026-11-28 22:58：雲端中繼資料表 site_edits 還沒建（Supabase 後台 SQL 未執行）→
+         按 ✏️ 只會白改。先講清楚，不讓她白花時間。 */
+      if (!window.__U4IE_SERVER_READY) {
+        alert('編輯器後端還沒就緒（雲端存檔表 site_edits 尚未建立），現在改了也存不進去。\n\nU4 已在催：需要在 Supabase 後台跑一段 SQL（一次性）。\n建好之後我會在頻道通知妳，那時再編輯。');
+        return;
+      }
       if (!IS_TRACK && !IS_PROGRAM) {
         alert('這一頁（' + (document.querySelector('h1') ? document.querySelector('h1').textContent.trim() : '目前頁面') + '）目前還不能就地編輯。\n\n可以就地編輯的是「圖書館音樂」的曲目頁，以及「使用公司」下的節目集數頁（曲名／作者／使用作品）。\n要我開放這一頁，跟我說一聲。');
         return;
