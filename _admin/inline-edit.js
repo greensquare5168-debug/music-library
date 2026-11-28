@@ -26,6 +26,7 @@
      2026-11-27 16:45 再修：新版 key 可能是 sb-<ref>-auth-token（單一值）或
      sb-<ref>-auth-token.<分段序號>（大 token 被切成多段存在多個 key），
      要先把同前綴的分段組回來再 parse，否則一律 parse 失敗 → 誤判沒登入 */
+  try{ window.__U4IE_MARK = (window.__U4IE_MARK||[]); window.__U4IE_MARK.push('A2-after-skip'); }catch(e){}
   function readSessionFrom(raw) {
     var o = null;
     try { o = JSON.parse(raw || 'null'); } catch (e) { return null; }
