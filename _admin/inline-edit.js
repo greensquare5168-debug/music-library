@@ -172,7 +172,12 @@
   /* 只在「曲目頁」啟用（路徑含 /罐頭音樂研究所/圖書館音樂/）
      2026-11-27 16:50 修：PATH 原本宣告在這行之後 → 上面 debug 那行會 ReferenceError，
      整支腳本直接掛掉（✏️ 永遠不出現）。改成先宣告、且 debug 不依賴它。 */
-  if (PATH.indexOf('/罐頭音樂研究所/圖書館音樂/') < 0) return;
+  /* 2026-11-28 修正（孝瓏：「還是沒有編輯器」）：
+     原本這裡是「不是圖書館音樂曲目頁就直接 return」→ 使用公司／節目頁／專輯頁
+     連 ✏️ 都不會出現（等於半個站的編輯器都消失）。
+     改成：只有「曲目頁」才啟用完整就地編輯；其他頁面仍顯示 ✏️，
+     點下去說明「這頁目前不支援就地編輯」，不再整支腳本提前結束。 */
+  var IS_TRACK = PATH.indexOf('/罐頭音樂研究所/圖書館音樂/') >= 0;
 
   /* rel：從 GitHub Pages 根算起，例如 罐頭音樂研究所/圖書館音樂/<品牌>/<專輯>/<曲目>/index.html */
   function relPath() {
@@ -570,6 +575,10 @@
     b.type = 'button';
     b.title = '就地編輯這一頁（站主）';
     b.onclick = function () {
+      if (!IS_TRACK) {
+        alert('這一頁（' + (document.querySelector('h1') ? document.querySelector('h1').textContent.trim() : '目前頁面') + '）目前還不能就地編輯。\n\n可以就地編輯的是「圖書館音樂」裡的曲目頁（曲名／作者／使用作品／✓）。\n要我開放這一頁，跟我說一聲。');
+        return;
+      }
       if (EDIT) { exitEditor(true); return; }
       enterEditor();
     };
