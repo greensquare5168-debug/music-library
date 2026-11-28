@@ -590,6 +590,7 @@
 
   /* 2026-11-27 17:25：載入結果做個 console 標記，出問題時一眼看得懂 */
   function boot() {
+    try{ window.__U4IE_BOOTS=((window.__U4IE_BOOTS||0)+1); }catch(e){}
     try {
       if (window.__u4ieBooted && !document.querySelector('.u4ie-btn') && !document.querySelector('.u4ie-login')) {}
       window.__u4ieBooted = 1;
