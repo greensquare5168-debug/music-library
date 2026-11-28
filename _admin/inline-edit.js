@@ -599,8 +599,11 @@
     b.onclick = function () {
       /* 2026-11-28 22:58：雲端中繼資料表 site_edits 還沒建（Supabase 後台 SQL 未執行）→
          按 ✏️ 只會白改。先講清楚，不讓她白花時間。 */
-      if (!window.__U4IE_SERVER_READY) {
-        alert('編輯器後端還沒就緒（雲端存檔表 site_edits 尚未建立），現在改了也存不進去。\n\nU4 已在催：需要在 Supabase 後台跑一段 SQL（一次性）。\n建好之後我會在頻道通知妳，那時再編輯。');
+      if (window.__U4IE_SERVER_READY === false) {
+        var what = (window.__U4IE_SERVER_CODE === 404)
+          ? '編輯器後端還沒就緒（雲端存檔表 site_edits 尚未建立），現在改了也存不進去。'
+          : '還沒確認到編輯器後端（可能是網路或登入狀態），先別改，免得白做。';
+        alert(what + '\n\nU4 已在處理，後端一好我會在頻道通知妳，那時候再編輯這頁。');
         return;
       }
       if (!IS_TRACK && !IS_PROGRAM) {
