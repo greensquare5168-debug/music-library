@@ -483,6 +483,7 @@
     var sels = ['h1', '.song-title', '.track-title', 'h2'];
     for (var i = 0; i < sels.length; i++) { var q = document.querySelector(sels[i]); if (q && q.textContent.trim()) { h1 = q; break; } }
     EDIT.h1 = h1;
+    EDIT.origTitle = pickText();
     if (h1) {
       var tv = pickText();
       var tInp = fieldEl('input', tv, '曲名');
@@ -508,6 +509,7 @@
       EDIT.syntheticArtist = true;
     }
     EDIT.artistEl = aEl;
+    EDIT.origArtist = pickArtist();
     if (aEl) {
       var av = pickArtist();
       var aInp = fieldEl('input', av, '作者');
@@ -522,6 +524,7 @@
 
     /* 2026-11-29：就地編輯 —— 用 pickUsage() 的結果當基準，DOM 只換「真正符合條件」的那幾列 */
     usage = pickUsage();
+    EDIT.origUsage = usage.map(function (u) { return { href: u.href, title: u.title, label: u.label || '' }; });
 
     /* 找出真正的使用作品 <li>（href 與 pickUsage 收的完全一致） */
     var allLinks = Array.prototype.slice.call(
@@ -555,6 +558,7 @@
         return (s && /lbl/.test(s.className || '')) ? s : null;
       })();
       var orig = { label: u.label || (lblEl ? (lblEl.textContent || '').replace(/^[（(]|[）)]$/g, '').trim() : '') };
+      u._orig = { href: u.href || '', title: u.title || '', label: orig.label || '' };   /* 原地改：記住原值，只送有動的 */
       li.innerHTML = '';
       li.style.cssText = 'display:block;margin-bottom:8px';
 
@@ -691,6 +695,28 @@
     if (btn) { btn.textContent = '✏️'; btn.title = '就地編輯這一頁（站主）'; }
   }
 
+  function showPushButton() {
+    if (document.querySelector('.u4ie-push')) return;
+    var pb = document.createElement('button');
+    pb.type = 'button';
+    pb.className = 'u4ie-push';
+    pb.textContent = '🚀 推上線';
+    pb.style.cssText = 'margin-left:8px;border:1px solid #2f6feb;background:#2f6feb;color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer';
+    pb.onclick = function () {
+      pb.disabled = true; pb.textContent = '推送中…';
+      fetch(LOCAL_BASE + '/push', { method: 'POST' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          setMsg(d.ok ? '🚀 ' + (d.message || '已推上線') : '❌ ' + (d.error || d.message || '推不上去'), !!d.ok);
+        })
+        .catch(function () { setMsg('❌ 推不上去：連不到你電腦上的編輯器', false); })
+        .then(function () { pb.disabled = false; pb.textContent = '🚀 推上線'; });
+    };
+    var mm = (EDIT && EDIT.msgEl) ? EDIT.msgEl : null;
+    if (mm && mm.parentNode) mm.parentNode.insertBefore(pb, mm.nextSibling);
+    else document.body.appendChild(pb);
+  }
+
   async function doSaveAll(btnEl) {
     if (!EDIT) return;
     var go = btnEl || (EDIT.bar && EDIT.bar.querySelector('.u4ie-save'));
@@ -699,6 +725,37 @@
     var items = usage.filter(function (u) { return (u.href || '').trim() && (u.title || '').trim(); });
     if (go) { go.disabled = true; go.textContent = '送出中…'; }
     var sent = 0, errs = [];
+    /* 本機模式：原地改 —— 只把「動過的」送出去，其他 HTML 一字不動 */
+    if (LOCAL) {
+      var payload = { usage: [] };
+      if (title !== (EDIT.origTitle || '')) payload.title = title;
+      if (artist !== (EDIT.origArtist || '')) payload.artist = artist;
+      var keptKeys = {};
+      usage.forEach(function (u) {
+        var to = { href: (u.href || '').trim(), title: (u.title || '').trim(), label: (u.label || '').trim() };
+        if (!to.href || !to.title) { if (u._orig) { /* 清空 = 刪除 */ } return; }
+        var o = u._orig || null;
+        payload.usage.push({ from: o, to: to });
+        if (o) keptKeys[o.href + '|' + o.title] = 1;
+      });
+      (EDIT.origUsage || []).forEach(function (o) {
+        if (!keptKeys[o.href + '|' + o.title]) payload.usage.push({ from: { href: o.href, title: o.title, label: o.label }, to: null });
+      });
+      try {
+        await submit('patch', payload);
+        sent = 1;
+        setMsg('✅ 已存到你的電腦（只改了你動的地方）。要讓官網更新，按旁邊的「推上線」。', true);
+        EDIT.origTitle = title; EDIT.origArtist = artist;
+        EDIT.origUsage = usage.map(function (u) { return { href: u.href, title: u.title, label: u.label || '' }; });
+        usage.forEach(function (u) { u._orig = { href: u.href, title: u.title, label: u.label || '' }; });
+        showPushButton();
+      } catch (e) {
+        setMsg('❌ ' + e.message, false);
+      } finally {
+        if (go) { go.disabled = false; go.textContent = '💾 儲存並上線'; }
+      }
+      return;
+    }
     try {
       try { await submit('save_title', { title: title, artist: artist }); sent++; }
       catch (e) { errs.push('曲名／作者：' + e.message); }
@@ -711,25 +768,7 @@
         dirty = false;
         if (LOCAL) {
           setMsg('✅ 已存到你的電腦（' + sent + ' 項）。要讓官網更新，按旁邊的「推上線」。', true);
-          if (!document.querySelector('.u4ie-push')) {
-            var pb = document.createElement('button');
-            pb.type = 'button';
-            pb.className = 'u4ie-push';
-            pb.textContent = '🚀 推上線';
-            pb.style.cssText = 'margin-left:8px;border:1px solid #2f6feb;background:#2f6feb;color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer';
-            pb.onclick = function () {
-              pb.disabled = true; pb.textContent = '推送中…';
-              fetch(LOCAL_BASE + '/push', { method: 'POST' })
-                .then(function (r) { return r.json(); })
-                .then(function (d) {
-                  setMsg(d.ok ? '🚀 ' + (d.message || '已推上線') : '❌ ' + (d.error || d.message || '推不上去'), !!d.ok);
-                })
-                .catch(function () { setMsg('❌ 推不上去：連不到你電腦上的編輯器', false); })
-                .then(function () { pb.disabled = false; pb.textContent = '🚀 推上線'; });
-            };
-            var mm = (EDIT && EDIT.msgEl) ? EDIT.msgEl : null;
-            if (mm && mm.parentNode) mm.parentNode.insertBefore(pb, mm.nextSibling);
-          }
+          showPushButton();
         } else {
           setMsg('✅ 已送出 ' + sent + ' 項修改，約 1–3 分鐘官網更新（按重新整理可看結果）。', true);
         }
