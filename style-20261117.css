@@ -899,7 +899,8 @@ html:not(.ktree-ready) .treebox>*{animation:ktreeReveal .01s linear 1.5s forward
 @media(max-width:1200px){.albumlist.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:980px){.albumlist.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.albumlist.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.albumlist.cards>li{display:block;border:none;padding:0;background:none;cursor:pointer}
+.albumlist.cards>li{display:flex;border:none;padding:0;background:none;cursor:pointer}
+.albumlist.cards>li>a.row{flex:1 1 auto}
 .albumlist.cards a.row{display:flex !important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;
   background:#fff;border:1px solid #e6ebf2;border-radius:14px;overflow:hidden;padding:0 !important;
   box-shadow:0 1px 2px rgba(16,24,40,.05);transition:box-shadow .15s ease,transform .15s ease;height:100%}
@@ -1780,6 +1781,9 @@ html body[data-season="yoyo點點名專輯"] .album-card > .entryimg img{max-wid
 /* 2026-11-29 孝瓏：YOYO點點名專輯 index 頁方框卡片 → 封面完整顯示不變形（contain + 白底，垂直置中） */
 html body[data-show="yoyo點點名"] .albumlist.cards .cover[style*="yoyo-albums"]{background-color:#fff !important;background-size:contain !important;background-position:center center !important;background-repeat:no-repeat !important;border-bottom:1px solid #eef1f6}
 
+/* 2026-11-29 孝瓏：YOYO點點名 單元 index 方框卡片（比照專輯頁；無封面用問號佔位，不出現黑塊） */
+html body[data-season="yoyo點點名 單元"] .albumlist.cards .cover{background-color:#eef2f8 !important;background-size:cover !important;background-position:center center !important;background-repeat:no-repeat !important;border-bottom:1px solid #eef1f6}
+html body[data-season="yoyo點點名 單元"] .albumlist.cards .rn{min-height:2.84em;-webkit-line-clamp:2}
 /* 2026-11-29 孝瓏：YOYO點點名 index 三類分隔標題（季集／圖像單元／單元）→ 橫線標題，與片尾曲同款 */
 html body[data-show="yoyo點點名"] .album-card > .unit.ad.ycat{font-size:16px !important;font-weight:500 !important;text-align:left;
   padding:2px 0 5px !important;margin:10px 0 0 !important;border-bottom:2px solid #8fa3bd;border-radius:0 !important;background:none !important;
