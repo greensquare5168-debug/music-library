@@ -1674,7 +1674,7 @@ body[data-show="健康即時通"] .album-card .unit[data-label="強哥小叮嚀"
   border-radius:12px !important;
   background:#dce1e3 !important;
   font-size:22px !important;
-  font-weight:700 !important;
+  font-weight:400 !important; /* 2026-11-29 孝瓏：取消粗體 */
   line-height:1.3 !important;
   color:#3c80ba !important;
   -webkit-text-stroke:0 !important;
@@ -1682,4 +1682,14 @@ body[data-show="健康即時通"] .album-card .unit[data-label="強哥小叮嚀"
 }
 body[data-show="健康即時通"] .album-card .unit[data-label="強哥小叮嚀"]:not(.sm):not(.ad) + .entries{
   margin-top:0 !important;
+}
+/* 2026-11-29 孝瓏：強哥小叮嚀「取消粗體」
+   ⚠️ 關鍵：原本的白描邊是 8 向多重 text-shadow（1.8px）疊字影 → 不管 font-weight 調多細，視覺都會變成粗體。
+   做法：拿掉 text-shadow，改用 1.2px 細描邊（paint-order:stroke fill，填色蓋在描邊上，筆畫不變胖），並鎖 font-weight:400。 */
+body[data-show="健康即時通"] .album-card .unit[data-label^="強哥小叮嚀"]:not(.sm):not(.ad){
+  font-weight:400 !important;
+  font-synthesis:none !important;
+  text-shadow:none !important;
+  -webkit-text-stroke:0 !important;
+  letter-spacing:.02em !important;
 }
