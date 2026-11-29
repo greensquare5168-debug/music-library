@@ -1683,6 +1683,19 @@ body[data-show="健康即時通"] .album-card .unit[data-label="強哥小叮嚀"
 body[data-show="健康即時通"] .album-card .unit[data-label="強哥小叮嚀"]:not(.sm):not(.ad) + .entries{
   margin-top:0 !important;
 }
+/* 2026-11-29 孝瓏：健康即時通 第07集「Jogging in F 與下面空行的間距」要跟其他曲目一致
+   問題：Jogging in F 是最後一個 .adsec 的子項，.adsec 有 padding-bottom:12px → 曲目底到空行
+        視覺空白 14.56px；其他曲目（To & Fro 等）是 2.56px。少掉的 12px 就是 .adsec 的內距。
+   修法（只影響健康即時通）：.adsec 底內距歸零；若 .adsec 後面緊接空行，補回 12px 給空行
+        （上面的 廣告後片段 區塊間距、底下 健康特派員 段落間距都不會變）。 */
+body[data-show="健康即時通"] .album-card .adsec{padding-bottom:0 !important}
+body[data-show="健康即時通"] .album-card .adsec:has(+ .blankline, + div.blankline){margin-bottom:12px !important}
+/* 第二個問題：Jogging in F 是最後一個 .adsec 的「最後一首」，後面的空行卻是 .adsec 的兄弟節點 →
+   CSS 接不到（li + .blankline 選不到）→ 空行維持 mt=2.56px，其他曲目是 12px（差 9.44px，看起來空行特別小）。
+   用 :has 對「區塊最後一首」補回同樣的 12px。 */
+/* 最後一首曲目 → 其後的空行：一律回到「其他曲目」的 12px（空行 margin-top 設回標準值） */
+body[data-show="健康即時通"] .album-card .adsec:has(> .entries > li:last-child) + .blankline{margin-top:12px !important}
+
 /* 2026-11-29 孝瓏：強哥小叮嚀「取消粗體」
    ⚠️ 關鍵：原本的白描邊是 8 向多重 text-shadow（1.8px）疊字影 → 不管 font-weight 調多細，視覺都會變成粗體。
    做法：拿掉 text-shadow，改用 1.2px 細描邊（paint-order:stroke fill，填色蓋在描邊上，筆畫不變胖），並鎖 font-weight:400。 */
