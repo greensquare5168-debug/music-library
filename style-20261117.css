@@ -1716,7 +1716,8 @@ body[data-show="健康即時通"] .album-card .unit[data-label^="強哥小叮嚀
 
 /* ============================================================
    【第一段 · 只管片頭曲／片尾曲】2026-11-29 孝瓏：
-   片頭曲／片尾曲 → 文字在上、灰線、曲目在下；字要「取消粗體」（400）。
+   片頭曲／片尾曲 → 文字在上、灰線、曲目在下；字要「取消粗體」（400）；
+   線色用站上橫線標題慣用色 #8fa3bd（與 556800d8 版本一致，非 --line 淺灰）。
    這一段只碰 li.r-intro / li.r-outro 的 .role，絕不碰「XX的由來」(.unit)。
    ============================================================ */
 body[data-show^="原來如此食物的由來"] .entries li.r-intro,
@@ -1731,7 +1732,7 @@ body[data-show^="原來如此食物的由來"] .entries li.r-outro>.role{
   margin:0 0 2px !important;
   padding:2px 0 8px !important;
   border:0 !important;
-  border-bottom:2px solid #e3e8ee !important;
+  border-bottom:2px solid #8fa3bd !important;
   border-radius:0 !important;
   background:none !important;
   height:auto !important;
