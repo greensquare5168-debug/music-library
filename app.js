@@ -648,7 +648,7 @@ function openWin(u){
               break;
             }
           }
-          return (root||'/music-library/')+'_admin/inline-edit.js?v=20261129a';
+          return (root||'/music-library/')+'_admin/inline-edit.js?v=20261129b';
         })();
         ie.async=true;
         document.head.appendChild(ie);

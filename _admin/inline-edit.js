@@ -23,7 +23,17 @@
   var LOCAL = (function () {
     try {
       var q = new URLSearchParams(location.search);
-      if (q.get('local') === '1') { try { sessionStorage.setItem('u4ie_local', '1'); } catch (e) {} return true; }
+      if (q.get('local') === '1') { sessionStorage.setItem('u4ie_local', '1'); return true; }
+      /* 2026-11-29：file:// 或 ?local=1 被站內導覽吃掉時，sessionStorage 可能被瀏覽器封鎖
+         → 只要編輯器本機服務活著（只綁 127.0.0.1），且頁面不是在別人的網域上，就自動走本機模式 */
+      try {
+        if (sessionStorage.getItem('u4ie_local') === '1') return true;
+      } catch (e) {}
+      try {
+        var h = location.hostname;
+        if (location.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1'
+            || (h === 'greensquare5168-debug.github.io' && window.__U4IE_LOCAL_FORCE)) return true;
+      } catch (e) {}
       if (q.get('local') === '0') { try { sessionStorage.removeItem('u4ie_local'); } catch (e) {} return false; }
       return (function () { try { return sessionStorage.getItem('u4ie_local') === '1'; } catch (e) { return false; } })();
     } catch (e) { return false; }
@@ -409,16 +419,16 @@
     usage.forEach(function (u, i) {
       var row = document.createElement('div');
       row.className = 'u4ie-urow';
-      row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px';
+      row.style.cssText = 'display:block;margin-bottom:8px';
       var inpTitle = document.createElement('input'); inpTitle.type = 'text';
       inpTitle.value = u.title || ''; inpTitle.placeholder = '作品標題';
-      inpTitle.style.flex = '2 1 0';
+      inpTitle.style.cssText = 'display:block;width:100%;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
       var inpHref = document.createElement('input'); inpHref.type = 'text';
       inpHref.value = u.href || ''; inpHref.placeholder = '連結網址';
-      inpHref.style.flex = '3 1 0';
+      inpHref.style.cssText = 'display:block;width:100%;margin-top:4px;font:12px/1.4 ui-monospace,monospace;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
       var inpLabel = document.createElement('input'); inpLabel.type = 'text';
       inpLabel.value = u.label || ''; inpLabel.placeholder = '標記';
-      inpLabel.style.flex = '0 0 90px';
+      inpLabel.style.cssText = 'display:inline-block;width:120px;margin-top:4px;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
       var del = el('button', 'u4ie-del', '刪除');
       del.type = 'button';
       inpTitle.oninput = function () { usage[i].title = inpTitle.value; dirty = true; };
@@ -546,25 +556,25 @@
       })();
       var orig = { label: u.label || (lblEl ? (lblEl.textContent || '').replace(/^[（(]|[）)]$/g, '').trim() : '') };
       li.innerHTML = '';
-      li.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap';
+      li.style.cssText = 'display:block;margin-bottom:8px';
 
       var tInp = document.createElement('input'); tInp.type = 'text';
       tInp.value = u.title || ''; tInp.placeholder = '作品標題';
       tInp.setAttribute('data-u4ie-use', 'title');
-      tInp.style.cssText = 'flex:1 1 200px;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+      tInp.style.cssText = 'display:block;width:100%;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
 
       var hInp = document.createElement('input'); hInp.type = 'text';
       hInp.value = u.href || ''; hInp.placeholder = '連結網址';
       hInp.setAttribute('data-u4ie-use', 'href');
-      hInp.style.cssText = 'flex:1 0 100%;order:3;min-width:0;font:12px/1.4 ui-monospace,monospace;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+      hInp.style.cssText = 'display:block;width:100%;margin-top:4px;min-width:0;font:12px/1.4 ui-monospace,monospace;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
 
       var lInp = document.createElement('input'); lInp.type = 'text';
       lInp.value = orig.label; lInp.placeholder = '標記';
       lInp.setAttribute('data-u4ie-use', 'label');
-      lInp.style.cssText = 'flex:0 0 90px;order:2;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+      lInp.style.cssText = 'display:inline-block;width:120px;margin-top:4px;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
 
       var del = el('button', 'u4ie-del', '刪除'); del.type = 'button';
-      del.style.cssText = 'order:4;border:1px solid #f3c0bb;background:#fff;color:#b42318;border-radius:8px;padding:5px 9px;font-size:12.5px;cursor:pointer;white-space:nowrap';
+      del.style.cssText = 'margin-top:4px;margin-left:6px;border:1px solid #f3c0bb;background:#fff;color:#b42318;border-radius:8px;padding:5px 9px;font-size:12.5px;cursor:pointer;white-space:nowrap';
       del.onclick = function () {
         if (!confirm('刪掉這一筆使用作品？')) return;
         var idx = u._idx;
@@ -590,13 +600,13 @@
     if (!usage.length && ulList) {
       var li0 = document.createElement('li');
       li0.className = 'u4ie-newrow';
-      li0.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap';
+      li0.style.cssText = 'display:block;margin-bottom:8px';
       var t0 = document.createElement('input'); t0.type = 'text'; t0.placeholder = '作品標題';
       var h0 = document.createElement('input'); h0.type = 'text'; h0.placeholder = '連結網址';
       var l0 = document.createElement('input'); l0.type = 'text'; l0.placeholder = '標記';
-      t0.style.cssText = 'flex:2 1 180px;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-      h0.style.cssText = 'flex:3 1 240px;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-      l0.style.cssText = 'flex:0 0 90px;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+      t0.style.cssText = 'display:block;width:100%;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+      h0.style.cssText = 'display:block;width:100%;margin-top:4px;min-width:0;font:12px/1.4 ui-monospace,monospace;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+      l0.style.cssText = 'display:inline-block;width:120px;margin-top:4px;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
       [t0, h0, l0].forEach(function (i2) {
         i2.addEventListener('input', function () {
           dirty = true; markEdited(li0);
@@ -616,13 +626,13 @@
       add.style.cssText = 'border:1px dashed #2f6feb;background:#fff;color:#2f6feb;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer';
       add.onclick = function () {
         var li = document.createElement('li');
-        li.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap';
+        li.style.cssText = 'display:block;margin-bottom:8px';
         var t2 = document.createElement('input'); t2.type = 'text'; t2.placeholder = '作品標題';
         var h2 = document.createElement('input'); h2.type = 'text'; h2.placeholder = '連結網址';
         var l2 = document.createElement('input'); l2.type = 'text'; l2.placeholder = '標記';
-        t2.style.cssText = 'flex:2 1 180px;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-        h2.style.cssText = 'flex:3 1 240px;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-        l2.style.cssText = 'flex:0 0 90px;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+        t2.style.cssText = 'display:block;width:100%;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+        h2.style.cssText = 'display:block;width:100%;margin-top:4px;min-width:0;font:12px/1.4 ui-monospace,monospace;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+        l2.style.cssText = 'display:inline-block;width:120px;margin-top:4px;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
         var rec = { href: '', title: '', label: '', _idx: usage.length };
         usage.push(rec); dirty = true;
         [t2, h2, l2].forEach(function (i2) {
