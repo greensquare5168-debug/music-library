@@ -1776,3 +1776,6 @@ body[data-show="原來如此食物的由來"] .album-card .unit:not(.sm):not(.ad
 /* 2026-11-29 孝瓏：YOYO點點名專輯 五個專輯頁最上面加「封面框」（灰邊圓角、置中、長邊 460px、不裁切） */
 html body[data-season="yoyo點點名專輯"] .album-card > .entryimg{margin:6px 0 20px;text-align:center}
 html body[data-season="yoyo點點名專輯"] .album-card > .entryimg img{max-width:460px;max-height:460px;width:auto;height:auto;object-fit:contain;display:inline-block;background:#fff;border:1px solid #e3ecf3;border-radius:10px;padding:6px;box-sizing:border-box}
+
+/* 2026-11-29 孝瓏：YOYO點點名專輯 index 頁方框卡片 → 封面完整顯示不變形（contain + 白底，垂直置中） */
+html body[data-show="yoyo點點名"] .albumlist.cards .cover[style*="yoyo-albums"]{background-color:#fff !important;background-size:contain !important;background-position:center center !important;background-repeat:no-repeat !important;border-bottom:1px solid #eef1f6}
