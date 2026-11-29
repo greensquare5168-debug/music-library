@@ -230,7 +230,9 @@ function openWin(u){
     }
     function render(node,ul,depth,pname){
       var li=document.createElement('li'); li.className='tnode';
-      var hasC=!!(node.c&&node.c.length);
+      // 2026-11-29 孝瓏：季集/單元是純分類頁（13 家／21 單元整包炸開左欄）→ 一律不展開、不畫子項
+      var _flatCur=/\/yoyo點點名\/(季集|單元)(\/index\.html)?\/?$/.test(decodeURIComponent(location.pathname));
+      var hasC=!!(node.c&&node.c.length) && !_flatCur;
       var label=labelOf(node,pname);
       var key=node.h||node.n;
       if(hasC){
