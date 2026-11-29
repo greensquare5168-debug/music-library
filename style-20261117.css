@@ -1740,3 +1740,12 @@ body[data-show="原來如此食物的由來"] .album-card .unit:not(.sm):not(.ad
 body[data-show="原來如此食物的由來"] .album-card .unit:not(.sm):not(.ad) + .entries{
   margin-top:0 !important;
 }
+
+/* 2026-11-29 孝瓏：原來如此食物的由來 片頭曲／片尾曲 → 文字在上、橫線、音樂在下 */
+body[data-show^="原來如此食物的由來"] .entries li.r-intro,
+body[data-show^="原來如此食物的由來"] .entries li.r-outro{padding:10px 2px}
+body[data-show^="原來如此食物的由來"] .entries li.r-intro>.role,
+body[data-show^="原來如此食物的由來"] .entries li.r-outro>.role{
+  display:block;font-weight:400;font-size:inherit;margin:0 0 6px;padding-bottom:5px;
+  border-bottom:1px solid #c3cedb}
+body[data-show^="原來如此食物的由來"] .entries li.r-outro>div[style*="border-top"]{display:none !important}
