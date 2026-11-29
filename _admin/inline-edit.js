@@ -17,9 +17,21 @@
   var OWNER_EMAILS = ['greensquare5168@gmail.com','Linxiaolong0395@gmail.com'];
   var SB_URL = '', SB_KEY = '';
   try { SB_URL = (window.SUPABASE_URL || '').trim(); SB_KEY = (window.SUPABASE_ANON_KEY || '').trim(); } catch (e) {}
+  /* ===== 2026-11-29 本機模式（孝瓏：編輯器做在我的電腦，不佔用別人的機器）=====
+     在網址後面加 ?local=1 → 走「自己電腦上的編輯器」（127.0.0.1:8899），
+     不用 Supabase、不用登入、不佔用 U4。其他情況照舊。 */
+  var LOCAL = (function () {
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.get('local') === '1') { try { sessionStorage.setItem('u4ie_local', '1'); } catch (e) {} return true; }
+      if (q.get('local') === '0') { try { sessionStorage.removeItem('u4ie_local'); } catch (e) {} return false; }
+      return (function () { try { return sessionStorage.getItem('u4ie_local') === '1'; } catch (e) { return false; } })();
+    } catch (e) { return false; }
+  })();
+  var LOCAL_BASE = 'http://127.0.0.1:8899';
   try{ window.__U4IE_KEYS = { url: !!SB_URL, keyLen: (SB_KEY||'').length, cfgScript: !!document.querySelector('script[src*="supabase-config"]'), me: !!window.__U4_ME }; }catch(e){}
   try{ window.__U4IE_MARK = (window.__U4IE_MARK||[]); window.__U4IE_MARK.push('A-keys'); }catch(e){}
-  if (!SB_URL || SB_KEY.length < 20) { try{ window.__U4IE_SKIP='no-supabase-config'; }catch(e){} return; }   // 這頁沒有 supabase-config.js → 不啟用
+  if ((!SB_URL || SB_KEY.length < 20) && !LOCAL) { try{ window.__U4IE_SKIP='no-supabase-config'; }catch(e){} return; }   // 這頁沒有 supabase-config.js → 不啟用（本機模式不受此限）
 
   /* 2026-11-27 16:25 修：新版 supabase-js 把 session 存在「扁平」結構，
      舊版包在 currentSession；且過期的 token 不該算登入 → 直接重讀
@@ -338,7 +350,24 @@
     });
   }
 
+  /* 本機模式：直接把存檔請求送到「自己電腦上的編輯器」（127.0.0.1:8899） */
+  function localPost(kind, payload) {
+    return fetch(LOCAL_BASE + '/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: kind, rel: relPath(), payload: payload })
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var d = {}; try { d = t ? JSON.parse(t) : {}; } catch (e) { d = { message: t }; }
+        if (!r.ok || d.ok === false) throw new Error(d.error || d.message || ('HTTP ' + r.status));
+        return d;
+      });
+    }, function () {
+      throw new Error('連不到你電腦上的編輯器 —— 請確認那個黑色視窗還開著（沒關掉），然後再按一次儲存');
+    });
+  }
   function submit(kind, payload) {
+    if (LOCAL) return localPost(kind, payload);
     return verifyWho().then(function (who) {
       if (!who.isOwner) throw new Error('這個帳號（' + (who.email || '未登入') + '）沒有編輯權限');
       return sbPost({ kind: kind, rel: relPath(), payload: payload, status: 'pending',
@@ -554,7 +583,30 @@
       if (errs.length) setMsg('部分失敗（成功 ' + sent + ' 項）— ' + errs.join('；'), false);
       else {
         dirty = false;
-        setMsg('✅ 已送出 ' + sent + ' 項修改，約 1–3 分鐘官網更新（按重新整理可看結果）。', true);
+        if (LOCAL) {
+          setMsg('✅ 已存到你的電腦（' + sent + ' 項）。要讓官網更新，按旁邊的「推上線」。', true);
+          if (!document.querySelector('.u4ie-push')) {
+            var pb = document.createElement('button');
+            pb.type = 'button';
+            pb.className = 'u4ie-push';
+            pb.textContent = '🚀 推上線';
+            pb.style.cssText = 'margin-left:8px;border:1px solid #2f6feb;background:#2f6feb;color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer';
+            pb.onclick = function () {
+              pb.disabled = true; pb.textContent = '推送中…';
+              fetch(LOCAL_BASE + '/push', { method: 'POST' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                  setMsg(d.ok ? '🚀 ' + (d.message || '已推上線') : '❌ ' + (d.error || d.message || '推不上去'), !!d.ok);
+                })
+                .catch(function () { setMsg('❌ 推不上去：連不到你電腦上的編輯器', false); })
+                .then(function () { pb.disabled = false; pb.textContent = '🚀 推上線'; });
+            };
+            var mm = (EDIT && EDIT.msgEl) ? EDIT.msgEl : null;
+            if (mm && mm.parentNode) mm.parentNode.insertBefore(pb, mm.nextSibling);
+          }
+        } else {
+          setMsg('✅ 已送出 ' + sent + ' 項修改，約 1–3 分鐘官網更新（按重新整理可看結果）。', true);
+        }
       }
     } finally {
       if (go) { go.disabled = false; go.textContent = '💾 儲存並上線'; }
@@ -593,13 +645,15 @@
       }
       return;
     }
+    var own2 = LOCAL ? true : own;
+    if (LOCAL) { var _lh = document.querySelector('.u4ie-login'); if (_lh) _lh.remove(); }
     var b = el('button', 'u4ie-btn', '✏️');
     b.type = 'button';
-    b.title = '就地編輯這一頁（站主）';
+    b.title = LOCAL ? '就地編輯這一頁（本機編輯器）' : '就地編輯這一頁（站主）';
     b.onclick = function () {
       /* 2026-11-28 22:58：雲端中繼資料表 site_edits 還沒建（Supabase 後台 SQL 未執行）→
          按 ✏️ 只會白改。先講清楚，不讓她白花時間。 */
-      if (window.__U4IE_SERVER_READY === false) {
+      if (!LOCAL && window.__U4IE_SERVER_READY === false) {
         var what = (window.__U4IE_SERVER_CODE === 404)
           ? '編輯器後端還沒就緒（雲端存檔表 site_edits 尚未建立），現在改了也存不進去。'
           : '還沒確認到編輯器後端（可能是網路或登入狀態），先別改，免得白做。';
@@ -647,6 +701,7 @@
       window.__u4ieState = window.__u4ieState || { email: '(檢查中)', isOwner: false, btn: !!document.querySelector('.u4ie-btn') };
       console.info('[u4-inline] boot (will verify via /auth/v1/user)');
     } catch (e) {}
+    if (LOCAL) { addButton({ email: '本機編輯', isOwner: true }); return; }   /* 本機模式：不用登入 */
     var fast = readFast();
     addButton(fast);                                  /* 先用快的（localStorage）撐一下 */
     verifyWho().then(function (who) {
