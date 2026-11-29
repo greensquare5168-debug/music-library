@@ -6,7 +6,7 @@
 import os, re, sys, json, urllib.parse, collections
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP_DIRS = {".git", "node_modules", "assets"}
+SKIP_DIRS = {".git", "node_modules", "assets", ".editor-backups"}  # 編輯器備份不是站內頁
 LINK_RE = re.compile(r'(?:href|src)="([^"]+)"')
 
 def target_ok(page_dir, url):
