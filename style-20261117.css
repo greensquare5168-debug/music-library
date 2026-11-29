@@ -1690,6 +1690,13 @@ body[data-show="健康即時通"] .album-card .unit[data-label^="強哥小叮嚀
   font-weight:400 !important;
   font-synthesis:none !important;
   text-shadow:none !important;
-  -webkit-text-stroke:0 !important;
-  letter-spacing:.02em !important;
-}
+  /* 2026-11-29 孝瓏：要白描邊、但不可以變粗
+     灰底 #dce1e3 上「白描邊」要看得出來，描邊要夠寬；但八向大陰影會把字撐胖像粗體。
+     解法：① 底色加深一點（#cfd6da）襯出白邊 ② 描邊用 2px（paint-order 讓填色蓋在描邊上，筆畫不變胖）
+           ③ font-weight 固定 400，不用 font-synthesis。
+     Firefox 不支援 -webkit-text-stroke → 外層補 1px 四向白色陰影當描邊。 */
+  background:#cfd6da !important;
+  -webkit-text-stroke:2px #fff !important;
+  paint-order:stroke fill !important;
+  text-shadow:1px 0 0 #fff,-1px 0 0 #fff,0 1px 0 #fff,0 -1px 0 #fff !important;
+  letter-spacing:.02em !important;}
