@@ -23,17 +23,7 @@
   var LOCAL = (function () {
     try {
       var q = new URLSearchParams(location.search);
-      if (q.get('local') === '1') { sessionStorage.setItem('u4ie_local', '1'); return true; }
-      /* 2026-11-29：file:// 或 ?local=1 被站內導覽吃掉時，sessionStorage 可能被瀏覽器封鎖
-         → 只要編輯器本機服務活著（只綁 127.0.0.1），且頁面不是在別人的網域上，就自動走本機模式 */
-      try {
-        if (sessionStorage.getItem('u4ie_local') === '1') return true;
-      } catch (e) {}
-      try {
-        var h = location.hostname;
-        if (location.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1'
-            || (h === 'greensquare5168-debug.github.io' && window.__U4IE_LOCAL_FORCE)) return true;
-      } catch (e) {}
+      if (q.get('local') === '1') { try { sessionStorage.setItem('u4ie_local', '1'); } catch (e) {} return true; }
       if (q.get('local') === '0') { try { sessionStorage.removeItem('u4ie_local'); } catch (e) {} return false; }
       return (function () { try { return sessionStorage.getItem('u4ie_local') === '1'; } catch (e) { return false; } })();
     } catch (e) { return false; }
@@ -250,8 +240,6 @@
     return '';
   }
   function pickUsage() {
-    /* 2026-11-29：原本寫死「href 必含『罐頭音樂研究所』」→ 但站上連結是 url-encoded（%E7%BD%90...），
-       decode 後是「罐頭音樂研究所」；若頁面用的是別種寫法就會全滅 → 改成「不排除」，只濾掉明顯非內頁連結 */
     var out = [], seen = {};
     var nodes = document.querySelectorAll('.album-card li a[href], .entries li a[href], #usages a[href]');
     for (var i = 0; i < nodes.length; i++) {
@@ -259,19 +247,14 @@
       var href = a.getAttribute('href') || '';
       var title = (a.textContent || '').trim();
       if (!title || !href || /^(#|javascript:)/.test(href)) continue;
-      if (/^\.\.?\//.test(href)) continue;
       var h = href; try { h = decodeURIComponent(href); } catch (e) {}
-      if (/\.(jpg|png|gif|webp|mp3|mp4|pdf|zip)$/i.test(h.split('?')[0])) continue;
-      if (/^https?:\/\//i.test(h) && h.indexOf('greensquare5168') < 0) continue;
+      if (h.indexOf('罐頭音樂研究所') < 0) continue;
+      if (/\.(jpg|png|mp3|pdf)$/i.test(h)) continue;
       var key = href + '|' + title;
       if (seen[key]) continue;
       seen[key] = 1;
       var sib = a.nextElementSibling;
-      var label = '';
-      if (sib) {
-        if (/\blbl\b/.test(sib.className || '')) label = sib.textContent.replace(/^[（(]|[）)]$/g, '').trim();
-        else if (/\busedmark\b|\bu4ie-mark\b/.test(sib.className || '')) label = '';
-      }
+      var label = (sib && /lbl/.test(sib.className)) ? sib.textContent.replace(/^[（(]|[）)]$/g, '').trim() : '';
       out.push({ href: href, title: title, label: label });
     }
     return out;
@@ -419,16 +402,16 @@
     usage.forEach(function (u, i) {
       var row = document.createElement('div');
       row.className = 'u4ie-urow';
-      row.style.cssText = 'display:block;margin-bottom:8px';
+      row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px';
       var inpTitle = document.createElement('input'); inpTitle.type = 'text';
       inpTitle.value = u.title || ''; inpTitle.placeholder = '作品標題';
-      inpTitle.style.cssText = 'display:block;width:100%;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+      inpTitle.style.flex = '2 1 0';
       var inpHref = document.createElement('input'); inpHref.type = 'text';
       inpHref.value = u.href || ''; inpHref.placeholder = '連結網址';
-      inpHref.style.cssText = 'display:block;width:100%;margin-top:4px;font:12px/1.4 ui-monospace,monospace;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+      inpHref.style.flex = '3 1 0';
       var inpLabel = document.createElement('input'); inpLabel.type = 'text';
       inpLabel.value = u.label || ''; inpLabel.placeholder = '標記';
-      inpLabel.style.cssText = 'display:inline-block;width:120px;margin-top:4px;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
+      inpLabel.style.flex = '0 0 90px';
       var del = el('button', 'u4ie-del', '刪除');
       del.type = 'button';
       inpTitle.oninput = function () { usage[i].title = inpTitle.value; dirty = true; };
@@ -483,7 +466,6 @@
     var sels = ['h1', '.song-title', '.track-title', 'h2'];
     for (var i = 0; i < sels.length; i++) { var q = document.querySelector(sels[i]); if (q && q.textContent.trim()) { h1 = q; break; } }
     EDIT.h1 = h1;
-    EDIT.origTitle = pickText();
     if (h1) {
       var tv = pickText();
       var tInp = fieldEl('input', tv, '曲名');
@@ -509,7 +491,6 @@
       EDIT.syntheticArtist = true;
     }
     EDIT.artistEl = aEl;
-    EDIT.origArtist = pickArtist();
     if (aEl) {
       var av = pickArtist();
       var aInp = fieldEl('input', av, '作者');
@@ -522,151 +503,38 @@
       EDIT.artistInput = aInp;
     }
 
-    /* 2026-11-29：就地編輯 —— 用 pickUsage() 的結果當基準，DOM 只換「真正符合條件」的那幾列 */
+    /* 使用作品：找原清單容器，改成可編輯（保留原本連結顯示讓孝瓏對照） */
     usage = pickUsage();
-    EDIT.origUsage = usage.map(function (u) { return { href: u.href, title: u.title, label: u.label || '' }; });
+    /* 放在「第一個使用作品區塊」之前（表格後面），避免每列都出現一個編輯框 */
+    var firstUse = null;
+    var probe = document.querySelectorAll('.album-card li a[href], .entries li a[href]');
+    if (probe.length) firstUse = probe[0].closest('li') || probe[0];
+    /* 一律掛在右欄 .content 裡（不要掛回 <li>／<ul>，否則會每個清單都長一個） */
+    var anchorBox = document.querySelector('.content')
+        || (firstUse && firstUse.closest('.content'))
+        || document.querySelector('main') || document.body;
+    var wrap = el('div', 'u4ie-ubox');
+    wrap.id = 'u4ie-usage-editor';
+    wrap.style.background = '#fff';
+    wrap.innerHTML = '<div style="font-weight:700;font-size:14px;color:#1f2733;margin-bottom:8px">使用作品</div>';
+    var ub = el('div');
+    wrap.appendChild(ub);
+    anchorBox.appendChild(wrap);
+    EDIT.usageBox = ub;
+    renderUsageEditor();
 
-    /* 找出真正的使用作品 <li>（href 與 pickUsage 收的完全一致） */
-    var allLinks = Array.prototype.slice.call(
-      document.querySelectorAll('.album-card li a[href], .entries li a[href], #usages a[href]')
-    );
-    var wanted = {};
-    usage.forEach(function (u) { wanted[u.href + '|' + u.title] = 1; });
-    var matchLis = [];
-    var matchUse = [];
-    allLinks.forEach(function (a) {
-      var k = (a.getAttribute('href') || '') + '|' + (a.textContent || '').trim();
-      if (!wanted[k]) return;
-      delete wanted[k];
-      var li = a.closest('li');
-      if (!li) return;
-      matchLis.push(li);
-      var u = null;
-      for (var q = 0; q < usage.length; q++) {
-        if (usage[q].href + '|' + usage[q].title === k) { u = usage[q]; u._idx = q; break; }
-      }
-      matchUse.push(u);
-    });
-    EDIT.matchLis = matchLis;
-
-    /* 1) 原有每一列 → 原位置換成輸入框（title / href / 標記） */
-    matchLis.forEach(function (li, n) {
-      var u = matchUse[n]; if (!u) return;
-      var lblEl = (function () {
-        var a = li.querySelector('a[href]');
-        var s = a && a.nextElementSibling;
-        return (s && /lbl/.test(s.className || '')) ? s : null;
-      })();
-      var orig = { label: u.label || (lblEl ? (lblEl.textContent || '').replace(/^[（(]|[）)]$/g, '').trim() : '') };
-      u._orig = { href: u.href || '', title: u.title || '', label: orig.label || '' };   /* 原地改：記住原值，只送有動的 */
-      li.innerHTML = '';
-      li.style.cssText = 'display:block;margin-bottom:8px';
-
-      var tInp = document.createElement('input'); tInp.type = 'text';
-      tInp.value = u.title || ''; tInp.placeholder = '作品標題';
-      tInp.setAttribute('data-u4ie-use', 'title');
-      tInp.style.cssText = 'display:block;width:100%;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-
-      var hInp = document.createElement('input'); hInp.type = 'text';
-      hInp.value = u.href || ''; hInp.placeholder = '連結網址';
-      hInp.setAttribute('data-u4ie-use', 'href');
-      hInp.style.cssText = 'display:block;width:100%;margin-top:4px;min-width:0;font:12px/1.4 ui-monospace,monospace;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-
-      var lInp = document.createElement('input'); lInp.type = 'text';
-      lInp.value = orig.label; lInp.placeholder = '標記';
-      lInp.setAttribute('data-u4ie-use', 'label');
-      lInp.style.cssText = 'display:inline-block;width:120px;margin-top:4px;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-
-      var del = el('button', 'u4ie-del', '刪除'); del.type = 'button';
-      del.style.cssText = 'margin-top:4px;margin-left:6px;border:1px solid #f3c0bb;background:#fff;color:#b42318;border-radius:8px;padding:5px 9px;font-size:12.5px;cursor:pointer;white-space:nowrap';
-      del.onclick = function () {
-        if (!confirm('刪掉這一筆使用作品？')) return;
-        var idx = u._idx;
-        usage.splice(idx, 1); dirty = true;
-        li.parentNode && li.parentNode.removeChild(li);
-        usage.forEach(function (x, j) { x._idx = j; });
-      };
-      [tInp, hInp, lInp].forEach(function (inp) {
-        inp.addEventListener('input', function () {
-          dirty = true; markEdited(li);
-          usage[u._idx] = { href: hInp.value, title: tInp.value, label: lInp.value, _idx: u._idx };
-        });
-      });
-      li.appendChild(tInp); li.appendChild(hInp); li.appendChild(lInp); li.appendChild(del);
-    });
-
-    /* 2) 找原清單容器（用來掛「＋加一筆」和空白列） */
-    var ulList = (matchLis[0] && matchLis[0].parentNode)
-      || document.querySelector('.album-card ul.entries, ul.entries, #usages');
-    EDIT.usageList = ulList;
-
-    /* 沒有使用作品的頁 → 在原清單位置補一列空白 */
-    if (!usage.length && ulList) {
-      var li0 = document.createElement('li');
-      li0.className = 'u4ie-newrow';
-      li0.style.cssText = 'display:block;margin-bottom:8px';
-      var t0 = document.createElement('input'); t0.type = 'text'; t0.placeholder = '作品標題';
-      var h0 = document.createElement('input'); h0.type = 'text'; h0.placeholder = '連結網址';
-      var l0 = document.createElement('input'); l0.type = 'text'; l0.placeholder = '標記';
-      t0.style.cssText = 'display:block;width:100%;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-      h0.style.cssText = 'display:block;width:100%;margin-top:4px;min-width:0;font:12px/1.4 ui-monospace,monospace;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-      l0.style.cssText = 'display:inline-block;width:120px;margin-top:4px;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-      [t0, h0, l0].forEach(function (i2) {
-        i2.addEventListener('input', function () {
-          dirty = true; markEdited(li0);
-          usage[0] = { title: t0.value, href: h0.value, label: l0.value, _idx: 0 };
-        });
-      });
-      li0.appendChild(t0); li0.appendChild(h0); li0.appendChild(l0);
-      ulList.appendChild(li0);
-      EDIT.newRow = li0;
-    }
-
-    /* 3) 清單最後加「＋ 加一筆使用作品」（就地長在同一張清單） */
-    if (ulList) {
-      var addLi = document.createElement('li');
-      addLi.className = 'u4ie-addli'; addLi.style.cssText = 'list-style:none;margin-top:4px';
-      var add = el('button', 'u4ie-adduse', '＋ 加一筆使用作品'); add.type = 'button';
-      add.style.cssText = 'border:1px dashed #2f6feb;background:#fff;color:#2f6feb;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer';
-      add.onclick = function () {
-        var li = document.createElement('li');
-        li.style.cssText = 'display:block;margin-bottom:8px';
-        var t2 = document.createElement('input'); t2.type = 'text'; t2.placeholder = '作品標題';
-        var h2 = document.createElement('input'); h2.type = 'text'; h2.placeholder = '連結網址';
-        var l2 = document.createElement('input'); l2.type = 'text'; l2.placeholder = '標記';
-        t2.style.cssText = 'display:block;width:100%;min-width:0;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-        h2.style.cssText = 'display:block;width:100%;margin-top:4px;min-width:0;font:12px/1.4 ui-monospace,monospace;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-        l2.style.cssText = 'display:inline-block;width:120px;margin-top:4px;font:inherit;font-size:13.5px;border:1px solid #37a86e;border-radius:8px;padding:5px 8px;background:#fff';
-        var rec = { href: '', title: '', label: '', _idx: usage.length };
-        usage.push(rec); dirty = true;
-        [t2, h2, l2].forEach(function (i2) {
-          i2.addEventListener('input', function () {
-            dirty = true; markEdited(li);
-            rec.href = h2.value; rec.title = t2.value; rec.label = l2.value;
-          });
-        });
-        li.appendChild(t2); li.appendChild(h2); li.appendChild(l2);
-        ulList.insertBefore(li, addLi);
-        t2.focus();
-      };
-      addLi.appendChild(add); ulList.appendChild(addLi);
-      EDIT.addLi = addLi;
-    }
-
-    /* 專輯頁打勾（就地掛在原清單下面一顆勾選） */
+    /* 專輯頁打勾 */
     var mk = el('div');
-    mk.style.cssText = 'margin-top:8px;display:flex;align-items:center;gap:8px;font-size:13.5px;color:#1f2733';
+    mk.style.cssText = 'margin-top:10px;display:flex;align-items:center;gap:8px;font-size:14px;color:#1f2733';
     var cb = document.createElement('input'); cb.type = 'checkbox';
-    cb.style.cssText = 'width:18px;height:18px;accent-color:#37a86e';
+    cb.style.cssText = 'width:20px;height:20px;accent-color:#37a86e';
     cb.checked = usage.length > 0;
     cb.addEventListener('change', function () { dirty = true; });
     EDIT.markInput = cb;
     var lb = document.createElement('label');
     lb.textContent = '這首有使用作品（專輯頁打勾）';
     mk.appendChild(cb); mk.appendChild(lb);
-    if (EDIT.usageList && EDIT.usageList.parentNode) EDIT.usageList.parentNode.insertBefore(mk, EDIT.usageList.nextSibling);
-    else document.body.appendChild(mk);
-    EDIT.markBox = mk;
+    wrap.appendChild(mk);
 
     dirty = false;
     var btn = document.querySelector('.u4ie-btn');
@@ -684,37 +552,14 @@
       if (EDIT.syntheticArtist) { if (EDIT.artistEl.parentNode) EDIT.artistEl.parentNode.removeChild(EDIT.artistEl); }
       else EDIT.artistEl.style.display = '';
     }
-    /* 移除就地編輯時加進去的「＋ 加一筆」列與打勾列（原本的資料列會被頁面重載還原，不用動） */
-    if (EDIT.addLi && EDIT.addLi.parentNode) EDIT.addLi.parentNode.removeChild(EDIT.addLi);
-    if (EDIT.markBox && EDIT.markBox.parentNode) EDIT.markBox.parentNode.removeChild(EDIT.markBox);
-    if (EDIT.newRow && EDIT.newRow.parentNode) EDIT.newRow.parentNode.removeChild(EDIT.newRow);
+    /* 移除使用作品編輯框（找 .u4ie-usebox 內含「使用作品」標題那個） */
+    var mine = document.getElementById('u4ie-usage-editor');
+    if (mine && mine.parentNode) mine.parentNode.removeChild(mine);
     if (EDIT.bar) EDIT.bar.remove();
     document.body.classList.remove('u4ie-mode');
     EDIT = null; dirty = false;
     var btn = document.querySelector('.u4ie-btn');
     if (btn) { btn.textContent = '✏️'; btn.title = '就地編輯這一頁（站主）'; }
-  }
-
-  function showPushButton() {
-    if (document.querySelector('.u4ie-push')) return;
-    var pb = document.createElement('button');
-    pb.type = 'button';
-    pb.className = 'u4ie-push';
-    pb.textContent = '🚀 推上線';
-    pb.style.cssText = 'margin-left:8px;border:1px solid #2f6feb;background:#2f6feb;color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer';
-    pb.onclick = function () {
-      pb.disabled = true; pb.textContent = '推送中…';
-      fetch(LOCAL_BASE + '/push', { method: 'POST' })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          setMsg(d.ok ? '🚀 ' + (d.message || '已推上線') : '❌ ' + (d.error || d.message || '推不上去'), !!d.ok);
-        })
-        .catch(function () { setMsg('❌ 推不上去：連不到你電腦上的編輯器', false); })
-        .then(function () { pb.disabled = false; pb.textContent = '🚀 推上線'; });
-    };
-    var mm = (EDIT && EDIT.msgEl) ? EDIT.msgEl : null;
-    if (mm && mm.parentNode) mm.parentNode.insertBefore(pb, mm.nextSibling);
-    else document.body.appendChild(pb);
   }
 
   async function doSaveAll(btnEl) {
@@ -723,39 +568,11 @@
     var title = (EDIT.titleInput ? String(EDIT.titleInput.value || '') : pickText()).trim();
     var artist = (EDIT.artistInput ? String(EDIT.artistInput.value || '') : pickArtist()).trim();
     var items = usage.filter(function (u) { return (u.href || '').trim() && (u.title || '').trim(); });
+    if (items.length !== usage.length) {
+      if (!confirm('有 ' + (usage.length - items.length) + ' 筆沒填連結或標題，會略過。要繼續嗎？')) return;
+    }
     if (go) { go.disabled = true; go.textContent = '送出中…'; }
     var sent = 0, errs = [];
-    /* 本機模式：原地改 —— 只把「動過的」送出去，其他 HTML 一字不動 */
-    if (LOCAL) {
-      var payload = { usage: [] };
-      if (title !== (EDIT.origTitle || '')) payload.title = title;
-      if (artist !== (EDIT.origArtist || '')) payload.artist = artist;
-      var keptKeys = {};
-      usage.forEach(function (u) {
-        var to = { href: (u.href || '').trim(), title: (u.title || '').trim(), label: (u.label || '').trim() };
-        if (!to.href || !to.title) { if (u._orig) { /* 清空 = 刪除 */ } return; }
-        var o = u._orig || null;
-        payload.usage.push({ from: o, to: to });
-        if (o) keptKeys[o.href + '|' + o.title] = 1;
-      });
-      (EDIT.origUsage || []).forEach(function (o) {
-        if (!keptKeys[o.href + '|' + o.title]) payload.usage.push({ from: { href: o.href, title: o.title, label: o.label }, to: null });
-      });
-      try {
-        await submit('patch', payload);
-        sent = 1;
-        setMsg('✅ 已存到你的電腦（只改了你動的地方）。要讓官網更新，按旁邊的「推上線」。', true);
-        EDIT.origTitle = title; EDIT.origArtist = artist;
-        EDIT.origUsage = usage.map(function (u) { return { href: u.href, title: u.title, label: u.label || '' }; });
-        usage.forEach(function (u) { u._orig = { href: u.href, title: u.title, label: u.label || '' }; });
-        showPushButton();
-      } catch (e) {
-        setMsg('❌ ' + e.message, false);
-      } finally {
-        if (go) { go.disabled = false; go.textContent = '💾 儲存並上線'; }
-      }
-      return;
-    }
     try {
       try { await submit('save_title', { title: title, artist: artist }); sent++; }
       catch (e) { errs.push('曲名／作者：' + e.message); }
@@ -768,7 +585,25 @@
         dirty = false;
         if (LOCAL) {
           setMsg('✅ 已存到你的電腦（' + sent + ' 項）。要讓官網更新，按旁邊的「推上線」。', true);
-          showPushButton();
+          if (!document.querySelector('.u4ie-push')) {
+            var pb = document.createElement('button');
+            pb.type = 'button';
+            pb.className = 'u4ie-push';
+            pb.textContent = '🚀 推上線';
+            pb.style.cssText = 'margin-left:8px;border:1px solid #2f6feb;background:#2f6feb;color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer';
+            pb.onclick = function () {
+              pb.disabled = true; pb.textContent = '推送中…';
+              fetch(LOCAL_BASE + '/push', { method: 'POST' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                  setMsg(d.ok ? '🚀 ' + (d.message || '已推上線') : '❌ ' + (d.error || d.message || '推不上去'), !!d.ok);
+                })
+                .catch(function () { setMsg('❌ 推不上去：連不到你電腦上的編輯器', false); })
+                .then(function () { pb.disabled = false; pb.textContent = '🚀 推上線'; });
+            };
+            var mm = (EDIT && EDIT.msgEl) ? EDIT.msgEl : null;
+            if (mm && mm.parentNode) mm.parentNode.insertBefore(pb, mm.nextSibling);
+          }
         } else {
           setMsg('✅ 已送出 ' + sent + ' 項修改，約 1–3 分鐘官網更新（按重新整理可看結果）。', true);
         }
