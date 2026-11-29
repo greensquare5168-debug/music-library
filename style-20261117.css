@@ -1727,8 +1727,8 @@ body[data-show="原來如此食物的由來"] .album-card .unit:not(.sm):not(.ad
   min-height:1.286cm !important;
   max-height:1.286cm !important;
   box-sizing:border-box !important;
-  border:3px solid #8d99a6 !important;
-  border-radius:12px !important;
+  border:1px solid #8d99a6 !important;
+  border-radius:9px !important;
   background:#fff !important;
   font-size:22px !important;
   font-weight:400 !important;
