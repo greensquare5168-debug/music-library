@@ -1863,3 +1863,10 @@ main{padding-top:24px}
 @media(max-width:860px){
   .sidebtns{position:static;width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:10px 20px;top:auto}
 }
+
+/* ===== 2026-12-01 孝瓏：不要左欄（左側清單／左側按鈕面板全部移除）=====
+   → 左欄樹狀清單 .treebox 不出現、側邊按鈕面板 .sidebtns 不顯示、內容恢復置中 */
+.treebox,.sidebtns,.navtoggle{display:none !important}
+@media (min-width:861px){
+  .wrap{margin-left:auto !important;margin-right:auto !important;max-width:960px}
+}
