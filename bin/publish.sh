@@ -14,6 +14,8 @@ else
   echo "② 重建左欄（依 tree-lib，避免幽靈/舊名連結）…"; python3 bin/rebuild_aside.py
 fi
 echo "③ 修壞連結（舊品牌名／相對連結／空麵包屑）…"; python3 bin/fix_links.py
+# ③b 相對連結層數依實際位置解析成站台絕對路徑（2026-12-01：恢復左欄後 ../ 層數多算 → 142 壞連結）
+if [ -f bin/fix_rel_links.py ]; then echo "③b 相對連結層數…"; python3 bin/fix_rel_links.py --apply | tail -1; fi
 echo "④ 頁面完整性健檢（防截斷；2026-11-28 39 集被截斷事故後新增）…"
 CHK=$(python3 bin/safe_html.py batchcheck 罐頭音樂研究所 | tail -1)
 echo "$CHK"

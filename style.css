@@ -1838,3 +1838,15 @@ main{padding-top:24px}
 .head-row .brandnav{display:flex;align-items:center;gap:8px;margin-left:14px}
 .head-row .brandnav .navbtn.on{background:var(--link);color:#fff;border-color:var(--link);font-weight:700}
 @media(max-width:640px){.head-row .brandnav{margin-left:0}}
+
+/* ===== 2026-12-01 孝瓏：把左側清單放回來（這次是「頁首下面、內容左邊」的區塊）=====
+   同時恢復原有的「未收合時內容往右讓開」規則，避免清單壓到內容。 */
+@media (min-width:861px){
+  .wrap{margin-left:236px;margin-right:20px;max-width:960px}
+  body.nav-collapsed .wrap{margin-left:auto;margin-right:auto}
+}
+@media (min-width:1000px){
+  .treebox{left:0 !important;top:auto !important;padding-top:12px !important;height:auto !important;
+    max-height:calc(100vh - 76px) !important;bottom:0 !important;z-index:55 !important}
+  .navtoggle{left:236px !important;top:88px !important}
+}
