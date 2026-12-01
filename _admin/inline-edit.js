@@ -92,15 +92,24 @@
     + '.u4ie-urlpill{display:none}'
     /* 連結小視窗 */
     + '.u4ie-pop{position:fixed;z-index:10005;background:#fff;border:1px solid #cfd8e3;border-radius:10px;'
-    + 'box-shadow:0 10px 30px rgba(20,40,30,.18);padding:12px;width:420px;max-width:92vw;'
+    + 'box-shadow:0 10px 30px rgba(20,40,30,.18);padding:8px 8px 6px;width:460px;max-width:94vw;'
     + 'font:13px/1.4 system-ui,-apple-system,"Noto Sans TC",sans-serif}'
-    + '.u4ie-pop .u4ie-ph{font-weight:700;font-size:13px;margin-bottom:8px;color:#1f2733}'
-    + '.u4ie-pop input{width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:1px solid #cfd8e3;border-radius:8px;padding:8px 10px}'
-    + '.u4ie-pop .u4ie-pf{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}'
-    + '.u4ie-pop .u4ie-pf button{font:inherit;font-size:12.5px;font-weight:600;border-radius:8px;padding:7px 14px;cursor:pointer;border:1px solid #d8dee6;background:#fff;color:#26303c}'
-    + '.u4ie-pop .u4ie-pf .u4ie-pok{background:#0f7a4a;border-color:#0f7a4a;color:#fff}'
-    + '.u4ie-pop .u4ie-pf .u4ie-pdel{background:#fff;border-color:#f3c0bb;color:#b42318}'
-    + '.u4ie-pop .u4ie-hint{font-size:11.5px;color:#6b7280;margin-top:6px}'
+    + '.u4ie-pop .u4ie-ph{font-weight:700;font-size:12px;margin:0 2px 6px;color:#5c6675}'
+    + '.u4ie-pop .u4ie-line{display:flex;align-items:center;gap:6px}'
+    + '.u4ie-pop .u4ie-line input{flex:1 1 auto;min-width:0;box-sizing:border-box;font:inherit;font-size:13px;'
+    + 'border:1px solid #cfd8e3;border-radius:8px;padding:8px 10px}'
+    + '.u4ie-pop .u4ie-line input:focus{outline:2px solid #37a86e;border-color:#37a86e}'
+    + '.u4ie-pop .u4ie-line button{flex:0 0 auto;font:inherit;font-size:12.5px;font-weight:600;border-radius:8px;'
+    + 'padding:8px 12px;cursor:pointer;border:1px solid #d8dee6;background:#fff;color:#26303c;white-space:nowrap}'
+    + '.u4ie-pop .u4ie-line .u4ie-pok{background:#0f7a4a;border-color:#0f7a4a;color:#fff}'
+    + '.u4ie-pop .u4ie-line .u4ie-pdel{background:#fff;border-color:#f3c0bb;color:#b42318}'
+    + '.u4ie-pop .u4ie-line .u4ie-pdel.u4ie-off{opacity:.4;cursor:default}'
+    + '.u4ie-pop .u4ie-hint{font-size:11.5px;color:#6b7280;margin:5px 2px 0}'
+    + '.u4ie-pop .u4ie-sug{margin:6px 0 0;padding:0;list-style:none;max-height:190px;overflow:auto;border-top:1px solid #eef1f5}'
+    + '.u4ie-pop .u4ie-sug li{padding:7px 9px;border-radius:7px;cursor:pointer;font-size:12.5px;color:#26303c;'
+    + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.u4ie-pop .u4ie-sug li.on{background:#eafaf1}'
+    + '.u4ie-pop .u4ie-sug li .u4ie-su{color:#7b8794;font-size:11.5px;margin-left:6px}'
     /* 字級調節器 */
     + '.u4ie-bar .u4ie-fs{display:flex;align-items:center;gap:5px}'
     + '.u4ie-bar .u4ie-fsl{font-size:12px;color:#5c6675;margin-right:2px;font-weight:700}'
@@ -441,40 +450,134 @@
     markDirty();
   }
 
-  /* ---------- 連結小視窗 ---------- */
+  /* ---------- 連結小視窗（2026-12-01 孝瓏：一條橫線；站內可打字搜尋，右邊才有取消連結） ---------- */
+  function normalizeUrl(u) {
+    u = (u || '').trim();
+    if (!u) return '';
+    if (/^(https?:|mailto:|\/|#|\.\.?\/)/i.test(u)) return u;
+    return 'https://' + u;
+  }
   function openLinkPop(target, selText, href0) {
     closePop();
     var pop = el('div', 'u4ie-pop');
-    pop.appendChild(el('div', 'u4ie-ph', selText ? '為「' + selText.slice(0, 24) + '」加連結' : '這一行的連結網址'));
+    pop.appendChild(el('div', 'u4ie-ph', selText ? '為「' + selText.slice(0, 24) + '」加連結' : '這一行的連結'));
+
+    var line = el('div', 'u4ie-line');
     var inp = document.createElement('input');
     inp.type = 'text'; inp.value = href0 || '';
-    inp.placeholder = '貼上網址，例如 https://… 或 /yoyotv/…';
-    pop.appendChild(inp);
-    pop.appendChild(el('div', 'u4ie-hint', '留空＝不放連結（純文字）'));
-    var f = el('div', 'u4ie-pf');
-    var del = el('button', 'u4ie-pdel', '移除連結');
-    del.type = 'button';
-    del.onclick = function () { closePop(); toolUnlink(); };
-    var cancel = el('button', null, '取消');
-    cancel.type = 'button'; cancel.onclick = closePop;
+    inp.placeholder = '打字搜尋站內頁面，或貼外部網址 https://…';
+    line.appendChild(inp);
+
     var ok = el('button', 'u4ie-pok', '套用');
     ok.type = 'button';
+    line.appendChild(ok);
+
+    /* 右邊才有「取消連結」 */
+    var hasLink = !!(target && (target.tagName === 'A' || (target.closest && target.closest('a')) || href0));
+    var del = el('button', 'u4ie-pdel', '取消連結');
+    del.type = 'button';
+    if (!hasLink) { del.classList.add('u4ie-off'); del.disabled = true; }
+    else del.onclick = function () { closePop(); toolUnlink(); };
+    line.appendChild(del);
+    pop.appendChild(line);
+
+    var hint = el('div', 'u4ie-hint', '');
+    pop.appendChild(hint);
+    var sug = el('ul', 'u4ie-sug');
+    pop.appendChild(sug);
+    function baseHint() {
+      hint.textContent = hasLink
+        ? '打字搜尋站內頁面，或貼外部網址（例：https://…）；右邊可取消連結'
+        : '打字搜尋站內頁面，或貼外部網址（例：https://…）';
+    }
+    baseHint();
+
+    document.body.appendChild(pop);
+    var barRect = EDIT.bar.getBoundingClientRect();
+    pop.style.left = Math.max(12, Math.min(window.innerWidth - pop.offsetWidth - 12, barRect.left + 240)) + 'px';
+    pop.style.top = (barRect.height + 8) + 'px';
+    inp.focus();
+
+    /* ---- 站內頁面索引（打字搜尋） ---- */
+    var site = EDIT.siteIndex || null;   /* [{url,label,sub}] */
+    var loading = false;
+    function ensureIndex(cb) {
+      if (site) return cb(site);
+      if (loading) return;
+      loading = true;
+      hint.textContent = '正在讀取站內頁面清單…';
+      fetch(LOCAL_BASE + '/siteindex', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          loading = false;
+          if (j && j.items) { site = EDIT.siteIndex = j.items; baseHint(); cb(site); }
+          else hint.textContent = '站內清單讀不到（仍可直接貼網址）';
+        })
+        .catch(function () { loading = false; hint.textContent = '站內清單讀不到（仍可直接貼網址）'; });
+    }
+
+    var items = [], active = -1;
+    function renderSug(list) {
+      sug.innerHTML = '';
+      items = list || []; active = -1;
+      items.slice(0, 30).forEach(function (it, i) {
+        var li = el('li', null, it.label || it.url);
+        if (it.sub) li.appendChild(el('span', 'u4ie-su', it.sub));
+        li.dataset.i = String(i);
+        li.onmousedown = function (ev) { ev.preventDefault(); choose(i); };
+        sug.appendChild(li);
+      });
+    }
+    function moveActive(d) {
+      if (!items.length) return;
+      active = (active + d + items.length) % items.length;
+      [].slice.call(sug.children).forEach(function (li, i) { li.classList.toggle('on', i === active); });
+      var on = sug.children[active];
+      if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+    }
+    function choose(i) {
+      var it = items[i]; if (!it) return;
+      var u = it.url;
+      closePop();
+      applyLink(target, selText, u);
+    }
+
+    function q() {
+      var t = inp.value.trim();
+      /* 看起來是網址 → 不用搜尋 */
+      if (/^(https?:|mailto:|\/|#|\.\.?\/)/i.test(t) || (!t)) { renderSug([]); return; }
+      ensureIndex(function (list) {
+        var tl = t.toLowerCase();
+        var hits = list.filter(function (it) {
+          return (it.label || '').toLowerCase().indexOf(tl) >= 0 ||
+                 (it.url || '').toLowerCase().indexOf(tl) >= 0 ||
+                 (it.sub || '').toLowerCase().indexOf(tl) >= 0;
+        });
+        renderSug(hits);
+      });
+    }
+
     ok.onclick = function () {
-      var url = inp.value.trim();
+      var v = inp.value.trim();
+      /* 有選到建議項 → 用它 */
+      if (active >= 0 && items[active]) { choose(active); return; }
+      if (!v) { closePop(); return; }
+      var url = normalizeUrl(v);
       closePop();
       applyLink(target, selText, url);
     };
-    f.appendChild(del); f.appendChild(cancel); f.appendChild(ok);
-    pop.appendChild(f);
-    document.body.appendChild(pop);
-    var barRect = EDIT.bar.getBoundingClientRect();
-    pop.style.left = Math.max(12, Math.min(window.innerWidth - pop.offsetWidth - 12, barRect.left + 320)) + 'px';
-    pop.style.top = (barRect.height + 8) + 'px';
-    inp.focus();
+
+    inp.addEventListener('input', q);
     inp.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); ok.click(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); moveActive(1); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(-1); return; }
+      if (e.key === 'Enter') { e.preventDefault(); ok.click(); return; }
       if (e.key === 'Escape') closePop();
     });
+
+    /* 開窗就預載清單（打字才有得選） */
+    ensureIndex(function () { if (inp.value.trim()) q(); });
+
     EDIT.pop = pop;
   }
   function closePop() { if (EDIT && EDIT.pop) { EDIT.pop.remove(); EDIT.pop = null; } }
@@ -625,7 +728,6 @@
     var row = rowOf(cur);
     var inProg = !!(cur && blockOf(cur));
     setOff(EDIT.tools.link, !cur);
-    setOff(EDIT.tools.unlink, !(cur && (cur.tagName === 'A' || cur.closest('a'))));
     setOff(EDIT.tools.del, !row);
     setOff(EDIT.tools.above, !(inProg || (EDIT.blocks && EDIT.blocks.length)));
     setOff(EDIT.tools.below, !(inProg || (EDIT.blocks && EDIT.blocks.length)));
@@ -659,9 +761,8 @@
     r1.appendChild(el('span', 'u4ie-title', '✏️ 網站編輯器'));
     var t = EDIT.tools;
     EDIT.state = '{}';
-    t.link = ubtn('🔗 連結', '為選取的文字加連結 (Ctrl+K)', toolLink);
-    t.unlink = ubtn('⛓️‍💥 取消連結', '移除這一行的連結（文字保留）', toolUnlink);
-    r1.appendChild(t.link); r1.appendChild(t.unlink);
+    t.link = ubtn('🔗 連結', '為選取的文字加連結 (Ctrl+K)；站內可打字搜尋', toolLink);
+    r1.appendChild(t.link);
     r1.appendChild(el('span', 'u4ie-sep'));
     t.above = ubtn('＋ 上方新增一行', '在游標那一行前面新增一行', function () { toolAddRow('before'); });
     t.below = ubtn('＋ 下方新增一行', '在游標那一行後面新增一行', function () { toolAddRow('after'); });

@@ -647,169 +647,6 @@ class H(BaseHTTPRequestHandler):
         host = urlparse(origin).hostname if origin else ""
         if host in ALLOWED_ORIGIN_HOSTS:
             self.send_header("Access-Control-Allow-Origin", origin)
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "content-type")
-        self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.send_header("Access-Control-Max-Age", "600")
-
-    def _json(self, code, obj):
-        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self._cors()
-        self.end_headers()
-        try:
-            self.wfile.write(body)
-        except Exception:
-            pass
-
-    def _serve_file(self, path):
-        rel = unquote(path.lstrip("/"))
-        if not rel:
-            # 2026-12-01 修：首頁 / 沒有 index.html（站根目錄無首頁）→ 列「罐頭音樂研究所」目錄清單
-            rel = "罐頭音樂研究所"
-        p = os.path.normpath(os.path.join(ROOT, rel))
-        if not (p == ROOT or p.startswith(ROOT + os.sep)):
-            return self._json(403, {"ok": False, "error": "forbidden"})
-        if os.path.isdir(p):
-            idx = os.path.join(p, "index.html")
-            if os.path.isfile(idx):
-                p = idx
-            else:
-                # 2026-12-01 新增：目錄裡沒有 index.html 就列目錄，不要 404
-                try:
-                    names = sorted(os.listdir(p))
-                except Exception as e:
-                    return self._json(500, {"ok": False, "error": str(e)})
-                items = []
-                for n in names:
-                    if n.startswith("."):
-                        continue
-                    full = os.path.join(p, n)
-                    isdir = os.path.isdir(full)
-                    href = rel.rstrip("/") + "/" + n + ("/" if isdir else "")
-                    if isdir:
-                        href += "?local=1"
-                    items.append('<li><a href="%s">%s%s</a></li>' % (
-                        "/" + href.lstrip("/"), _esc(n), "/" if isdir else ""))
-                html = ("<!doctype html><meta charset='utf-8'>"
-                        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                        "<title>/%s/</title>"
-                        "<style>body{font:16px/1.7 -apple-system,'Microsoft JhengHei',sans-serif;"
-                        "margin:40px;max-width:760px}li{margin:4px 0}a{color:#1a5fb4}</style>"
-                        "<h2>/%s/</h2><p><a href='/'>← 回上一層</a></p><ul>%s</ul>"
-                        ) % (_esc(rel), _esc(rel), "".join(items) or "<li>（空目錄）</li>")
-                body = html.encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.send_header("Cache-Control", "no-store")
-                self._cors()
-                self.end_headers()
-                try:
-                    self.wfile.write(body)
-                except Exception:
-                    pass
-                return
-        if not os.path.isfile(p):
-            return self._json(404, {"ok": False, "error": "not found: " + rel})
-        ctype = mimetypes.guess_type(p)[0] or "application/octet-stream"
-        if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
-            ctype += "; charset=utf-8"
-        try:
-            with open(p, "rb") as f:
-                body = f.read()
-        except Exception as e:
-            return self._json(500, {"ok": False, "error": str(e)})
-        self.send_response(200)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Access-Control-Allow-Origin", "*")   # 2026-12-01：修掉跨來源被擋
-        self.end_headers()
-        try:
-            self.wfile.write(body)
-        except Exception:
-            pass
-
-    def do_OPTIONS(self):
-        self.send_response(204)
-        self._cors()
-        self.end_headers()
-
-    def do_GET(self):
-        path = urlparse(self.path).path
-        if path in ("/status", "/health"):
-            h = git("rev-parse", "--short", "HEAD").stdout.strip()
-            por = git("status", "--porcelain").stdout.strip()
-            return self._json(200, {"ok": True, "app": "u4-local-editor", "ver": "1.2",
-                                    "repo": ROOT, "head": h,
-                                    "uncommitted": len(por.splitlines())})
-        # 2026-12-01 修正：其他所有路徑都當靜態檔／目錄服務（原本只認 /status → 開首頁 404）
-        return self._serve_file(path)
-
-    def do_POST(self):
-        path = urlparse(self.path).path
-        try:
-            n = int(self.headers.get("Content-Length") or 0)
-            body = json.loads(self.rfile.read(n) or b"{}")
-        except Exception:
-            return self._json(400, {"ok": False, "error": "請求格式錯誤"})
-
-        if path == "/push":
-            ok, msg = git_push()
-            return self._json(200 if ok else 500,
-                              {"ok": ok,
-                               "message": "已推上線（1–3 分鐘後生效）" if ok else "推不上去：" + msg})
-
-        if path != "/save":
-            return self._json(404, {"ok": False, "error": "not found"})
-
-        kind = body.get("kind")
-        rel = body.get("rel") or ""
-        payload = body.get("payload") or {}
-        if kind not in APPLY:
-            return self._json(400, {"ok": False, "error": "不支援的動作：" + str(kind)})
-        try:
-            msg = APPLY[kind](rel, payload)
-        except Exception as e:
-            log("套用失敗", kind, rel, e)
-            return self._json(500, {"ok": False, "error": str(e)})
-        commit = git_commit("edit(%s): %s" % (kind, (payload.get("title") or rel)[:60]))
-        log("OK", kind, rel, commit)
-        return self._json(200, {"ok": True, "message": msg, "commit": commit})
-
-    def log_message(self, fmt, *args):
-        pass
-
-
-
-
-
-
-APPLY = {
-    "save_title": apply_save_title,
-    "save_usage": apply_save_usage,
-    "save_mark": apply_save_mark,
-    "save_usage_all": apply_save_usage_all,
-    "save_h1": apply_save_h1,
-    "save_sizes": apply_save_sizes,   # 字級／框型（v3.2）
-    "save_artist_full": apply_save_artist_full,
-    "save_use_paras": apply_save_use_paras,
-}
-
-
-# ---------------- HTTP ----------------
-class H(BaseHTTPRequestHandler):
-    server_version = "U4LocalEditor/1.2"
-
-    def _cors(self):
-        origin = self.headers.get("Origin", "")
-        host = urlparse(origin).hostname if origin else ""
-        if host in ALLOWED_ORIGIN_HOSTS:
-            self.send_header("Access-Control-Allow-Origin", origin)
         else:
             self.send_header("Access-Control-Allow-Origin", "null")
         self.send_header("Vary", "Origin")
@@ -817,6 +654,47 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "content-type")
         self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Access-Control-Max-Age", "600")
+
+
+    def _site_index(self):
+        """站內頁面清單（給連結視窗打字搜尋用）2026-12-01 孝瓏需求。
+        快取 5 分鐘；掃 ROOT 底下的 .html，標籤取自 <title> 或 h1。"""
+        now = time.time()
+        cache = getattr(self.server, "_site_index_cache", None)
+        if cache and now - cache[0] < 300:
+            return cache[1]
+        items = []
+        try:
+            for dirpath, dirnames, filenames in os.walk(ROOT):
+                dirnames[:] = [d for d in dirnames
+                               if d not in (".git", "node_modules", "__pycache__") and not d.startswith(".")]
+                for fn in filenames:
+                    if not fn.lower().endswith(".html"):
+                        continue
+                    if fn.startswith("_"):
+                        continue
+                    full = os.path.join(dirpath, fn)
+                    rel = os.path.relpath(full, ROOT).replace(os.sep, "/")
+                    url = "/" + ("" if rel == "index.html" else rel)
+                    label, sub = fn, os.path.dirname(rel)
+                    try:
+                        with open(full, "r", encoding="utf-8", errors="ignore") as f:
+                            head = f.read(20000)
+                        m = re.search(r"<title[^>]*>(.*?)</title>", head, re.I | re.S)
+                        if m:
+                            label = re.sub(r"\s+", " ", m.group(1)).strip() or label
+                        else:
+                            m2 = re.search(r"<h1[^>]*>(.*?)</h1>", head, re.I | re.S)
+                            if m2:
+                                label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m2.group(1))).strip() or label
+                    except Exception:
+                        pass
+                    items.append({"url": url, "label": label, "sub": sub})
+        except Exception as e:
+            log("siteindex 掃描失敗", e)
+        items.sort(key=lambda x: (x["sub"] != "", x["label"]))
+        self.server._site_index_cache = (now, items)
+        return items
 
     def _json(self, code, obj):
         body = json.dumps(obj, ensure_ascii=False).encode()
@@ -903,6 +781,8 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        if path == "/siteindex":
+            return self._json(200, {"ok": True, "items": self._site_index()})
         if path in ("/status", "/health"):
             h = git("rev-parse", "--short", "HEAD").stdout.strip()
             por = git("status", "--porcelain").stdout.strip()
