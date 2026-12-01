@@ -617,6 +617,9 @@ function openWin(u){
 (function(){
   function build(){
     if(document.getElementById('u4-sidebtns')) return;
+    /* 2026-12-01 22:24 孝瓏「疊在一起了」：頁面本來就有 inline .sidebtns（如首頁）→ 不再補一組，只把 on 狀態同步 */
+    var old=document.querySelector('.sidebtns:not(#u4-sidebtns)');
+    if(old){ try{ old.querySelectorAll('a.navbtn').forEach(function(a){ if(/login\.html/.test(location.pathname)) a.classList.add('on'); }); }catch(e){} return; }
     var base=(function(){
       var m=location.pathname.match(/^(\/music-library)\//); return m?m[1]:'';
     })();
