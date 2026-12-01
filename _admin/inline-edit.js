@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261201g';
+  var V = '20261201h';
 
   function LOCAL() {
     try {
@@ -110,6 +110,10 @@
     + '.u4ie-tb.u4ie-fsb.fs3{font-size:13.5px}'
     + '.u4ie-fsx{width:64px;font:inherit;font-size:12.5px;border:1px solid #d8dee6;border-radius:7px;padding:5px 6px;text-align:center;color:#26303c}'
     + '.u4ie-fsx:focus{outline:2px solid #59b98a;border-color:#59b98a}'
+    + '.u4ie-bar .u4ie-sl{display:flex;align-items:center;gap:5px;font-size:12px;color:#5c6675;white-space:nowrap}'
+    + '.u4ie-bar .u4ie-sl input[type=range]{width:110px;accent-color:#0f7a4a}'
+    + '.u4ie-bar .u4ie-sl b{color:#0f7a4a;font-weight:800;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}'
+    + '.u4ie-bar .u4ie-sl.u4ie-off{opacity:.38}'
     + '[data-u4ie-sel="1"]{outline:2px solid #f0a020 !important;outline-offset:3px;background:#fffbf0 !important}';
 
   function injectCSS() {
@@ -280,20 +284,24 @@
   }
 
   /* ---------- 字級調節器（2026-12-01 孝瓏：大標題／小標題／一般文字） ---------- */
-  var FS_SIZES = { 1: 34, 2: 24, 3: 15 };   /* 1=大標題 2=小標題 3=一般文字 */
+  /* 2026-12-01 孝瓏：她說的「大小標題」＝框的大小（大框／小框），不是字級 */
+  var BOX_PRESETS = {
+    lg: { name: '大框', styles: { padding: '10px 18px', 'border-radius': '10px', 'font-size': '22px', 'line-height': '1.35' } },
+    sm: { name: '小框', styles: { padding: '4px 12px', 'border-radius': '9px', 'font-size': '16px', 'line-height': '24px' } }
+  };
 
   function pickSel(elx) {
-    if (!elx) { setMsg('先用滑鼠點一下要改字級的那一行字', false); return null; }
+    if (!elx) { setMsg('先用滑鼠點一下要改的那個標題框', false); return null; }
     if (elx.tagName === 'H1') return { sel: 'h1', name: '大標題', el: elx };
     var u = elx.closest('.unit');
     if (u) {
       var lb = u.getAttribute('data-label') || '';
-      if (lb) return { sel: '.unit[data-label="' + lb + '"]', name: '小標題「' + lb + '」', el: u };
+      if (lb) return { sel: '.unit[data-label="' + lb + '"]', name: '標題框「' + lb + '」', el: u };
     }
     var cr = elx.closest('.crumb');
     if (cr) return { sel: '.crumb', name: '一般文字（分類列）', el: cr };
     var main = elx.closest('.u4ie-main');
-    if (main) return { sel: '.proglist li', name: '使用作品清單文字（全部）', note: '這是清單文字，字級會套用到整份清單', el: null };
+    if (main) return { sel: '.proglist li', name: '使用作品清單文字（全部）', note: '套用到整份清單', el: null };
     var hx = elx.closest('h2,h3,h4');
     if (hx) return { sel: hx.tagName.toLowerCase(), name: '小標題', el: hx };
     return { sel: 'body', name: '一般文字（整頁）', note: '沒抓到特定區塊，會套用到整頁文字', el: document.body };
@@ -306,38 +314,104 @@
     if (t && t.setAttribute) t.setAttribute('data-u4ie-sel', '1');
   }
 
-  function setFontSize(px) {
+  function ensureTarget() {
     var cur = curEditable();
     var p = pickSel(cur) || EDIT.fsTarget;
-    if (!p) return;
-    px = parseInt(px, 10);
-    if (!px || px < 8 || px > 96) { setMsg('字級請填 8～96 之間', false); return; }
-    var st = {}; try { st = JSON.parse(EDIT.state) || {}; } catch (e) { st = {}; }
-    var inline = 'font-size:' + px + 'px;';
-    st[p.sel] = inline;
-    EDIT.state = JSON.stringify(st);
+    if (!p) return null;
     var t = p.el || document.querySelector(p.sel);
-    if (t && t.style) { t.style.fontSize = px + 'px'; }
-    EDIT.fsTarget = { sel: p.sel, el: t, name: p.name };
+    EDIT.fsTarget = { sel: p.sel, el: t, name: p.name, note: p.note };
     markSelEl(t);
-    if (p.note) setMsg(p.note, true);
-    else setMsg('字級 → ' + px + 'px（' + p.name + '）', true);
-    if (EDIT.tools && EDIT.tools.fsx) EDIT.tools.fsx.value = px;
+    return EDIT.fsTarget;
+  }
+
+  function applyStyles(sel, styles, label) {
+    var st = {}; try { st = JSON.parse(EDIT.state) || {}; } catch (e) { st = {}; }
+    var cur = st[sel] || {};
+    Object.keys(styles).forEach(function (k) { cur[k] = styles[k]; });
+    st[sel] = cur;
+    EDIT.state = JSON.stringify(st);
+    var t = (EDIT.fsTarget && EDIT.fsTarget.sel === sel && EDIT.fsTarget.el && document.body.contains(EDIT.fsTarget.el))
+      ? EDIT.fsTarget.el : document.querySelector(sel);
+    if (t && t.style) {
+      Object.keys(styles).forEach(function (k) {
+        t.style.setProperty(k, styles[k]);
+      });
+    }
+    syncSliders(t);
+    if (label) setMsg(label, true);
     markDirty();
   }
 
+  function useBoxPreset(kind) {
+    var t0 = ensureTarget();
+    if (!t0) return;
+    if (!t0.el || !t0.el.classList || !t0.el.classList.contains('unit')) {
+      setMsg('「大框／小框」只用在彩色標題框上（例如「哥哥姐姐」）', false);
+      return;
+    }
+    var pr = BOX_PRESETS[kind];
+    /* 大框 / 小框：換 class，但同時把 CSS 寫成 inline，避免被全域樣式蓋掉 */
+    var cl = t0.el.className.replace(/\bsm\b/g, '').replace(/\s+/g, ' ').trim();
+    if (kind === 'sm') cl = cl + ' sm';
+    t0.el.className = cl;
+    applyStyles(t0.sel, pr.styles, null);
+    setMsg('已套用「' + pr.name + '」→ ' + t0.name + '（記得按儲存）', true);
+  }
+
+  function setSizeProp(prop, val, unit) {
+    var t0 = ensureTarget();
+    if (!t0) return;
+    val = String(val).trim();
+    if (val === '') {
+      var st0 = {}; try { st0 = JSON.parse(EDIT.state) || {}; } catch (e) { st0 = {}; }
+      if (st0[t0.sel]) delete st0[t0.sel][prop];
+      EDIT.state = JSON.stringify(st0);
+      if (t0.el && t0.el.style) t0.el.style.removeProperty(prop);
+      setMsg('已清除 ' + prop, true);
+      markDirty();
+      return;
+    }
+    var px = parseInt(val, 10);
+    if (!px || px < 4 || px > 1200) { setMsg('請填 4～1200 的數字', false); return; }
+    var o = {}; o[prop] = px + (unit || 'px');
+    applyStyles(t0.sel, o, null);
+    setMsg(t0.name + '：' + (prop === 'width' ? '寬' : prop === 'height' ? '高' : prop) + ' = ' + px + 'px', true);
+  }
+
+  function setFontSize(px) {
+    var t0 = ensureTarget();
+    if (!t0) return;
+    px = parseInt(px, 10);
+    if (!px || px < 8 || px > 96) { setMsg('字級請填 8～96 之間', false); return; }
+    applyStyles(t0.sel, { 'font-size': px + 'px' }, '字級 → ' + px + 'px（' + t0.name + '）');
+    if (EDIT.tools && EDIT.tools.fsx) EDIT.tools.fsx.value = px;
+  }
+
+  function syncSliders(t) {
+    if (!EDIT || !EDIT.tools || !t || !t.style) return;
+    var w = parseInt(t.style.width || '0', 10) || Math.round(t.getBoundingClientRect().width);
+    var h = parseInt(t.style.height || '0', 10) || Math.round(t.getBoundingClientRect().height);
+    var rw = EDIT.tools.rw, rh = EDIT.tools.rh;
+    if (rw) { rw.value = Math.min(1200, Math.max(60, w)); EDIT.tools.rwv.textContent = rw.value + 'px'; }
+    if (rh) { rh.value = Math.min(200, Math.max(16, h)); EDIT.tools.rhv.textContent = rh.value + 'px'; }
+  }
+
   function resetFontSize() {
-    var cur = curEditable();
-    var p = pickSel(cur) || EDIT.fsTarget;
-    if (!p) return;
+    var t0 = ensureTarget();
+    if (!t0) return;
     var st = {}; try { st = JSON.parse(EDIT.state) || {}; } catch (e) { st = {}; }
-    delete st[p.sel];
+    delete st[t0.sel];
     EDIT.state = JSON.stringify(st);
-    var t = (p.el && p.el.style) ? p.el : document.querySelector(p.sel);
-    if (t && t.style) t.style.fontSize = '';
+    var t = (t0.el && t0.el.style) ? t0.el : document.querySelector(t0.sel);
+    if (t && t.style) {
+      ['font-size', 'width', 'height', 'padding', 'line-height', 'border-radius'].forEach(function (k) {
+        t.style.removeProperty(k);
+      });
+      t.removeAttribute('style');
+    }
     EDIT.fsTarget = null;
     markSelEl(null);
-    setMsg('已還原這個區塊的字級（記得按儲存）', true);
+    setMsg('已還原這個區塊的大小（記得按儲存）', true);
     markDirty();
   }
 
@@ -576,17 +650,38 @@
     r1.appendChild(t.undo); r1.appendChild(t.redo);
     bar.appendChild(r1);
 
-    /* ===== 第二排：字級調節器（大標題／小標題／一般文字） ===== */
+    /* ===== 第二排：框／字級調節器 ===== */
     var rfs = el('div', 'u4ie-row u4ie-fs');
-    rfs.appendChild(el('span', 'u4ie-fsl', '字級：'));
-    t.fs1 = ubtn('A 大標題', '大標題字級（預設 34px）—先點標題再按', function () { setFontSize(FS_SIZES[1]); });
-    t.fs1.className += ' u4ie-fsb fs1';
-    t.fs2 = ubtn('A 小標題', '小標題字級（預設 24px）—先點小標題再按', function () { setFontSize(FS_SIZES[2]); });
-    t.fs2.className += ' u4ie-fsb fs2';
-    t.fs3 = ubtn('A 一般文字', '一般文字字級（預設 15px）—先點文字再按', function () { setFontSize(FS_SIZES[3]); });
-    t.fs3.className += ' u4ie-fsb fs3';
-    rfs.appendChild(t.fs1); rfs.appendChild(t.fs2); rfs.appendChild(t.fs3);
+    rfs.appendChild(el('span', 'u4ie-fsl', '框大小：'));
+    t.boxLg = ubtn('▭ 大框', '把點到的彩色標題框換成大框（大字、大內距）', function () { useBoxPreset('lg'); });
+    t.boxSm = ubtn('▬ 小框', '把點到的彩色標題框換成小框（小字、小內距）', function () { useBoxPreset('sm'); });
+    rfs.appendChild(t.boxLg); rfs.appendChild(t.boxSm);
+
     rfs.appendChild(el('span', 'u4ie-sep'));
+    /* 寬度滑桿 */
+    var wlab = el('label', 'u4ie-sl');
+    wlab.appendChild(document.createTextNode('寬'));
+    var rw = document.createElement('input');
+    rw.type = 'range'; rw.min = '60'; rw.max = '1200'; rw.step = '10'; rw.value = '320';
+    var rwv = el('b', null, '320px');
+    rw.addEventListener('input', function () { rwv.textContent = rw.value + 'px'; });
+    rw.addEventListener('change', function () { setSizeProp('width', rw.value); });
+    wlab.appendChild(rw); wlab.appendChild(rwv);
+    rfs.appendChild(wlab);
+    /* 高度滑桿 */
+    var hlab = el('label', 'u4ie-sl');
+    hlab.appendChild(document.createTextNode('高'));
+    var rh = document.createElement('input');
+    rh.type = 'range'; rh.min = '16'; rh.max = '200'; rh.step = '2'; rh.value = '40';
+    var rhv = el('b', null, '40px');
+    rh.addEventListener('input', function () { rhv.textContent = rh.value + 'px'; });
+    rh.addEventListener('change', function () { setSizeProp('height', rh.value); });
+    hlab.appendChild(rh); hlab.appendChild(rhv);
+    rfs.appendChild(hlab);
+    t.rw = rw; t.rh = rh; t.rwv = rwv; t.rhv = rhv;
+
+    rfs.appendChild(el('span', 'u4ie-sep'));
+    rfs.appendChild(el('span', 'u4ie-fsl', '字級：'));
     var fsx = document.createElement('input');
     fsx.type = 'text'; fsx.className = 'u4ie-fsx'; fsx.placeholder = 'px'; fsx.title = '自訂字級（例：18）'; fsx.value = '';
     fsx.addEventListener('keydown', function (e) {
@@ -594,9 +689,9 @@
     });
     rfs.appendChild(fsx);
     t.fsx = fsx;
-    rfs.appendChild(ubtn('套用 px', '把左邊輸入的數字套用到剛點的那個區塊', function () { setFontSize(fsx.value); }));
-    rfs.appendChild(ubtn('↺ 還原字級', '把這個區塊的字級還原成網站預設', resetFontSize));
-    rfs.appendChild(el('span', 'u4ie-tip', '先點要改的那一行字，再按 A，或輸入 px 按套用'));
+    rfs.appendChild(ubtn('套用 px', '把左邊的數字當成字級，套用到剛點的區塊', function () { setFontSize(fsx.value); }));
+    rfs.appendChild(ubtn('↺ 還原大小', '把這個區塊的框與字級還原成網站預設', resetFontSize));
+    rfs.appendChild(el('span', 'u4ie-tip', '先點標題框 → 選大框／小框或拉寬高'));
     bar.appendChild(rfs);
 
     var help = ubtn('❓ 說明', '', toolHelp);
@@ -702,7 +797,7 @@
     if (EDIT.state && EDIT.state !== '{}') {
       try {
         var _st = JSON.parse(EDIT.state);
-        var _items = Object.keys(_st).map(function (k) { return { sel: k, inline: _st[k] }; });
+        var _items = Object.keys(_st).map(function (k) { return { sel: k, styles: _st[k] }; });
         if (_items.length) jobs.push(post('save_sizes', { items: _items }));
       } catch (e) {}
     }

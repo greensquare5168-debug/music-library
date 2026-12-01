@@ -424,9 +424,10 @@ def apply_save_h1(rel, payload):
 
 
 def apply_save_sizes(rel, payload):
-    """2026-12-01 孝瓏：加字級調節器（大標題／小標題／一般文字）。
-       前端送 [{sel, inline}]，sel 是頁面上唯一的 CSS 選取器（例：h1 / .crumb / .unit[data-label="…"]）。
-       已存在 style 屬性 → 換掉其中的 font-size；沒有 → 在開頭標籤加 style="font-size:Npx"。"""
+    """2026-12-01 孝瓏：字級／框型調節器。
+       前端送 [{sel, styles:{'font-size':'22px','width':'320px',…}}]，
+       只更新該元素 style 屬性裡的這幾個屬性（沒有 style 就新增），其餘 HTML 一字不動。
+       ⚠️ 一定要寫成 inline style —— 否則會被全域 CSS（body[data-show=…] .unit.sm 等）蓋掉。"""
     p = safe_page(rel)
     html = read(p)
     items = payload.get("items") or []
@@ -435,23 +436,72 @@ def apply_save_sizes(rel, payload):
         if not isinstance(it, dict):
             continue
         sel = (it.get("sel") or "").strip()
-        inline = _clean(it.get("inline") or "").strip()
-        if not sel or not inline:
+        styles = it.get("styles") or {}
+        if not sel or not isinstance(styles, dict):
+            continue
+        clean = {}
+        for k, v in styles.items():
+            k = str(k).strip().lower()
+            v = str(v or "").strip()
+            if re.fullmatch(r'[a-z-]{2,24}', k) and re.fullmatch(r'[0-9a-zA-Z#().,%\s-]{0,40}', v):
+                clean[k] = v
+        if not clean:
             continue
         m = _sel_first_tag(html, sel)
         if not m:
             continue
-        tag = m.group(0)
-        cand, n = _set_font_size(tag, inline)
+        cand, n = _set_styles(m.group(0), clean)
         if not n:
             continue
         html = html[:m.start()] + cand + html[m.end():]
         changed += 1
     if not changed:
-        return "沒有字級改動"
+        return "沒有樣式改動"
     backup([p])
     write(p, html)
-    return "✅ 已存：字級 %d 處" % changed
+    return "✅ 已存：樣式 %d 處" % changed
+
+
+def _set_styles(open_tag, styles):
+    """更新開頭標籤 style 裡的指定屬性（值為空 → 移除該屬性）；回傳 (新標籤, 是否改動)"""
+    m = None
+    q = '"'
+    for cand_q in ('"', "'"):
+        m = re.search(r'\sstyle=' + cand_q + r'([^' + cand_q + r']*)' + cand_q, open_tag)
+        if m:
+            q = cand_q
+            break
+    st = m.group(1) if m else ""
+    decls = []
+    for part in st.split(';'):
+        part = part.strip()
+        if not part:
+            continue
+        mm = re.match(r'([a-zA-Z-]+)\s*:\s*(.*)$', part)
+        if mm:
+            decls.append([mm.group(1).lower(), mm.group(2)])
+    changed = False
+    for k, v in styles.items():
+        found = False
+        for d in decls:
+            if d[0] == k:
+                found = True
+                if d[1] != v:
+                    d[1] = v
+                    changed = True
+                break
+        if not found and v:
+            decls.append([k, v])
+            changed = True
+    if not changed:
+        return open_tag, False
+    new_st = ';'.join('%s:%s' % (d[0], d[1]) for d in decls)
+    if m:
+        return open_tag[:m.start(1)] + new_st + open_tag[m.end(1):], True
+    i = len(open_tag) - 1
+    while i > 0 and open_tag[i] in ' />':
+        i -= 1
+    return open_tag[:i + 1] + ' style=' + q + new_st + q + open_tag[i + 1:], True
 
 
 def _sel_first_tag(html, sel):
@@ -475,26 +525,6 @@ def _sel_first_tag(html, sel):
     rx += r'[^>]*>'
     return re.search(rx, html)
 
-
-def _set_font_size(open_tag, inline):
-    """在開頭標籤裡的 style 換掉 font-size；回傳 (新標籤, 是否改動)"""
-    mfont = re.search(r'font-size\s*:\s*[^;"\']+;?', inline)
-    if not mfont:
-        return open_tag, False
-    fs = mfont.group(0).strip().rstrip(';') + ';'
-    for q in ('"', "'"):
-        m = re.search(r'\sstyle=' + q + r'([^' + q + r']*)' + q, open_tag)
-        if m:
-            st = m.group(1)
-            if re.search(r'font-size\s*:', st):
-                st2 = re.sub(r'font-size\s*:\s*[^;"\']+;?', fs, st, count=1)
-            else:
-                st2 = (st.rstrip(';') + ';' if st.strip() else '') + fs
-            return open_tag[:m.start(1)] + st2 + open_tag[m.end(1):], True
-    i = len(open_tag) - 1
-    while i > 0 and open_tag[i] in ' />':
-        i -= 1
-    return open_tag[:i + 1] + ' style="' + fs + '"' + open_tag[i + 1:], True
 
 def apply_save_artist_full(rel, payload):
     """作者欄：只換第一個作者元素裡的文字，標籤與 class 一律保留
@@ -714,7 +744,7 @@ APPLY = {
     "save_mark": apply_save_mark,
     "save_usage_all": apply_save_usage_all,
     "save_h1": apply_save_h1,
-    "save_sizes": apply_save_sizes,
+    "save_sizes": apply_save_sizes,   # 字級／框型（v3.2）
     "save_artist_full": apply_save_artist_full,
     "save_use_paras": apply_save_use_paras,
 }
