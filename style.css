@@ -1795,7 +1795,12 @@ html body[data-show="yoyo點點名"] .album-card > .unit.ad.ycat + .albumlist{ma
   background:none !important;color:var(--link) !important;text-decoration:underline !important;
 }
 
-/* 2026-12-01 孝瓏：「登入 | 註冊」要移到最右邊 → 獨立成第二組導覽，靠 margin-left:auto 推到列尾 */
+/* 2026-12-01 孝瓏：「登入 | 註冊」要貼在整條頁首的最右邊（不是內容 960px 的中間範圍）
+   → 頁首內層 .wrap 放寬到全寬留邊，導覽仍靠左、登入|註冊靠右 */
+.site-head>.wrap{max-width:1420px;padding:0 24px}
 .head-row .navgrp{margin-left:auto;align-items:center;display:flex;gap:8px}
 .head-row .navgrp .navsep{margin:0 1px}
-@media(max-width:640px){.head-row .navgrp{margin-left:0}}
+@media(max-width:640px){
+  .site-head>.wrap{padding:0 20px}
+  .head-row .navgrp{margin-left:auto}
+}
