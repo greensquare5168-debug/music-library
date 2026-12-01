@@ -447,7 +447,7 @@ def apply_save_sizes(rel, payload):
                 clean[k] = v
         if not clean:
             continue
-        m = _sel_first_tag(html, sel)
+        m = _sel_nth_tag(html, sel)
         if not m:
             continue
         cand, n = _set_styles(m.group(0), clean)
@@ -502,6 +502,57 @@ def _set_styles(open_tag, styles):
     while i > 0 and open_tag[i] in ' />':
         i -= 1
     return open_tag[:i + 1] + ' style=' + q + new_st + q + open_tag[i + 1:], True
+
+
+def _sel_nth_tag(html, sel):
+    """支援前端送來的「同名多個」定位：選擇器@@3 = 同選擇器的第 3 個（1 起算）"""
+    n = 0
+    if '@@' in sel:
+        sel, _, ns = sel.partition('@@')
+        try:
+            n = int(ns)
+        except Exception:
+            n = 0
+    if not n:
+        return _sel_first_tag(html, sel)
+    found = [mm for mm in _sel_iter(html, sel)]
+    if not found:
+        return None
+    return found[min(n, len(found)) - 1]
+
+
+def _sel_iter(html, sel):
+    """依序回傳所有命中選擇器的開頭標籤"""
+    first = _sel_first_tag(html, sel)
+    if not first:
+        return
+    pos = 0
+    guard = 0
+    while pos < len(html) and guard < 5000:
+        guard += 1
+        m = _sel_first_tag(html[pos:], sel)
+        if not m:
+            return
+        yield _ShiftMatch(m, pos)
+        pos += m.end()
+        if pos >= len(html):
+            return
+
+
+class _ShiftMatch(object):
+    """把「相對位置」的 match 轉成可用的絕對位置物件"""
+    def __init__(self, m, off):
+        self._m = m
+        self._off = off
+
+    def group(self, i=0):
+        return self._m.group(i)
+
+    def start(self):
+        return self._m.start() + self._off
+
+    def end(self):
+        return self._m.end() + self._off
 
 
 def _sel_first_tag(html, sel):
