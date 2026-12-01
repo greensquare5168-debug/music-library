@@ -531,6 +531,8 @@ function openWin(u){
   function add(){
     var nav=document.querySelector('header .topnav');
     if(!nav) return;
+    /* 2026-12-01 孝瓏：頁首已有「登入 | 註冊」靜態按鈕 → 不再動態插第二顆登入 */
+    if(nav.querySelector('a[href$="login.html"]')) return;
     if(nav.querySelector('.authchip')){   /* 2026-11-25 修：狀態可能晚到（Supabase 非同步寫入）→ 重新渲染 */
       var old=nav.querySelector('.authchip');
       if(old.dataset.u4done==='1') return;
