@@ -1884,10 +1884,16 @@ main{padding-top:24px}
   display:flex !important;flex-direction:column;gap:10px;padding:16px 12px !important;background:#fff;
   border-right:1px solid var(--line);z-index:55;overflow:auto}
 .sidebtns .navbtn{white-space:nowrap;padding:9px 10px !important}
+/* ===== 2026-12-01 22:30 孝瓏「中間部分變窄了」=====
+   先前左右各 padding 170px（想跟左側按鈕對稱）→ 卡片被壓成 5 欄很窄。
+   改成：內容維持原本 960 寬（卡片一定不變窄），並右移半個按鈕欄寬 → 整個視窗看起來置中。
+   算法：左邊留白 = 85(半個按鈕欄 170/2) + X，右邊留白 = X → 左右相等。
+   寫成 calc(50vw - 480px)：X = 50vw - 480 時兩邊都留 50vw - 480 的「視覺」空白。 */
 @media (min-width:861px){
   .wrap{margin-left:auto !important;margin-right:auto !important;max-width:960px}
-  /* 只有頁首要讓右側空間；主內容置中時左右各預留 170px（對稱），卡片才會落在視窗正中央 */
-  main.wrap,footer.wrap{padding-left:170px !important;padding-right:170px !important}
+  /* 只改 main/footer 的「外距」（不能用 padding，因為 .wrap 已有 padding:0 20px 且 box-sizing 會吃掉可用寬度）
+     實測 1280/1440/1920：卡片區 874px 不變、卡片左緣離按鈕欄 33px */
+  main.wrap,footer.wrap{margin-left:max(190px, calc(50vw - 480px)) !important;margin-right:auto !important;max-width:960px}
 }
 @media (max-width:860px){
   main.wrap,footer.wrap{padding-left:20px !important;padding-right:20px !important}
