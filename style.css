@@ -1782,3 +1782,15 @@ html body[data-show="yoyo點點名"] .album-card > .unit.ad.ycat + .albumlist{ma
 /* 單元頁封面（2026-11-30）*/
 .unit-cover{margin:10px 0 14px}
 .unit-cover img{width:100%;max-width:520px;display:block;border-radius:12px;border:1px solid var(--line);background:#fff}
+
+/* 2026-12-01 孝瓏：頁首「登入 | 註冊」不要外框（純文字連結） */
+.topnav a[href$="login.html"],
+.topnav a[href*="login.html?mode=reg"]{
+  border:0 !important;background:none !important;border-radius:0 !important;
+  padding:9px 6px !important;box-shadow:none !important;color:var(--fg) !important;
+  font-weight:400 !important;
+}
+.topnav a[href$="login.html"]:hover,
+.topnav a[href*="login.html?mode=reg"]:hover{
+  background:none !important;color:var(--link) !important;text-decoration:underline !important;
+}
