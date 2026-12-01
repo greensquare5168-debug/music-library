@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261201c';
+  var V = '20261201e';
 
   function LOCAL() {
     try {
@@ -39,7 +39,7 @@
   function ce(e) { e.setAttribute('contenteditable', 'true'); e.setAttribute('spellcheck', 'false'); e.setAttribute('data-u4ie', '1'); return e; }
   function htmlOf(e) {
     var c = e.cloneNode(true);
-    c.querySelectorAll('.u4ie-del,.u4ie-link,.u4ie-add').forEach(function (x) { x.remove(); });
+    c.querySelectorAll('.u4ie-del,.u4ie-link,.u4ie-add,.u4ie-urlbtn').forEach(function (x) { x.remove(); });
     c.querySelectorAll('[contenteditable]').forEach(function (x) { x.removeAttribute('contenteditable'); x.removeAttribute('spellcheck'); x.removeAttribute('data-u4ie'); });
     return c.innerHTML;
   }
@@ -75,6 +75,14 @@
     + '.u4ie-urow .u4ie-main{flex:1;min-width:0;width:auto;border:1px solid #cfd8e3;border-radius:8px;'
     + 'padding:6px 9px;background:#fff;font:inherit;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}'
     + '.u4ie-urow input.u4ie-link{flex:0 0 42%;font:inherit;font-size:12.5px;border:1px solid #cfd8e3;border-radius:8px;padding:6px 9px}'
+    /* 2026-12-01 孝瓏：「太佔空間了，應該要插入點在有連結的文字上才出現網址」
+       → 網址欄位平常隱藏，滑鼠移到那行文字上（或點一下／鍵盤 Tab 到）才浮現 */
+    + '.u4ie-urow .u4ie-link{display:none}'
+    + '.u4ie-urow:hover .u4ie-link,.u4ie-urow:focus-within .u4ie-link,.u4ie-urow.u4ie-url-on .u4ie-link{display:block}'
+    + '.u4ie-urow .u4ie-urlbtn{display:inline-block;border:1px dashed #c3ccd8;background:#fff;color:#5c6675;'
+    + 'border-radius:8px;padding:2px 7px;font-size:12px;cursor:pointer;margin-left:6px;line-height:1.6}'
+    + '.u4ie-urow .u4ie-urlbtn:hover{border-color:#2f6feb;color:#2f6feb}'
+    + '.u4ie-urow:hover .u4ie-urlbtn{color:#2f6feb;border-color:#93b4ff}'
     + '.u4ie-del{border:1px solid #f3c0bb;background:#fff;color:#b42318;border-radius:8px;padding:6px 9px;font-size:12px;cursor:pointer;white-space:nowrap}'
     + '.u4ie-add{border:1px dashed #2f6feb;background:#fff;color:#2f6feb;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;margin-top:4px}'
     + '.u4ie-nouse{font-size:13px;color:#6b7280}';
@@ -146,15 +154,20 @@
     }
     ce(main);
     main.addEventListener('input', markDirty);
+    /* 網址：藏在文字後面，hover／點一下才出現（2026-12-01 孝瓏要求） */
+    var href0 = a ? (a.getAttribute('href') || '') : '';
     var link = document.createElement('input');
     link.type = 'text'; link.className = 'u4ie-link';
     link.placeholder = '連結網址（可留空）';
-    link.value = a ? (a.getAttribute('href') || '') : '';
+    link.value = href0;
     link.addEventListener('input', markDirty);
+    var urlbtn = el('button', 'u4ie-urlbtn', href0 ? '🔗 網址' : '＋ 連結');
+    urlbtn.type = 'button';
+    urlbtn.onclick = function () { row.classList.toggle('u4ie-url-on'); if (row.classList.contains('u4ie-url-on')) link.focus(); };
     var del = el('button', 'u4ie-del', '刪這行');
     del.type = 'button';
     del.onclick = function () { if (!confirm('刪掉這一行？')) return; row.remove(); markDirty(); };
-    row.appendChild(main); row.appendChild(link); row.appendChild(del);
+    row.appendChild(main); row.appendChild(urlbtn); row.appendChild(link); row.appendChild(del);
     row._same = same ? same.getAttribute('href') : '';
     return row;
   }
@@ -182,7 +195,9 @@
       m0.addEventListener('input', markDirty);
       var i0 = document.createElement('input'); i0.type = 'text'; i0.className = 'u4ie-link';
       i0.placeholder = '連結網址（可留空）'; i0.addEventListener('input', markDirty);
-      r0.appendChild(m0); r0.appendChild(i0);
+      var b0 = el('button', 'u4ie-urlbtn', '＋ 連結'); b0.type = 'button';
+      b0.onclick = function () { r0.classList.toggle('u4ie-url-on'); if (r0.classList.contains('u4ie-url-on')) i0.focus(); };
+      r0.appendChild(m0); r0.appendChild(b0); r0.appendChild(i0);
       var d0 = el('button', 'u4ie-del', '刪這行'); d0.type = 'button';
       d0.onclick = function () { r0.remove(); markDirty(); };
       r0.appendChild(d0);
@@ -197,9 +212,11 @@
       m.addEventListener('input', markDirty);
       var i = document.createElement('input'); i.type = 'text'; i.className = 'u4ie-link';
       i.placeholder = '連結網址（可留空）'; i.addEventListener('input', markDirty);
+      var bi = el('button', 'u4ie-urlbtn', '＋ 連結'); bi.type = 'button';
+      bi.onclick = function () { r.classList.toggle('u4ie-url-on'); if (r.classList.contains('u4ie-url-on')) i.focus(); };
       var d = el('button', 'u4ie-del', '刪這行'); d.type = 'button';
       d.onclick = function () { r.remove(); markDirty(); };
-      r.appendChild(m); r.appendChild(i); r.appendChild(d);
+      r.appendChild(m); r.appendChild(bi); r.appendChild(i); r.appendChild(d);
       rows.appendChild(r); markDirty(); m.focus();
     };
     box.appendChild(add);
