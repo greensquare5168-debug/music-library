@@ -330,9 +330,12 @@ def apply_save_usage_all(rel, payload):
             continue
         key = (blk.get("data-u4key") or "").strip()
         newhtml = _clean(blk.get("html") or "")
-        if not key or not newhtml.strip():
+        if not key:
             continue
-        if not newhtml.lstrip().startswith("<ul"):
+        if not newhtml.strip():
+            # 2026-12-01 v3：整段都被刪光 → 保留空清單（否則刪不掉）
+            newhtml = '<ul class="entries" data-u4key="%s"></ul>' % key
+        elif not newhtml.lstrip().startswith("<ul"):
             newhtml = '<ul class="entries" data-u4key="%s">%s</ul>' % (key, newhtml)
         else:
             newhtml = re.sub(r"<ul\b", '<ul data-u4key="%s"' % key, newhtml, count=1)
@@ -473,7 +476,8 @@ def apply_save_use_paras(rel, payload):
         lines.append('<p class="use">%s</p>' % t)
         n += 1
     if not lines:
-        lines = ['<p class="muted has-no-use">（尚未發現使用作品）</p>']
+        # 2026-12-01：原本會寫回「（尚未發現使用作品）」→ 清空又變有字
+        lines = ['<p class="muted has-no-use">（尚未發現使用作品）</p>'] if not paras else []
     html = html[:start] + rest.rstrip() + "\n" + "\n".join(lines) + "\n" + html[end:]
     backup([p])
     write(p, html)

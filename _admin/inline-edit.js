@@ -1,17 +1,17 @@
-/* ===== 站上就地編輯 v2｜2026-12-01 =====
-   孝瓏：「我的意思是沒辦法在文字區改」
-   改法：按 ✏️ 後，頁面上的文字「當場變成可以直接打字/刪字」——
-        - 曲名（h1）、作者（.albumartist…）→ contenteditable 直接改
-        - 節目頁（使用公司/品牌/節目/集）→ 每一段使用作品清單變成一塊可編輯區，
-          一行一首（曲名（標記）→ 連結 → ↗同曲），可直接改字、刪行、加行
-        - 曲目頁 → 「使用作品」一條一條可編輯段落
-   存檔：只把「改動的元素」送回自己電腦上的編輯器（127.0.0.1:8899），
-        其他 HTML 一個字都不動（後端白名單：h1／作者欄／.entries／.use 段落）。
+/* ===== 站上就地編輯 v3｜2026-12-01（Word 風格工具列版） =====
+   孝瓏：「右邊不要有網址、刪這行的按鈕，上面應該要有個工作列有各種工具，像 word」
+   → v3 改法：
+     ① 頁面上只剩「文字本身」可編輯；不再有每行的「🔗 網址」「刪這行」按鈕
+     ② 上方一條 Word 風格工具列：連結 / 取消連結 / 刪除這行 / 新增一行 /
+        用這行找曲目 / 復原 / 重做 / 說明 | 取消 / 完成 / 儲存並上線 / 推上線
+        工具列會依游標所在位置（曲名、作者、某一行使用作品）自動啟用對應按鈕
+     ③ 連結改用「選取文字 → 工具列『🔗 連結』→ 小視窗貼網址」
+   存檔：只把「改動的元素」送回自己電腦上的編輯器（127.0.0.1:8899），其他 HTML 一個字都不動。
    安全：後端 safe_page() 限定在罐頭音樂研究所底下的 index.html；只有本機才有寫入權。
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261201e';
+  var V = '20261201f';
 
   function LOCAL() {
     try {
@@ -37,55 +37,70 @@
   /* ---------- 小工具 ---------- */
   function el(t, cls, txt) { var e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function ce(e) { e.setAttribute('contenteditable', 'true'); e.setAttribute('spellcheck', 'false'); e.setAttribute('data-u4ie', '1'); return e; }
+  function ubtn(label, title, fn) {
+    var b = el('button', 'u4ie-tb', label);
+    b.type = 'button'; b.title = title || label;
+    b.onclick = function (ev) { ev.preventDefault(); if (b.classList.contains('u4ie-off')) return; fn(b); };
+    return b;
+  }
   function htmlOf(e) {
     var c = e.cloneNode(true);
-    c.querySelectorAll('.u4ie-del,.u4ie-link,.u4ie-add,.u4ie-urlbtn').forEach(function (x) { x.remove(); });
-    c.querySelectorAll('[contenteditable]').forEach(function (x) { x.removeAttribute('contenteditable'); x.removeAttribute('spellcheck'); x.removeAttribute('data-u4ie'); });
+    c.querySelectorAll('.u4ie-urlpill').forEach(function (x) { x.remove(); });
+    c.querySelectorAll('[contenteditable]').forEach(function (x) {
+      x.removeAttribute('contenteditable'); x.removeAttribute('spellcheck'); x.removeAttribute('data-u4ie');
+    });
     return c.innerHTML;
   }
 
   var CSS = ''
+    /* 右下角 ✏️ */
     + '.u4ie-btn{position:fixed;right:20px;bottom:88px;z-index:9999;display:flex;align-items:center;justify-content:center;'
     + 'width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,#7bd6a6,#37a86e);'
     + 'color:#06371f;font-size:22px;box-shadow:0 8px 24px rgba(20,60,40,.3)}'
-    + '.u4ie-bar{position:fixed;left:0;right:0;top:0;z-index:10002;display:flex;align-items:center;gap:10px;'
-    + 'padding:9px 14px;background:linear-gradient(135deg,#37a86e,#2b8a58);color:#eafff4;'
-    + 'font:14px/1.3 system-ui,-apple-system,"Noto Sans TC",sans-serif;box-shadow:0 4px 16px rgba(10,40,25,.25)}'
-    + '.u4ie-bar b{font-size:14.5px;color:#fff}'
-    + '.u4ie-bar .u4ie-tip{font-size:12.5px;opacity:.92}'
-    + '.u4ie-bar .u4ie-sp{margin-left:auto;display:flex;gap:8px;align-items:center}'
-    + '.u4ie-bar button{font:inherit;font-size:13.5px;font-weight:600;border-radius:9px;padding:8px 14px;cursor:pointer;border:0}'
-    + '.u4ie-bar .u4ie-save{background:#fff;color:#0f7a4a}'
-    + '.u4ie-bar .u4ie-cancel{background:rgba(255,255,255,.22);color:#fff}'
-    + '.u4ie-bar .u4ie-push{background:#fff3c4;color:#6b4e00}'
-    + '.u4ie-bar .u4ie-done{background:rgba(255,255,255,.85);color:#2b8a58}'
-    + '.u4ie-top{position:fixed;right:20px;bottom:24px;z-index:9999;width:48px;height:48px;border-radius:50%;border:0;'
-    + 'background:#fff;color:#2b8a58;font-size:20px;cursor:pointer;box-shadow:0 6px 18px rgba(20,60,40,.25)}'
-    + '.u4ie-msg{font-size:13px;padding:4px 9px;border-radius:7px;display:none}'
+    /* ===== 工具列（Word 風格） ===== */
+    + '.u4ie-bar{position:fixed;left:0;right:0;top:0;z-index:10002;background:#f6f7f9;color:#1f2733;'
+    + 'border-bottom:1px solid #d8dee6;box-shadow:0 2px 10px rgba(20,40,30,.10);'
+    + 'font:13px/1.35 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei","Noto Sans TC",sans-serif}'
+    + '.u4ie-bar .u4ie-row{display:flex;align-items:center;gap:6px;padding:7px 12px;flex-wrap:wrap}'
+    + '.u4ie-bar .u4ie-row+.u4ie-row{border-top:1px solid #e4e8ee;padding-top:6px;padding-bottom:6px}'
+    + '.u4ie-bar .u4ie-title{font-weight:800;font-size:13.5px;color:#0f7a4a;margin-right:4px;white-space:nowrap}'
+    + '.u4ie-bar .u4ie-tip{font-size:12px;color:#5c6675;white-space:nowrap}'
+    + '.u4ie-bar .u4ie-sep{width:1px;height:22px;background:#d8dee6;margin:0 4px}'
+    + '.u4ie-bar .u4ie-sp{margin-left:auto;display:flex;gap:6px;align-items:center}'
+    + '.u4ie-tb{font:inherit;font-size:12.5px;font-weight:600;color:#26303c;background:#fff;border:1px solid #d8dee6;'
+    + 'border-radius:7px;padding:6px 10px;cursor:pointer;white-space:nowrap;line-height:1.2}'
+    + '.u4ie-tb:hover{background:#eef6f1;border-color:#9ed3b6;color:#0f7a4a}'
+    + '.u4ie-tb.u4ie-off{opacity:.38;cursor:not-allowed;background:#f3f4f6}'
+    + '.u4ie-tb.u4ie-on{background:#e7f6ee;border-color:#59b98a;color:#0f7a4a}'
+    + '.u4ie-bar .u4ie-save{background:#0f7a4a;color:#fff;border-color:#0f7a4a;font-size:13px;padding:7px 14px}'
+    + '.u4ie-bar .u4ie-save:hover{background:#0c6b41;color:#fff}'
+    + '.u4ie-bar .u4ie-push{background:#fff3c4;color:#6b4e00;border-color:#e8d47a;font-size:13px;padding:7px 14px}'
+    + '.u4ie-bar .u4ie-cancel{background:#fff;color:#5c6675}'
+    + '.u4ie-bar .u4ie-done{background:#eef1f5;color:#2b3a49;border-color:#cfd6e0;font-size:13px;padding:7px 14px}'
+    + '.u4ie-msg{font-size:12px;padding:3px 8px;border-radius:6px;display:none;white-space:nowrap}'
     + '.u4ie-msg.ok{display:inline-block;background:#eafff4;color:#0b5f39}'
     + '.u4ie-msg.err{display:inline-block;background:#fdecea;color:#a4262c}'
-    + 'body.u4ie-mode{padding-top:52px}'
-    + '.u4ie-mode [contenteditable="true"]{outline:2px dashed rgba(55,168,110,.7);outline-offset:3px;border-radius:4px;'
+    + '.u4ie-top{position:fixed;right:20px;bottom:24px;z-index:9999;width:48px;height:48px;border-radius:50%;border:0;'
+    + 'background:#fff;color:#2b8a58;font-size:20px;cursor:pointer;box-shadow:0 6px 18px rgba(20,60,40,.25)}'
+    /* 編輯區樣式 */
+    + '.u4ie-mode [contenteditable="true"]{outline:1px dashed rgba(55,168,110,.55);outline-offset:3px;border-radius:4px;'
     + 'background:#f4fffa;min-height:1.3em;cursor:text}'
+    + '.u4ie-mode [contenteditable="true"]:hover{outline-color:#37a86e;background:#effaf4}'
     + '.u4ie-mode [contenteditable="true"]:focus{outline:2px solid #37a86e;background:#fff}'
-    + '.u4ie-ubox{border:1px dashed rgba(47,111,235,.5);border-radius:10px;padding:10px;margin:10px 0;background:#fbfdff}'
-    + '.u4ie-ubox .u4ie-uh{font-weight:700;font-size:14px;color:#1f2733;margin-bottom:8px}'
-    + '.u4ie-ubox .u4ie-ulabel{font-size:12.5px;color:#5c6675;margin:10px 0 6px}'
-    + '.u4ie-urow{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}'
-    + '.u4ie-urow .u4ie-main{flex:1;min-width:0;width:auto;border:1px solid #cfd8e3;border-radius:8px;'
-    + 'padding:6px 9px;background:#fff;font:inherit;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}'
-    + '.u4ie-urow input.u4ie-link{flex:0 0 42%;font:inherit;font-size:12.5px;border:1px solid #cfd8e3;border-radius:8px;padding:6px 9px}'
-    /* 2026-12-01 孝瓏：「太佔空間了，應該要插入點在有連結的文字上才出現網址」
-       → 網址欄位平常隱藏，滑鼠移到那行文字上（或點一下／鍵盤 Tab 到）才浮現 */
-    + '.u4ie-urow .u4ie-link{display:none}'
-    + '.u4ie-urow:hover .u4ie-link,.u4ie-urow:focus-within .u4ie-link,.u4ie-urow.u4ie-url-on .u4ie-link{display:block}'
-    + '.u4ie-urow .u4ie-urlbtn{display:inline-block;border:1px dashed #c3ccd8;background:#fff;color:#5c6675;'
-    + 'border-radius:8px;padding:2px 7px;font-size:12px;cursor:pointer;margin-left:6px;line-height:1.6}'
-    + '.u4ie-urow .u4ie-urlbtn:hover{border-color:#2f6feb;color:#2f6feb}'
-    + '.u4ie-urow:hover .u4ie-urlbtn{color:#2f6feb;border-color:#93b4ff}'
-    + '.u4ie-del{border:1px solid #f3c0bb;background:#fff;color:#b42318;border-radius:8px;padding:6px 9px;font-size:12px;cursor:pointer;white-space:nowrap}'
-    + '.u4ie-add{border:1px dashed #2f6feb;background:#fff;color:#2f6feb;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;margin-top:4px}'
-    + '.u4ie-nouse{font-size:13px;color:#6b7280}';
+    + '.u4ie-mode [contenteditable="true"][data-u4ie-cur="1"]{background:#eafaf1}'
+    + '.u4ie-mode a[contenteditable="true"]{cursor:text}'
+    + '.u4ie-urlpill{display:none}'
+    /* 連結小視窗 */
+    + '.u4ie-pop{position:fixed;z-index:10005;background:#fff;border:1px solid #cfd8e3;border-radius:10px;'
+    + 'box-shadow:0 10px 30px rgba(20,40,30,.18);padding:12px;width:420px;max-width:92vw;'
+    + 'font:13px/1.4 system-ui,-apple-system,"Noto Sans TC",sans-serif}'
+    + '.u4ie-pop .u4ie-ph{font-weight:700;font-size:13px;margin-bottom:8px;color:#1f2733}'
+    + '.u4ie-pop input{width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:1px solid #cfd8e3;border-radius:8px;padding:8px 10px}'
+    + '.u4ie-pop .u4ie-pf{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}'
+    + '.u4ie-pop .u4ie-pf button{font:inherit;font-size:12.5px;font-weight:600;border-radius:8px;padding:7px 14px;cursor:pointer;border:1px solid #d8dee6;background:#fff;color:#26303c}'
+    + '.u4ie-pop .u4ie-pf .u4ie-pok{background:#0f7a4a;border-color:#0f7a4a;color:#fff}'
+    + '.u4ie-pop .u4ie-pf .u4ie-pdel{background:#fff;border-color:#f3c0bb;color:#b42318}'
+    + '.u4ie-pop .u4ie-hint{font-size:11.5px;color:#6b7280;margin-top:6px}';
 
   function injectCSS() {
     try {
@@ -115,7 +130,40 @@
   }
 
   /* ---------- 編輯狀態 ---------- */
-  var EDIT = null, dirty = false;
+  var EDIT = null, dirty = false, HIST = [], FUT = [];
+
+  function snapshot() {
+    if (!EDIT) return;
+    var s = JSON.stringify(EDIT.blocks.map(function (b) { return b.rows.innerHTML; }).concat(
+      EDIT.h1 ? [EDIT.h1.innerHTML] : [],
+      EDIT.artist ? [EDIT.artist.textContent] : [],
+      EDIT.trackBox ? [EDIT.trackBox.rows.innerHTML] : []));
+    if (HIST.length && HIST[HIST.length - 1] === s) return;
+    HIST.push(s);
+    if (HIST.length > 60) HIST.shift();
+    FUT = [];
+    refreshTools();
+  }
+
+  function applyState(s) {
+    var arr = JSON.parse(s), i = 0;
+    EDIT.blocks.forEach(function (b) { b.rows.innerHTML = arr[i++]; });
+    if (EDIT.h1) EDIT.h1.innerHTML = arr[i++];
+    if (EDIT.artist) EDIT.artist.textContent = arr[i++];
+    if (EDIT.trackBox) EDIT.trackBox.rows.innerHTML = arr[i++];
+    bindRows();
+    markDirty();
+  }
+
+  function undo() {
+    if (HIST.length < 2) return;
+    FUT.push(HIST.pop());
+    applyState(HIST[HIST.length - 1]);
+  }
+  function redo() {
+    if (!FUT.length) return;
+    var s = FUT.pop(); HIST.push(s); applyState(s);
+  }
 
   function markDirty() {
     dirty = true;
@@ -128,7 +176,161 @@
     EDIT.msg.className = 'u4ie-msg ' + (ok ? 'ok' : 'err');
   }
 
-  /* ---------- 節目頁：每段使用作品清單 → 可編輯區塊 ---------- */
+  /* ---------- 節點身分判定 ---------- */
+  function curEditable() {
+    var a = document.activeElement;
+    if (a && a.isContentEditable && a !== EDIT.bar && !EDIT.bar.contains(a)) return a;
+    var sel = window.getSelection();
+    if (sel && sel.rangeCount) {
+      var n = sel.getRangeAt(0).startContainer;
+      var e = (n.nodeType === 1) ? n : n.parentNode;
+      while (e && e !== document.body) { if (e.getAttribute && e.getAttribute('data-u4ie') === '1') return e; e = e.parentNode; }
+    }
+    return null;
+  }
+  function rowOf(node) {
+    while (node && node !== document.body) {
+      if (node.classList && node.classList.contains('u4ie-urow')) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+  function blockOf(node) {
+    while (node && node !== document.body) {
+      if (node.classList && node.classList.contains('u4ie-ubox')) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  /* ---------- 工具列動作 ---------- */
+  function toolLink() {
+    var cur = curEditable();
+    if (!cur) { setMsg('先點一下要加連結的文字，再按「連結」', false); return; }
+    var sel = window.getSelection();
+    var rng = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+    var selText = rng && !rng.collapsed ? rng.toString() : '';
+    var existing = cur.tagName === 'A' ? (cur.getAttribute('href') || '') : '';
+    openLinkPop(cur, selText, existing);
+  }
+
+  function toolUnlink() {
+    var cur = curEditable();
+    if (!cur) return;
+    var a = cur.tagName === 'A' ? cur : cur.closest('a');
+    if (!a) { setMsg('這行沒有連結', false); return; }
+    var t = a.textContent;
+    var span = el('span', null, t);
+    a.parentNode.replaceChild(span, a);
+    ce(span);
+    bindRows(); markDirty(); refreshTools();
+    setMsg('已取消連結（文字保留）', true);
+  }
+
+  function toolDelRow() {
+    var cur = curEditable();
+    var row = rowOf(cur);
+    if (!row) { setMsg('先點一下要刪的那一行', false); return; }
+    if (!confirm('刪掉這一行？')) return;
+    row.remove(); markDirty(); snapshot(); refreshTools();
+  }
+
+  function toolAddRow(where) {
+    var cur = curEditable();
+    var row = rowOf(cur);
+    var blockBox = row ? blockOf(row) : EDIT.blocks[0] && EDIT.blocks[0].box;
+    if (!blockBox) { setMsg('先點一下任何一行，再按「新增一行」', false); return; }
+    var rows = blockBox.querySelector('.u4ie-rows');
+    var r = el('div', 'u4ie-urow');
+    var m = ce(el('div', 'u4ie-main'));
+    m.appendChild(document.createElement('br'));
+    r.appendChild(m);
+    if (row && where === 'after') rows.insertBefore(r, row.nextSibling);
+    else if (row && where === 'before') rows.insertBefore(r, row);
+    else rows.appendChild(r);
+    bindRows(); markDirty(); snapshot();
+    m.focus();
+  }
+
+  function toolFindTrack() {
+    var cur = curEditable();
+    var row = rowOf(cur);
+    if (!row) { setMsg('先點一下某一行使用作品', false); return; }
+    var txt = (row.querySelector('.u4ie-main') || {}).textContent || '';
+    var name = txt.replace(/（[^（）]*）\s*$/, '').trim();
+    if (!name) { setMsg('這行沒有曲名', false); return; }
+    var url = LOCAL_BASE + '/?q=' + encodeURIComponent(name);
+    window.open(url, '_blank', 'noopener');
+  }
+
+  function toolHelp() {
+    setMsg('點文字直接改；選取文字按「連結」加網址；工具列會依游標位置自動啟用', true);
+  }
+
+  /* ---------- 連結小視窗 ---------- */
+  function openLinkPop(target, selText, href0) {
+    closePop();
+    var pop = el('div', 'u4ie-pop');
+    pop.appendChild(el('div', 'u4ie-ph', selText ? '為「' + selText.slice(0, 24) + '」加連結' : '這一行的連結網址'));
+    var inp = document.createElement('input');
+    inp.type = 'text'; inp.value = href0 || '';
+    inp.placeholder = '貼上網址，例如 https://… 或 /yoyotv/…';
+    pop.appendChild(inp);
+    pop.appendChild(el('div', 'u4ie-hint', '留空＝不放連結（純文字）'));
+    var f = el('div', 'u4ie-pf');
+    var del = el('button', 'u4ie-pdel', '移除連結');
+    del.type = 'button';
+    del.onclick = function () { closePop(); toolUnlink(); };
+    var cancel = el('button', null, '取消');
+    cancel.type = 'button'; cancel.onclick = closePop;
+    var ok = el('button', 'u4ie-pok', '套用');
+    ok.type = 'button';
+    ok.onclick = function () {
+      var url = inp.value.trim();
+      closePop();
+      applyLink(target, selText, url);
+    };
+    f.appendChild(del); f.appendChild(cancel); f.appendChild(ok);
+    pop.appendChild(f);
+    document.body.appendChild(pop);
+    var barRect = EDIT.bar.getBoundingClientRect();
+    pop.style.left = Math.max(12, Math.min(window.innerWidth - pop.offsetWidth - 12, barRect.left + 320)) + 'px';
+    pop.style.top = (barRect.height + 8) + 'px';
+    inp.focus();
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); ok.click(); }
+      if (e.key === 'Escape') closePop();
+    });
+    EDIT.pop = pop;
+  }
+  function closePop() { if (EDIT && EDIT.pop) { EDIT.pop.remove(); EDIT.pop = null; } }
+
+  function applyLink(target, selText, url) {
+    var sel = window.getSelection();
+    if (target.tagName === 'A') {
+      /* 既有連結 → 只改 href */
+      if (url) target.setAttribute('href', url);
+      else toolUnlink();
+      markDirty(); snapshot(); return;
+    }
+    if (selText && sel && sel.rangeCount) {
+      try {
+        if (url) {
+          var r = sel.getRangeAt(0);
+          var a = document.createElement('a');
+          a.setAttribute('href', url);
+          if (/^https?:/i.test(url)) { a.target = '_blank'; a.rel = 'noopener'; }
+          a.appendChild(r.extractContents());
+          r.insertNode(a);
+        }
+      } catch (e) {}
+    } else {
+      setMsg('請先用滑鼠選取要變成連結的文字，再按「連結」', false);
+    }
+    markDirty(); snapshot();
+  }
+
+  /* ---------- 建立每一行（無右側按鈕） ---------- */
   function liToRow(li) {
     var row = el('div', 'u4ie-urow');
     var main = el('div', 'u4ie-main');
@@ -137,113 +339,73 @@
     var same = li.querySelector('a.same');
     if (a) {
       if (lbl && a.contains(lbl)) {
-        /* 括號已被伺服器包進 <a> 裡（如 <a><span>曲名</span><span class=lbl>（專輯）</span></a>）
-           → 用「a 的內容扣掉 lbl」當曲名，只把括號放一次 */
         var aclone = a.cloneNode(true);
         var l2 = aclone.querySelector('.lbl');
         if (l2) l2.remove();
         var nameTxt = (aclone.textContent || '').replace(/\s+/g, ' ').trim();
-        main.appendChild(ce(el('span', null, nameTxt)));
+        /* 保留 <a> 本身（可直接在連結文字上改） */
+        var a2 = document.createElement('a');
+        var h = a.getAttribute('href') || '';
+        if (h) a2.setAttribute('href', h);
+        if (a.getAttribute('target')) a2.setAttribute('target', a.getAttribute('target'));
+        if (a.getAttribute('rel')) a2.setAttribute('rel', a.getAttribute('rel'));
+        a2.textContent = nameTxt;
+        main.appendChild(ce(a2));
         main.appendChild(el('span', 'lbl', (lbl.textContent || '').trim()));
       } else {
-        main.appendChild(ce(el('span', null, (a.textContent || '').trim())));
+        main.appendChild(ce(a.cloneNode(true)));
         if (lbl) main.appendChild(el('span', 'lbl', (lbl.textContent || '').trim()));
       }
     } else {
       main.appendChild(ce(el('span', null, (li.textContent || '').trim())));
     }
     ce(main);
-    main.addEventListener('input', markDirty);
-    /* 網址：藏在文字後面，hover／點一下才出現（2026-12-01 孝瓏要求） */
-    var href0 = a ? (a.getAttribute('href') || '') : '';
-    var link = document.createElement('input');
-    link.type = 'text'; link.className = 'u4ie-link';
-    link.placeholder = '連結網址（可留空）';
-    link.value = href0;
-    link.addEventListener('input', markDirty);
-    var urlbtn = el('button', 'u4ie-urlbtn', href0 ? '🔗 網址' : '＋ 連結');
-    urlbtn.type = 'button';
-    urlbtn.onclick = function () { row.classList.toggle('u4ie-url-on'); if (row.classList.contains('u4ie-url-on')) link.focus(); };
-    var del = el('button', 'u4ie-del', '刪這行');
-    del.type = 'button';
-    del.onclick = function () { if (!confirm('刪掉這一行？')) return; row.remove(); markDirty(); };
-    row.appendChild(main); row.appendChild(urlbtn); row.appendChild(link); row.appendChild(del);
+    row.appendChild(main);
     row._same = same ? same.getAttribute('href') : '';
     return row;
   }
 
+  function bindRows() {
+    [].slice.call(document.querySelectorAll('.u4ie-main')).forEach(function (m) {
+      if (m._u4bound) return;
+      m._u4bound = 1;
+      ce(m);
+      [].slice.call(m.querySelectorAll('a')).forEach(function (x) { ce(x); });
+    });
+    refreshTools();
+  }
+
   function buildUsageBlock(ul) {
-    /* 找這一段的標題（清單前最近的一個 .unit 或標題元素） */
-    var title = '';
-    var prev = ul.previousElementSibling;
-    while (prev && !title) {
-      if (prev.classList && (prev.classList.contains('unit') || prev.tagName === 'H2' || prev.tagName === 'H3')) {
-        title = (prev.getAttribute('data-label') || prev.textContent || '').trim();
-      }
-      prev = prev.previousElementSibling;
-    }
     var box = el('div', 'u4ie-ubox');
-    var rows = el('div');
-    var lis = [].slice.call(ul.querySelectorAll(':scope > li'));
-    lis.forEach(function (li) {
+    var rows = el('div', 'u4ie-rows');
+    [].slice.call(ul.querySelectorAll(':scope > li')).forEach(function (li) {
       if (li.querySelector('a[href]')) rows.appendChild(liToRow(li));
     });
-    if (!rows.children.length) {
-      /* 空清單 → 先給一個空白列，讓孝瓏直接打字 */
-      var r0 = el('div', 'u4ie-urow');
-      var m0 = ce(el('div', 'u4ie-main')); m0.appendChild(document.createElement('br'));
-      m0.addEventListener('input', markDirty);
-      var i0 = document.createElement('input'); i0.type = 'text'; i0.className = 'u4ie-link';
-      i0.placeholder = '連結網址（可留空）'; i0.addEventListener('input', markDirty);
-      var b0 = el('button', 'u4ie-urlbtn', '＋ 連結'); b0.type = 'button';
-      b0.onclick = function () { r0.classList.toggle('u4ie-url-on'); if (r0.classList.contains('u4ie-url-on')) i0.focus(); };
-      r0.appendChild(m0); r0.appendChild(b0); r0.appendChild(i0);
-      var d0 = el('button', 'u4ie-del', '刪這行'); d0.type = 'button';
-      d0.onclick = function () { r0.remove(); markDirty(); };
-      r0.appendChild(d0);
-      rows.appendChild(r0);
-    }
+    if (!rows.children.length) rows.appendChild(liToRow(el('li', null, '')));
     box.appendChild(rows);
-    var add = el('button', 'u4ie-add', '＋ 加一行');
-    add.type = 'button';
-    add.onclick = function () {
-      var r = el('div', 'u4ie-urow');
-      var m = ce(el('div', 'u4ie-main')); m.appendChild(document.createElement('br'));
-      m.addEventListener('input', markDirty);
-      var i = document.createElement('input'); i.type = 'text'; i.className = 'u4ie-link';
-      i.placeholder = '連結網址（可留空）'; i.addEventListener('input', markDirty);
-      var bi = el('button', 'u4ie-urlbtn', '＋ 連結'); bi.type = 'button';
-      bi.onclick = function () { r.classList.toggle('u4ie-url-on'); if (r.classList.contains('u4ie-url-on')) i.focus(); };
-      var d = el('button', 'u4ie-del', '刪這行'); d.type = 'button';
-      d.onclick = function () { r.remove(); markDirty(); };
-      r.appendChild(m); r.appendChild(bi); r.appendChild(i); r.appendChild(d);
-      rows.appendChild(r); markDirty(); m.focus();
-    };
-    box.appendChild(add);
-    ul.style.display = 'none';   /* 先隱藏再插入（insertBefore 後 parentNode 會變） */
+    ul.style.display = 'none';
     ul.parentNode.insertBefore(box, ul);
-    return { box: box, ul: ul, rows: rows, title: title };
+    return { box: box, ul: ul, rows: rows };
   }
 
   function blockToHtml(b) {
     var out = [];
     [].slice.call(b.rows.children).forEach(function (row) {
       var main = row.querySelector('.u4ie-main');
-      var link = (row.querySelector('input.u4ie-link') || {}).value || '';
       var inner = htmlOf(main).replace(/^(<br\s*\/?>)+|(<br\s*\/?>)+$/gi, '').trim();
       if (!inner) return;
-      /* 拆出「（標記）」 */
+      /* 現況：曲名已是 <a>（有連結）或純文字；括號在外部 .lbl */
       var label = '';
-      var m = inner.match(/（([^（）]*)）\s*$/);
-      if (m) { label = m[1]; inner = inner.slice(0, m.index).trim(); }
-      var a;
-      if (link.trim()) {
-        a = '<a href="' + link.trim().replace(/"/g, '&quot;') + '"' +
-            (/^https?:/i.test(link.trim()) ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>';
+      var lblEl = main.querySelector('.lbl');
+      if (lblEl) {
+        label = (lblEl.textContent || '').replace(/^（|）$/g, '').trim();
+        if (inner.indexOf(lblEl.outerHTML) >= 0) inner = inner.replace(lblEl.outerHTML, '');
       } else {
-        a = inner;
+        var m2 = inner.match(/（([^（）]*)）\s*$/);
+        if (m2) { label = m2[1]; inner = inner.slice(0, m2.index).trim(); }
       }
-      var html = '<li>' + a + (label ? '<span class="lbl">（' + label + '）</span>' : '');
+      inner = inner.replace(/<span class="lbl">.*?<\/span>/g, '');
+      var html = '<li>' + inner + (label ? '<span class="lbl">（' + label + '）</span>' : '');
       if (row._same) {
         html += '<a class="same" href="' + row._same + '" title="查看同曲" ' +
                 'style="margin-left:6px;font-size:15px;line-height:1;color:#8a97a8;text-decoration:none">↗</a>';
@@ -260,109 +422,143 @@
     if (!card) return null;
     var ps = [].slice.call(card.querySelectorAll('p.use, p.has-no-use'));
     var box = el('div', 'u4ie-ubox');
-    box.appendChild(el('div', 'u4ie-uh', '使用作品（一段一行，可直接改字）'));
-    var rows = el('div');
+    var rows = el('div', 'u4ie-rows');
     ps.forEach(function (p) {
       if (p.classList.contains('has-no-use')) return;
       var row = el('div', 'u4ie-urow');
       var main = ce(el('div', 'u4ie-main'));
       main.innerHTML = p.innerHTML;
-      main.addEventListener('input', markDirty);
-      var del = el('button', 'u4ie-del', '刪這段'); del.type = 'button';
-      del.onclick = function () { if (!confirm('刪掉這一段？')) return; row.remove(); markDirty(); };
-      row.appendChild(main); row.appendChild(del);
+      row.appendChild(main);
       rows.appendChild(row);
     });
     if (!rows.children.length) {
       var r0 = el('div', 'u4ie-urow');
-      var m0 = ce(el('div', 'u4ie-main')); m0.appendChild(document.createElement('br'));
-      m0.addEventListener('input', markDirty);
-      r0.appendChild(m0);
-      var d0 = el('button', 'u4ie-del', '刪這段'); d0.type = 'button';
-      d0.onclick = function () { r0.remove(); markDirty(); };
-      r0.appendChild(d0);
+      r0.appendChild(ce(el('div', 'u4ie-main')));
       rows.appendChild(r0);
     }
     box.appendChild(rows);
-    var add = el('button', 'u4ie-add', '＋ 加一段');
-    add.type = 'button';
-    add.onclick = function () {
-      var r = el('div', 'u4ie-urow');
-      var m = ce(el('div', 'u4ie-main')); m.appendChild(document.createElement('br'));
-      m.addEventListener('input', markDirty);
-      var d = el('button', 'u4ie-del', '刪這段'); d.type = 'button';
-      d.onclick = function () { r.remove(); markDirty(); };
-      r.appendChild(m); r.appendChild(d);
-      rows.appendChild(r); markDirty(); m.focus();
-    };
-    box.appendChild(add);
     var host = (ps[0] && ps[0].parentNode) || card;
     host.appendChild(box);
     ps.forEach(function (p) { p.style.display = 'none'; });
     return { box: box, rows: rows, ps: ps };
   }
 
+  /* ---------- 工具列啟用狀態 ---------- */
+  function setOff(btn, off) { if (!btn) return; btn.classList.toggle('u4ie-off', !!off); }
+  function refreshTools() {
+    if (!EDIT || !EDIT.tools) return;
+    var cur = curEditable();
+    var row = rowOf(cur);
+    var inProg = !!(cur && blockOf(cur));
+    setOff(EDIT.tools.link, !cur);
+    setOff(EDIT.tools.unlink, !(cur && (cur.tagName === 'A' || cur.closest('a'))));
+    setOff(EDIT.tools.del, !row);
+    setOff(EDIT.tools.above, !(inProg || (EDIT.blocks && EDIT.blocks.length)));
+    setOff(EDIT.tools.below, !(inProg || (EDIT.blocks && EDIT.blocks.length)));
+    setOff(EDIT.tools.find, !row);
+    setOff(EDIT.tools.undo, HIST.length < 2);
+    setOff(EDIT.tools.redo, !FUT.length);
+  }
+
   /* ---------- 進入／離開 ---------- */
   function enterEditor() {
     if (EDIT) return;
-    EDIT = { msg: null, blocks: [], trackBox: null, h1: null, artist: null, bar: null };
+    EDIT = { msg: null, blocks: [], trackBox: null, h1: null, artist: null, bar: null, pop: null, tools: {} };
     document.body.classList.add('u4ie-mode');
 
-    /* 曲名 */
     var h1 = document.querySelector('.album-card h1') || document.querySelector('h1');
-    if (h1) { ce(h1); h1.addEventListener('input', markDirty); EDIT.h1 = h1; }
-
-    /* 作者 */
+    if (h1) { ce(h1); EDIT.h1 = h1; }
     var a = document.querySelector('.album-card .albumartist, .album-card .artist, .album-card .creator, .album-card .composer');
-    if (a) { ce(a); a.addEventListener('input', markDirty); EDIT.artist = a; }
+    if (a) { ce(a); EDIT.artist = a; }
 
-    /* 使用作品 */
     var uls = [].slice.call(document.querySelectorAll('.album-card ul.entries'));
     var isProgram = uls.some(function (u) { return u.querySelector('li a[href]'); });
-    if (isProgram) {
-      uls.forEach(function (ul) { EDIT.blocks.push(buildUsageBlock(ul)); });
-    } else {
-      EDIT.trackBox = buildTrackUsage();
-    }
+    if (isProgram) uls.forEach(function (ul) { EDIT.blocks.push(buildUsageBlock(ul)); });
+    else EDIT.trackBox = buildTrackUsage();
 
-    /* 頂列 */
+    bindRows();
+
+    /* ===== 工具列 ===== */
     var bar = el('div', 'u4ie-bar');
-    bar.appendChild(el('b', null, '✏️ 直接改字模式'));
-    bar.appendChild(el('span', 'u4ie-tip', '直接在頁面上的文字改；改完按「儲存並上線」，要結束按「完成編輯」'));
+
+    var r1 = el('div', 'u4ie-row');
+    r1.appendChild(el('span', 'u4ie-title', '✏️ 網站編輯器'));
+    var t = EDIT.tools;
+    t.link = ubtn('🔗 連結', '為選取的文字加連結 (Ctrl+K)', toolLink);
+    t.unlink = ubtn('⛓️‍💥 取消連結', '移除這一行的連結（文字保留）', toolUnlink);
+    r1.appendChild(t.link); r1.appendChild(t.unlink);
+    r1.appendChild(el('span', 'u4ie-sep'));
+    t.above = ubtn('＋ 上方新增一行', '在游標那一行前面新增一行', function () { toolAddRow('before'); });
+    t.below = ubtn('＋ 下方新增一行', '在游標那一行後面新增一行', function () { toolAddRow('after'); });
+    t.del = ubtn('🗑 刪除這行', '刪掉游標所在的那一行', toolDelRow);
+    r1.appendChild(t.above); r1.appendChild(t.below); r1.appendChild(t.del);
+    r1.appendChild(el('span', 'u4ie-sep'));
+    t.find = ubtn('🔍 用這行找曲目', '拿這行曲名開啟站內搜尋', toolFindTrack);
+    r1.appendChild(t.find);
+    r1.appendChild(el('span', 'u4ie-sep'));
+    t.undo = ubtn('↩ 復原', '復原上一步 (Ctrl+Z)', undo);
+    t.redo = ubtn('↪ 重做', '重做 (Ctrl+Y)', redo);
+    r1.appendChild(t.undo); r1.appendChild(t.redo);
+    var help = ubtn('❓ 說明', '', toolHelp);
+    r1.appendChild(help);
+    bar.appendChild(r1);
+
+    var r2 = el('div', 'u4ie-row');
+    r2.appendChild(el('span', 'u4ie-tip', '直接在頁面上的文字改（曲名、作者、每一行使用作品）；工具列會依你點的位置自動啟用'));
     var sp = el('div', 'u4ie-sp');
     var msg = el('span', 'u4ie-msg');
     var cancel = el('button', 'u4ie-cancel', '取消');
-    cancel.type = 'button';
-    cancel.onclick = function () { exitEditor(true); };
+    cancel.type = 'button'; cancel.onclick = function () { exitEditor(true); };
     var done = el('button', 'u4ie-done', '完成編輯');
-    done.type = 'button';
-    done.onclick = function () { exitEditor(true); };
+    done.type = 'button'; done.onclick = function () { exitEditor(true); };
     var save = el('button', 'u4ie-save', '💾 儲存並上線');
-    save.type = 'button';
-    save.onclick = function () { doSave(save); };
+    save.type = 'button'; save.onclick = function () { doSave(save); };
     sp.appendChild(msg); sp.appendChild(cancel); sp.appendChild(done); sp.appendChild(save);
-    bar.appendChild(sp);
+    r2.appendChild(sp);
+    bar.appendChild(r2);
+
     document.body.appendChild(bar);
     EDIT.msg = msg; EDIT.bar = bar;
+
     var top = el('button', 'u4ie-top', '↑');
     top.type = 'button'; top.title = '回到頁首';
     top.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
     document.body.appendChild(top);
     EDIT.topBtn = top;
+
+    /* 讓內容不被工具列蓋住：量工具列實際高度 */
+    function fitPad() { document.body.style.paddingTop = (bar.offsetHeight + 6) + 'px'; }
+    fitPad();
+    window.addEventListener('resize', fitPad);
+    EDIT.fitPad = fitPad;
+
+    /* 游標追蹤 + 快捷鍵 */
+    document.addEventListener('selectionchange', refreshTools);
+    document.addEventListener('focusin', refreshTools);
+    EDIT.keyHandler = function (ev) {
+      var meta = ev.ctrlKey || ev.metaKey;
+      if (meta && ev.key.toLowerCase() === 'k') { ev.preventDefault(); toolLink(); }
+      else if (meta && ev.key.toLowerCase() === 'z' && !ev.shiftKey) { ev.preventDefault(); undo(); }
+      else if (meta && (ev.key.toLowerCase() === 'y' || (ev.key.toLowerCase() === 'z' && ev.shiftKey))) { ev.preventDefault(); redo(); }
+    };
+    document.addEventListener('keydown', EDIT.keyHandler);
+
+    snapshot();
+    refreshTools();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function exitEditor(ask) {
     if (!EDIT) return;
     if (ask && dirty && !confirm('有還沒存的修改，確定離開？')) return;
+    closePop();
     if (EDIT.h1) { EDIT.h1.removeAttribute('contenteditable'); EDIT.h1.removeAttribute('data-u4ie'); }
     if (EDIT.artist) { EDIT.artist.removeAttribute('contenteditable'); EDIT.artist.removeAttribute('data-u4ie'); }
     EDIT.blocks.forEach(function (b) {
       var bx = b.box;
-      var inUl = bx && bx.parentNode === b.ul;   /* 舊 bug：box 被插進 ul 裡 → 存檔時把 </ul> 帶走 */
+      var inUl = bx && bx.parentNode === b.ul;
       if (bx && bx.parentNode) bx.parentNode.removeChild(bx);
-      if (inUl) b.ul.style.display = 'none';      /* 已刪除，保持隱藏不會再現 */
-      else b.ul.style.display = '';
+      b.ul.style.display = inUl ? 'none' : '';
     });
     if (EDIT.trackBox) {
       if (EDIT.trackBox.box.parentNode) EDIT.trackBox.box.parentNode.removeChild(EDIT.trackBox.box);
@@ -370,8 +566,12 @@
     }
     if (EDIT.topBtn) EDIT.topBtn.remove();
     if (EDIT.bar) EDIT.bar.remove();
+    if (EDIT.keyHandler) document.removeEventListener('keydown', EDIT.keyHandler);
+    if (EDIT.fitPad) window.removeEventListener('resize', EDIT.fitPad);
+    document.removeEventListener('selectionchange', refreshTools);
+    document.removeEventListener('focusin', refreshTools);
     document.body.classList.remove('u4ie-mode');
-    EDIT = null; dirty = false;
+    EDIT = null; dirty = false; HIST = []; FUT = [];
     var btn = document.querySelector('.u4ie-btn');
     if (btn) { btn.textContent = '✏️'; }
   }
@@ -436,7 +636,7 @@
   }
 
   function boot() {
-    if (!document.querySelector('.album-card')) { document.addEventListener('DOMContentLoaded', function(){ boot(); }); return; }
+    if (!document.querySelector('.album-card')) { document.addEventListener('DOMContentLoaded', function () { boot(); }); return; }
     if (!window.__u4ieV2) { window.__u4ieV2 = V; }
     if (!injectCSS()) { document.addEventListener('DOMContentLoaded', function () { injectCSS(); boot(); }); return; }
     addButton();
