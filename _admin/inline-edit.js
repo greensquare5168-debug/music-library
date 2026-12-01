@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261201h';
+  var V = '20261201i';
 
   function LOCAL() {
     try {
@@ -296,7 +296,12 @@
     var u = elx.closest('.unit');
     if (u) {
       var lb = u.getAttribute('data-label') || '';
-      if (lb) return { sel: '.unit[data-label="' + lb + '"]', name: '標題框「' + lb + '」', el: u };
+      if (lb) {
+        /* 2026-12-01 修正：同名框（例：4 個「哥哥姐姐」）要用「第 n 個」定位，否則永遠改到第一個 */
+        var same = [].slice.call(document.querySelectorAll('.unit[data-label="' + lb + '"]'));
+        var k = same.indexOf(u) + 1;
+        return { sel: '.unit[data-label="' + lb + '"]@@' + k, name: '標題框「' + lb + '」' + (same.length > 1 ? ' #' + k : ''), el: u };
+      }
     }
     var cr = elx.closest('.crumb');
     if (cr) return { sel: '.crumb', name: '一般文字（分類列）', el: cr };
@@ -314,11 +319,20 @@
     if (t && t.setAttribute) t.setAttribute('data-u4ie-sel', '1');
   }
 
+  function resolveEl(sel) {
+    if (!sel) return null;
+    var m = sel.split('@@');
+    var base = m[0], n = m[1] ? parseInt(m[1], 10) : 0;
+    if (!n) return document.querySelector(base);
+    var list = [].slice.call(document.querySelectorAll(base));
+    return list[n - 1] || list[0] || null;
+  }
+
   function ensureTarget() {
     var cur = curEditable();
     var p = pickSel(cur) || EDIT.fsTarget;
     if (!p) return null;
-    var t = p.el || document.querySelector(p.sel);
+    var t = p.el || resolveEl(p.sel);
     EDIT.fsTarget = { sel: p.sel, el: t, name: p.name, note: p.note };
     markSelEl(t);
     return EDIT.fsTarget;
@@ -331,7 +345,7 @@
     st[sel] = cur;
     EDIT.state = JSON.stringify(st);
     var t = (EDIT.fsTarget && EDIT.fsTarget.sel === sel && EDIT.fsTarget.el && document.body.contains(EDIT.fsTarget.el))
-      ? EDIT.fsTarget.el : document.querySelector(sel);
+      ? EDIT.fsTarget.el : resolveEl(sel);
     if (t && t.style) {
       Object.keys(styles).forEach(function (k) {
         t.style.setProperty(k, styles[k]);
@@ -378,6 +392,14 @@
     setMsg(t0.name + '：' + (prop === 'width' ? '寬' : prop === 'height' ? '高' : prop) + ' = ' + px + 'px', true);
   }
 
+  function stepFont(d) {
+    var t0 = ensureTarget();
+    if (!t0) return;
+    var cur = t0.el ? parseFloat(getComputedStyle(t0.el).fontSize) : 16;
+    var nx = Math.max(8, Math.min(96, Math.round(cur) + d));
+    setFontSize(nx);
+  }
+
   function setFontSize(px) {
     var t0 = ensureTarget();
     if (!t0) return;
@@ -394,6 +416,9 @@
     var rw = EDIT.tools.rw, rh = EDIT.tools.rh;
     if (rw) { rw.value = Math.min(1200, Math.max(60, w)); EDIT.tools.rwv.textContent = rw.value + 'px'; }
     if (rh) { rh.value = Math.min(200, Math.max(16, h)); EDIT.tools.rhv.textContent = rh.value + 'px'; }
+    var fsz = Math.round(parseFloat(getComputedStyle(t).fontSize) || 16);
+    if (EDIT.tools.rf) { EDIT.tools.rf.value = Math.min(60, Math.max(10, fsz)); EDIT.tools.rfv.textContent = fsz + 'px'; }
+    if (EDIT.tools.fsx) EDIT.tools.fsx.value = fsz;
   }
 
   function resetFontSize() {
@@ -402,7 +427,7 @@
     var st = {}; try { st = JSON.parse(EDIT.state) || {}; } catch (e) { st = {}; }
     delete st[t0.sel];
     EDIT.state = JSON.stringify(st);
-    var t = (t0.el && t0.el.style) ? t0.el : document.querySelector(t0.sel);
+    var t = (t0.el && t0.el.style) ? t0.el : resolveEl(t0.sel);
     if (t && t.style) {
       ['font-size', 'width', 'height', 'padding', 'line-height', 'border-radius'].forEach(function (k) {
         t.style.removeProperty(k);
@@ -681,7 +706,19 @@
     t.rw = rw; t.rh = rh; t.rwv = rwv; t.rhv = rhv;
 
     rfs.appendChild(el('span', 'u4ie-sep'));
-    rfs.appendChild(el('span', 'u4ie-fsl', '字級：'));
+    /* 字級：滑桿 + 數字 + A- / A+ */
+    var flab = el('label', 'u4ie-sl');
+    flab.appendChild(document.createTextNode('字級'));
+    var rf = document.createElement('input');
+    rf.type = 'range'; rf.min = '10'; rf.max = '60'; rf.step = '1'; rf.value = '16';
+    var rfv = el('b', null, '16px');
+    rf.addEventListener('input', function () { rfv.textContent = rf.value + 'px'; });
+    rf.addEventListener('change', function () { setFontSize(rf.value); });
+    flab.appendChild(rf); flab.appendChild(rfv);
+    rfs.appendChild(flab);
+    t.rf = rf; t.rfv = rfv;
+    rfs.appendChild(ubtn('A−', '字級 -1px', function () { stepFont(-1); }));
+    rfs.appendChild(ubtn('A＋', '字級 +1px', function () { stepFont(+1); }));
     var fsx = document.createElement('input');
     fsx.type = 'text'; fsx.className = 'u4ie-fsx'; fsx.placeholder = 'px'; fsx.title = '自訂字級（例：18）'; fsx.value = '';
     fsx.addEventListener('keydown', function (e) {
@@ -690,8 +727,9 @@
     rfs.appendChild(fsx);
     t.fsx = fsx;
     rfs.appendChild(ubtn('套用 px', '把左邊的數字當成字級，套用到剛點的區塊', function () { setFontSize(fsx.value); }));
+    rfs.appendChild(el('span', 'u4ie-sep'));
     rfs.appendChild(ubtn('↺ 還原大小', '把這個區塊的框與字級還原成網站預設', resetFontSize));
-    rfs.appendChild(el('span', 'u4ie-tip', '先點標題框 → 選大框／小框或拉寬高'));
+    rfs.appendChild(el('span', 'u4ie-tip', '先點框或文字 → 拉寬高／字級，或按大框／小框'));
     bar.appendChild(rfs);
 
     var help = ubtn('❓ 說明', '', toolHelp);
