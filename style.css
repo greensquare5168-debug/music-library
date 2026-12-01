@@ -1892,23 +1892,28 @@ main{padding-top:24px}
 @media (max-width:860px){
   main.wrap,footer.wrap{padding-left:20px !important;padding-right:20px !important}
 }
-/* 2026-12-01 孝瓏：首頁 inline 的 sidebtns 移除後（21:55 修正：on 狀態改用「綠底白字」＝明顯的綠鈕；之前白底綠框在浮動面板上看不出綠色）
-   ＋ 註冊/登入直線：.navsep 原本顏色太淡、貼邊被裁 → 改成獨立小元件、上下留白置中 */
-.sidebtns .navbtn.on,#u4-sidebtns .navbtn.on{
+/* ===== 2026-12-01 孝瓏（21:55）兩項修正 =====
+   ① 左側 on 按鈕改「綠底白字」（之前白底綠框在浮動面板上看不出綠色）
+   ② 註冊/登入中間直線：.navsep 顏色太淡又被裁 → 改成獨立小元件、上下置中
+   註：本段必須在 #u4-sidebtns 規則之前，後面同權重 !important 才蓋得住 */
+/* 用 #u4-sidebtns .sidebtns 提高特異度（(1,1,0)）→ 才蓋得過後面 #u4-sidebtns .navbtn 的 background:#fff !important */
+#u4-sidebtns .sidebtns .navbtn.on,
+#u4-sidebtns .navbtn.on,
+body .sidebtns .navbtn.on{
   background:var(--link) !important;color:#fff !important;border:1px solid var(--link) !important;
   font-weight:700 !important;box-shadow:0 2px 8px rgba(26,127,55,.25) !important}
+#u4-sidebtns .navbtn.on{background:#1a7f37 !important}
 .navsep{display:inline-flex !important;align-items:center;justify-content:center;align-self:center;
   height:18px !important;width:1px !important;margin:0 9px !important;padding:0 !important;
   background:#c3ccd8 !important;color:transparent !important;font-size:0 !important;line-height:0 !important;
   overflow:hidden;border-radius:1px}
 .head-row .navgrp{display:flex;align-items:center;gap:0}
-，浮動元件要「每一頁都補」
+/* ===== 2026-12-01 孝瓏：首頁 inline 的 sidebtns 移除後，浮動元件要「每一頁都補」
    → app.js 會建立 #u4-sidebtns（避免和 body 內舊節點重複） */
 #u4-sidebtns{position:fixed !important;left:0 !important;top:86px !important;width:150px !important;height:auto !important;
   bottom:auto !important;display:flex !important;flex-direction:column;gap:8px;padding:12px !important;
   z-index:56;background:transparent !important;border:0 !important;box-shadow:none !important}
 #u4-sidebtns .navbtn{display:block;text-align:center;background:#fff !important;box-shadow:0 2px 8px rgba(16,24,40,.08);white-space:nowrap}
-#u4-sidebtns .navbtn.on{background:#fff !important;color:var(--link) !important;border:1px solid #bfe6cd !important;font-weight:700 !important}
 @media (max-width:860px){
   #u4-sidebtns{position:static !important;width:auto !important;flex-direction:row !important;padding:10px 20px !important;gap:8px}
 }

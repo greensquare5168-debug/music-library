@@ -620,8 +620,11 @@ function openWin(u){
     var base=(function(){
       var m=location.pathname.match(/^(\/music-library)\//); return m?m[1]:'';
     })();
-    var here=decodeURIComponent(location.pathname);
+    var here=decodeURIComponent(location.pathname+location.search);
+    var qm=location.search.match(/[?&]mode=([a-z]+)/); var qmode=qm?qm[1]:'';
     var isLib=here.indexOf('圖書館音樂')>=0, isUse=here.indexOf('使用公司')>=0;
+    /* 2026-12-01 孝瓏：登入/註冊頁也要 highlight「音樂圖書館」（/login.html 不含字樣 → 補上） */
+    if(!isLib && !isUse && /login\.html/.test(here)) isLib=true;
     var d=document.createElement('div');
     d.id='u4-sidebtns'; d.className='sidebtns';
     d.innerHTML='<a class="navbtn'+(isLib?' on':'')+'" href="'+base+'/%E7%BD%90%E9%A0%AD%E9%9F%B3%E6%A8%82%E7%A0%94%E7%A9%B6%E6%89%80/%E5%9C%96%E6%9B%B8%E9%A4%A8%E9%9F%B3%E6%A8%82/">音樂圖書館</a>'
