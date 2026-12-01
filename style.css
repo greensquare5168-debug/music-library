@@ -1886,6 +1886,11 @@ main{padding-top:24px}
 .sidebtns .navbtn{white-space:nowrap;padding:9px 10px !important}
 @media (min-width:861px){
   .wrap{margin-left:auto !important;margin-right:auto !important;max-width:960px}
+  /* 只有頁首要讓右側空間；主內容置中時左右各預留 170px（對稱），卡片才會落在視窗正中央 */
+  main.wrap,footer.wrap{padding-left:170px !important;padding-right:170px !important}
+}
+@media (max-width:860px){
+  main.wrap,footer.wrap{padding-left:20px !important;padding-right:20px !important}
 }
 @media (max-width:860px){
   /* 手機版：兩顆按鈕放成頁首下方橫排，不佔固定側欄 */
