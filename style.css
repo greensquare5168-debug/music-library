@@ -1875,7 +1875,7 @@ main{padding-top:24px}
 /* ===== 2026-12-01 孝瓏：「中間部分偏左」→ 左側按鈕欄改成浮動、不佔版面；內容以整個視窗為準置中 =====
    （原本 margin-left:170px 把內容硬推右，右邊又只留 20px，看起來就整體偏左） */
 .sidebtns{position:fixed !important;left:0 !important;top:76px !important;height:auto !important;bottom:auto !important;
-  width:170px !important;background:transparent !important;border-right:0 !important;box-shadow:none !important;padding:16px 12px !important}
+  width:170px !important;background:transparent !important;border-right:0 !important;box-shadow:none !important;padding:16px 12px !important;gap:8px !important;align-items:stretch}
 .sidebtns .navbtn{background:#fff !important;box-shadow:0 2px 8px rgba(16,24,40,.08)}
 /* 桌機：兩顆按鈕固定在原本左欄位置（左上、直排），內容不再讓開、置中於整個視窗 */
 .sidebtns{position:fixed !important;left:0 !important;top:76px !important;width:170px !important;
