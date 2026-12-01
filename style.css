@@ -1850,3 +1850,16 @@ main{padding-top:24px}
     max-height:calc(100vh - 76px) !important;bottom:0 !important;z-index:55 !important}
   .navtoggle{left:236px !important;top:88px !important}
 }
+
+/* ===== 2026-12-01 孝瓏：「音樂圖書館」「使用公司」兩顆按鈕放到原本左欄的位置（左側固定區）=====
+   不還原整個左欄清單；只把兩顆導覽按鈕做成左側直排固定面板，內容往右讓開。 */
+.sidebtns{position:fixed;left:0;top:76px;bottom:0;width:236px;display:flex;flex-direction:column;
+  gap:10px;padding:16px 14px;background:#fff;border-right:1px solid var(--line);z-index:55;overflow:auto}
+.sidebtns .navbtn{display:block;text-align:center}
+.sidebtns .navbtn.on{background:var(--link);color:#fff;border-color:var(--link);font-weight:700}
+@media (min-width:861px){
+  .wrap{margin-left:236px;margin-right:20px;max-width:960px}
+}
+@media(max-width:860px){
+  .sidebtns{position:static;width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:10px 20px;top:auto}
+}
