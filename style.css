@@ -1888,7 +1888,7 @@ main{padding-top:24px}
    頁面上的按鈕其實是 HTML 內 static 的 .sidebtns（不是 app.js 建的 #u4-sidebtns）
    → 兩者都要吃同一組高度；面板寬度 170px 不動 → 主內容位置完全不變，只有按鈕變高 */
 .sidebtns .navbtn{display:flex !important;align-items:center !important;justify-content:center !important;
-  padding:17px 0 !important;border-radius:10px;width:100% !important}
+  padding:15px 0 !important;border-radius:0 !important;width:100% !important;border-left:0 !important;border-right:0 !important;box-shadow:none !important}
 #u4-sidebtns .navbtn{display:flex !important;align-items:center !important;justify-content:center !important;
   padding:17px 0 !important;border-radius:10px;width:100% !important}
 /* ===== 2026-12-01 22:30 孝瓏「中間部分變窄了」=====
@@ -1946,7 +1946,7 @@ body .sidebtns .navbtn.on{
    ① 按鈕右邊還有間隙 → 面板右側要有 1px 邊框線，扣掉後按鈕只到 169px；改成面板寬 200px＋按鈕撐滿，視覺上「整塊貼齊」
    ② 「中間面板的左邊空隙要填滿」＝ 左側按鈕欄一路接到中間白卡（左緣 377px），不留灰縫
    → 面板寬 170 → 377px，按鈕 `align-items:stretch` 撐滿；主內容位置不動（仍靠 margin 定位） */
-.sidebtns{width:377px !important;box-sizing:border-box;gap:0 !important;padding:16px 0 0 0 !important;
+.sidebtns{width:250px !important;box-sizing:border-box;gap:0 !important;padding:12px 0 0 0 !important;
   border-right:0 !important;box-shadow:none !important;background:#fff !important}
 .sidebtns .navbtn{width:100% !important;box-sizing:border-box;margin:0 !important;border-radius:0 !important;
   border-left:0 !important;border-right:0 !important;box-shadow:none !important;
