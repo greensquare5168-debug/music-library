@@ -190,6 +190,8 @@
   function curEditable() {
     var a = document.activeElement;
     if (a && a.isContentEditable && a !== EDIT.bar && !EDIT.bar.contains(a)) return a;
+    /* 2026-12-01：非 contenteditable 的區塊（h1、.crumb、.unit 標題）用 mouse-down 記住的元素 */
+    if (EDIT && EDIT.lastPick && document.body.contains(EDIT.lastPick)) return EDIT.lastPick;
     var sel = window.getSelection();
     if (sel && sel.rangeCount) {
       var n = sel.getRangeAt(0).startContainer;
@@ -631,6 +633,22 @@
     EDIT.fitPad = fitPad;
 
     /* 游標追蹤 + 快捷鍵 */
+    EDIT.pickHandler = function (ev) {
+      var x = ev.target;
+      if (!x || !x.nodeType || EDIT.bar.contains(x)) return;
+      var cand = null;
+      if (x.tagName === 'H1' || (x.closest && (x.closest('.unit') || x.closest('.crumb') || x.closest('h2,h3,h4')))) {
+        cand = x.nodeType === 1 ? x : x.parentElement;
+      }
+      if (!cand && x.closest && !x.closest('.u4ie-ubox')) {
+        var t = x.closest('.album-card *');
+        if (t && !x.isContentEditable) cand = t;
+      }
+      EDIT.lastPick = cand || null;
+      markSelEl(cand || (EDIT.fsTarget && EDIT.fsTarget.el));
+      refreshTools();
+    };
+    document.addEventListener('mousedown', EDIT.pickHandler, true);
     document.addEventListener('selectionchange', refreshTools);
     document.addEventListener('focusin', refreshTools);
     EDIT.keyHandler = function (ev) {
@@ -666,6 +684,7 @@
     if (EDIT.bar) EDIT.bar.remove();
     if (EDIT.keyHandler) document.removeEventListener('keydown', EDIT.keyHandler);
     if (EDIT.fitPad) window.removeEventListener('resize', EDIT.fitPad);
+    if (EDIT.pickHandler) document.removeEventListener('mousedown', EDIT.pickHandler, true);
     document.removeEventListener('selectionchange', refreshTools);
     document.removeEventListener('focusin', refreshTools);
     document.body.classList.remove('u4ie-mode');
