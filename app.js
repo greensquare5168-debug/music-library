@@ -532,17 +532,28 @@ function openWin(u){
     /* 2026-12-01 孝瓏：頁首已有「登入 | 註冊」靜態按鈕 → 不再動態插第二顆登入（必須掃整個 header，
        不能只看第一個 .topnav，否則「登入 | 註冊」那組獨立 navgrp 會被漏掉而多插一顆） */
     var hdr=document.querySelector('header');
-    if(hdr&&hdr.querySelector('a[href$="login.html"]')) return;
     var nav=document.querySelector('header .navgrp')||document.querySelector('header .topnav');
     if(!nav) return;
-    if(nav.querySelector('.authchip')){   /* 2026-11-25 修：狀態可能晚到（Supabase 非同步寫入）→ 重新渲染 */
-      var old=nav.querySelector('.authchip');
-      if(old.dataset.u4done==='1') return;
-      old.parentNode.removeChild(old);
+    if(hdr&&hdr.querySelector('a[href*="login.html"]')) return;   /* 已有靜態登入／註冊 → 不再插第二顆 */
+    /* 2026-12-01 孝瓏：左上要「登入 ｜ 註冊」→ 這頁沒有靜態按鈕時，動態長一組在最右（淺色純文字樣式） */
+    if(nav.querySelector('.authchip')){   /* 重畫：先移除舊的（含註冊），避免重複 */
+      nav.querySelectorAll('.authchip').forEach(function(o){ o.parentNode.removeChild(o); });
     }
     var s=sbSession();
     var on=!!s;
     var who=on?((s.user.user_metadata&&s.user.user_metadata.name)||s.user.email):'';
+    /* 2026-12-01 孝瓏：未登入 → 先長出「註冊」一顆（與登入排在一起，樣式同頁首純文字按鈕） */
+    if(!on && !nav.querySelector('.authchip.reg')){
+      var reg=document.createElement('a');
+      reg.className='authchip reg navbtn';
+      reg.href=root+'login.html?mode=reg';
+      reg.textContent='註冊';
+      reg.title='註冊會員';
+      reg.dataset.u4done='1';
+      var spReg=nav.querySelector('.navsearch');
+      if(spReg) nav.insertBefore(reg,spReg); else nav.appendChild(reg);
+    }
+    if(on){ var oldReg=nav.querySelector('.authchip.reg'); if(oldReg) oldReg.parentNode.removeChild(oldReg); }
     var a=document.createElement('a');
     a.className='authchip';
     a.href=root+(on?'member.html':'login.html');

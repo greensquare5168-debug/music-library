@@ -1864,9 +1864,20 @@ main{padding-top:24px}
   .sidebtns{position:static;width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:10px 20px;top:auto}
 }
 
-/* ===== 2026-12-01 孝瓏：不要左欄（左側清單／左側按鈕面板全部移除）=====
-   → 左欄樹狀清單 .treebox 不出現、側邊按鈕面板 .sidebtns 不顯示、內容恢復置中 */
-.treebox,.sidebtns,.navtoggle{display:none !important}
+/* ===== 2026-12-01 孝瓏（21:25）：左欄清單不要；「音樂圖書館／使用公司」兩顆按鈕要放回原本左欄位置 =====
+   → 只顯示左側兩顆按鈕面板 .sidebtns，左欄樹狀清單 .treebox 與收合箭頭 .navtoggle 一律不出現 */
+.treebox,.navtoggle{display:none !important}
+/* 桌機：兩顆按鈕固定在原本左欄位置（左上、直排），內容往右讓開 */
+.sidebtns{position:fixed !important;left:0 !important;top:76px !important;bottom:0 !important;width:170px !important;
+  display:flex !important;flex-direction:column;gap:10px;padding:16px 12px !important;background:#fff;
+  border-right:1px solid var(--line);z-index:55;overflow:auto}
+.sidebtns .navbtn{white-space:nowrap;padding:9px 10px !important}
 @media (min-width:861px){
-  .wrap{margin-left:auto !important;margin-right:auto !important;max-width:960px}
+  .wrap{margin-left:170px !important;margin-right:20px !important;max-width:960px}
+}
+@media (max-width:860px){
+  /* 手機版：兩顆按鈕放成頁首下方橫排，不佔固定側欄 */
+  .sidebtns{position:static !important;width:auto !important;flex-direction:row !important;
+    border-right:0 !important;border-bottom:1px solid var(--line);padding:10px 20px !important;top:auto !important}
+  .wrap{margin-left:auto !important;margin-right:auto !important}
 }
