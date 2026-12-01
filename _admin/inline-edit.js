@@ -347,8 +347,9 @@
     var t = (EDIT.fsTarget && EDIT.fsTarget.sel === sel && EDIT.fsTarget.el && document.body.contains(EDIT.fsTarget.el))
       ? EDIT.fsTarget.el : resolveEl(sel);
     if (t && t.style) {
+      /* 用 important → 才壓得過全域 CSS（body[data-show="…"] .unit.sm{font-size:16px}） */
       Object.keys(styles).forEach(function (k) {
-        t.style.setProperty(k, styles[k]);
+        t.style.setProperty(k, styles[k], 'important');
       });
     }
     syncSliders(t);
