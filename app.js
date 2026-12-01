@@ -669,3 +669,163 @@ function openWin(u){
   [200,800,2000].forEach(function(t){ setTimeout(add,t); });
   window.addEventListener('focus', add);
 })();
+
+/* ===== 2026-12-01 孝瓏：YouTube 播放中往下捲 → 右下角浮出小視窗（同一個播放器，不中斷）=====
+   原理：把頁面上的 YT iframe 改成 IFrame API 接管（enablejsapi + origin），
+   收到 PLAYING 且頁面捲過播放器 → 把該 iframe 搬進固定右下角的浮動框；
+   按「回頁面」或暫停/結束 → 搬回原位。全程不重載 iframe，播放不中斷。 */
+(function(){
+  var YTAPI_SRC='https://www.youtube.com/iframe_api';
+  var ytReady=false, pending=[], apiLoading=false, players=[], current=null, mini=null, miniSlot=null;
+
+  function loadApi(cb){
+    if(window.YT&&window.YT.Player){ ytReady=true; cb(); return; }
+    pending.push(cb);
+    if(apiLoading) return;
+    apiLoading=true;
+    var prev=window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady=function(){
+      ytReady=true;
+      if(typeof prev==='function'){ try{ prev(); }catch(e){} }
+      var q=pending.slice(); pending.length=0;
+      q.forEach(function(f){ try{ f(); }catch(e){} });
+    };
+    var s=document.createElement('script'); s.src=YTAPI_SRC; s.async=true;
+    document.head.appendChild(s);
+  }
+
+  function ytIdOf(src){
+    var m=/\/embed\/([A-Za-z0-9_-]{6,})/.exec(src||'');
+    return m?m[1]:'';
+  }
+  function prep(ifr){
+    var id=ytIdOf(ifr.getAttribute('src'));
+    if(!id) return '';
+    var src=ifr.getAttribute('src');
+    var q=[];
+    if(!/[?&]enablejsapi=/.test(src)) q.push('enablejsapi=1');
+    if(!/[?&]origin=/.test(src)) q.push('origin='+encodeURIComponent(location.origin));
+    if(!/[?&]playsinline=/.test(src)) q.push('playsinline=1');
+    if(q.length){
+      src+= (src.indexOf('?')<0?'?':'&')+q.join('&');
+      ifr.setAttribute('src',src);
+    }
+    return id;
+  }
+
+  function ensureMini(){
+    if(mini) return mini;
+    mini=document.createElement('div');
+    mini.className='yt-mini';
+    var bar=document.createElement('div');
+    bar.className='yt-mini-bar';
+    var b1=document.createElement('button');
+    b1.type='button'; b1.textContent='⤢ 回頁面'; b1.title='放回頁面上';
+    var b2=document.createElement('button');
+    b2.type='button'; b2.textContent='✕'; b2.title='關閉小視窗（回頁面）';
+    function back(e){ e.preventDefault(); e.stopPropagation(); restore(); }
+    b1.addEventListener('click',back);
+    b2.addEventListener('click',back);
+    bar.appendChild(b1); bar.appendChild(b2);
+    mini.appendChild(bar);
+    document.body.appendChild(mini);
+    return mini;
+  }
+
+  function toMini(item){
+    var m=ensureMini();
+    miniSlot=document.createElement('div');
+    miniSlot.style.cssText='width:100%;height:100%';
+    item.ifr.parentNode.insertBefore(miniSlot,item.ifr);
+    item.ifr.style.width='100%'; item.ifr.style.height='100%';
+    item.ifr.style.position=''; item.ifr.style.inset='';
+    m.style.display='block';
+    m.appendChild(item.ifr);
+    m.classList.add('show');
+    current=item;
+  }
+  function restore(){
+    if(!current) return;
+    var item=current;
+    current=null;
+    if(item.ifr.parentNode && miniSlot && miniSlot.parentNode){
+      miniSlot.parentNode.insertBefore(item.ifr,miniSlot);
+      miniSlot.parentNode.removeChild(miniSlot);
+    }
+    miniSlot=null;
+    item.ifr.style.width=''; item.ifr.style.height='';
+    if(mini) mini.classList.remove('show');
+    // 還原成原本的比例框（ytframe 用 aspect-ratio 容器，iframe 100%）
+    try{ if(window.fitSrc) window.fitSrc(); }catch(e){}
+  }
+
+  function bind(ifr){
+    var id=prep(ifr);
+    if(!id) return;
+    var slot=ifr.parentNode;
+    var item={ifr:ifr,slot:slot,playing:false,id:id};
+    players.push(item);
+    var mk=function(){
+      try{
+        item.p=new YT.Player(ifr,{
+          events:{
+            onStateChange:function(e){
+              var S=window.YT.PlayerState;
+              if(e.data===S.PLAYING) item.playing=true;
+              if(e.data===S.PAUSED||e.data===S.ENDED) item.playing=false;
+              maybe();
+            }
+          }
+        });
+      }catch(err){}
+    };
+    if(ytReady) mk(); else loadApi(mk);
+    return item;
+  }
+
+  function visibleEnough(el){
+    var r=el.getBoundingClientRect();
+    var vh=window.innerHeight||document.documentElement.clientHeight;
+    // 播放器幾乎整個被捲出畫面（露出 < 40% 高度）→ 視為看不到
+    var visible=Math.min(r.bottom,vh)-Math.max(r.top,0);
+    return r.height>0 && visible > r.height*0.4;
+  }
+
+  function maybe(){
+    var anyPlaying=false, target=null;
+    for(var i=0;i<players.length;i++){
+      var it=players[i];
+      if(!it.playing) continue;
+      anyPlaying=true;
+      if(!target && !visibleEnough(it.ifr)) target=it;
+    }
+    if(!anyPlaying){ restore(); return; }
+    if(target && !current){ toMini(target); }
+    else if(!target && current){
+      // 使用者捲回播放器 → 收回小視窗
+      if(visibleEnough(current.ifr)) restore();
+    }
+  }
+
+  var ticking=false;
+  function onScroll(){
+    if(ticking) return;
+    ticking=true;
+    setTimeout(function(){ ticking=false; maybe(); },120);
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll);
+
+  function init(){
+    var fr=document.querySelectorAll('.ytframe iframe, iframe.ytframe');
+    for(var i=0;i<fr.length;i++){
+      if(fr[i].getAttribute('data-ytbound')) continue;
+      fr[i].setAttribute('data-ytbound','1');
+      bind(fr[i]);
+    }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+  window.addEventListener('load',init);
+  document.addEventListener('visibilitychange', maybe);
+  window.u4YtMini={restore:restore};
+})();

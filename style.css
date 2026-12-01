@@ -1804,3 +1804,37 @@ html body[data-show="yoyo點點名"] .album-card > .unit.ad.ycat + .albumlist{ma
   .site-head>.wrap{padding:0 20px}
   .head-row .navgrp{margin-left:auto}
 }
+
+/* ===== 2026-12-01 孝瓏：頁首凍結（往下捲時導覽一直在上面）===== */
+.site-head{position:-webkit-sticky;position:sticky;top:0;z-index:60;box-shadow:0 1px 0 rgba(16,24,40,.06)}
+main{padding-top:24px}
+
+/* ===== 2026-12-01 孝瓏：YouTube 播放中往下捲 → 右下角浮出小視窗 =====
+   做法：YT iframe 一律用 IFrame API 接管（html5=1 + enablejsapi=1 + origin），
+   播放時往下捲就把同一個播放器搬進右下角懸浮框（不重載、不中斷播放）。 */
+.yt-mini{
+  position:fixed;right:20px;bottom:20px;width:360px;height:203px;
+  background:#000;border-radius:12px;overflow:hidden;z-index:2147483000;
+  box-shadow:0 12px 32px rgba(16,24,40,.34);display:none;
+}
+.yt-mini.show{display:block}
+.yt-mini iframe{width:100%;height:100%;border:0;display:block}
+.yt-mini-bar{
+  position:absolute;top:0;left:0;right:0;height:30px;display:flex;align-items:center;
+  justify-content:flex-end;gap:6px;padding:0 6px;
+  background:linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,0));pointer-events:none;
+}
+.yt-mini-bar button{
+  pointer-events:auto;border:0;border-radius:6px;background:rgba(0,0,0,.5);color:#fff;
+  font-size:13px;line-height:1;padding:6px 8px;cursor:pointer;
+}
+.yt-mini-bar button:hover{background:rgba(0,0,0,.78)}
+.yt-mini-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+@media(max-width:640px){
+  .yt-mini{width:200px;height:113px;right:10px;bottom:10px}
+}
+
+/* ===== 2026-12-01 孝瓏：頁首左邊兩顆（音樂圖書館／使用公司）放回品牌旁邊 ===== */
+.head-row .brandnav{display:flex;align-items:center;gap:8px;margin-left:14px}
+.head-row .brandnav .navbtn.on{background:var(--link);color:#fff;border-color:var(--link);font-weight:700}
+@media(max-width:640px){.head-row .brandnav{margin-left:0}}
