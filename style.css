@@ -1878,6 +1878,8 @@ main{padding-top:24px}
   width:170px !important;background:transparent !important;border-right:0 !important;box-shadow:none !important;padding:16px 12px !important;gap:8px !important;align-items:stretch}
 .sidebtns .navbtn{background:#fff !important;box-shadow:0 2px 8px rgba(16,24,40,.08)}
 /* 桌機：兩顆按鈕固定在原本左欄位置（左上、直排），內容不再讓開、置中於整個視窗 */
+/* 2026-12-01 孝瓏：「音樂圖書館」那顆是 on 狀態（綠底白字）看起來像空白 → 改成白底綠框，一眼可見 */
+.sidebtns .navbtn.on{background:#fff !important;color:var(--link) !important;border:1px solid #bfe6cd !important;font-weight:700 !important}
 .sidebtns{position:fixed !important;left:0 !important;top:76px !important;width:170px !important;
   display:flex !important;flex-direction:column;gap:10px;padding:16px 12px !important;background:#fff;
   border-right:1px solid var(--line);z-index:55;overflow:auto}
