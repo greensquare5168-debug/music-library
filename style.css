@@ -1884,6 +1884,13 @@ main{padding-top:24px}
   display:flex !important;flex-direction:column;gap:10px;padding:16px 12px !important;background:#fff;
   border-right:1px solid var(--line);z-index:55;overflow:auto}
 .sidebtns .navbtn{white-space:nowrap;padding:9px 10px !important}
+/* ===== 2026-12-01 23:15 孝瓏「兩顆按鈕要長一點」=====
+   頁面上的按鈕其實是 HTML 內 static 的 .sidebtns（不是 app.js 建的 #u4-sidebtns）
+   → 兩者都要吃同一組高度；面板寬度 170px 不動 → 主內容位置完全不變，只有按鈕變高 */
+.sidebtns .navbtn{display:flex !important;align-items:center !important;justify-content:center !important;
+  padding:17px 10px !important;border-radius:10px}
+#u4-sidebtns .navbtn{display:flex !important;align-items:center !important;justify-content:center !important;
+  padding:17px 10px !important;border-radius:10px}
 /* ===== 2026-12-01 22:30 孝瓏「中間部分變窄了」=====
    先前左右各 padding 170px（想跟左側按鈕對稱）→ 卡片被壓成 5 欄很窄。
    改成：內容維持原本 960 寬（卡片一定不變窄），並右移半個按鈕欄寬 → 整個視窗看起來置中。
@@ -1920,6 +1927,11 @@ body .sidebtns .navbtn.on{
   bottom:auto !important;display:flex !important;flex-direction:column;gap:8px;padding:12px !important;
   z-index:56;background:transparent !important;border:0 !important;box-shadow:none !important}
 #u4-sidebtns .navbtn{display:block;text-align:center;background:#fff !important;box-shadow:0 2px 8px rgba(16,24,40,.08);white-space:nowrap}
+/* ===== 2026-12-01 23:15 孝瓏「兩顆按鈕要長一點」（只加高按鈕本身、不動主內容與面板寬度） =====
+   面板 170px 不動 → 主內容位置不變；只把按鈕高度 42px → 56px（padding 加大），字級不變 */
+#u4-sidebtns .navbtn{padding:17px 10px !important;display:flex !important;
+  align-items:center !important;justify-content:center !important;border-radius:10px;
+  /* 用 flex 讓內容置中；高度由 padding 撐（min-height 會被 line-height 吃掉，實測無效） */}
 @media (max-width:860px){
   #u4-sidebtns{position:static !important;width:auto !important;flex-direction:row !important;padding:10px 20px !important;gap:8px}
 }
