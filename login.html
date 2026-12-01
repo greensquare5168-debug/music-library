@@ -2,13 +2,21 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>會員登入｜圖書館音樂研究所</title>
-<link rel="stylesheet" href="style.css?v=107">
+<link rel="stylesheet" href="style.css?v=108">
 <style>
 /* 登入介面（本頁專用，不動主站 style.css） */
 .demo-bar{background:#fff7e6;border-bottom:1px solid #f3d9a4;color:#8a5a00;font-size:13px;padding:8px 0}
 .demo-bar .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .demo-bar b{color:#8a5a00}
 .auth-wrap{max-width:448px;margin:34px auto 60px}
+/* 2026-12-01 孝瓏：內容置中（左側 170px 按鈕欄留空，內容在其右側區域內正中央） */
+@media (min-width:861px){
+  /* 本頁專用：主內容區不套 sidebar 讓位，改成自行對稱留白 → 卡片真正置中 */
+  .site-head .head-row{padding-right:170px}
+  main.wrap{margin:0 auto !important;max-width:none !important;padding-left:170px !important;padding-right:170px !important}
+  .auth-wrap{display:flex;justify-content:center;margin-left:0;margin-right:0;max-width:none}
+  .auth-card{width:100%;max-width:448px}
+}
 .auth-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 26px 22px;box-shadow:0 10px 30px rgba(20,40,70,.06)}
 .tabs{display:flex;gap:6px;background:#f1f5f9;border-radius:11px;padding:4px;margin-bottom:20px}
 .tabs button{flex:1;border:0;background:transparent;border-radius:8px;padding:9px 0;font:inherit;font-size:14px;color:#5c6675;cursor:pointer}
@@ -63,9 +71,9 @@
   </div>
   <nav class="topnav">
     <a class="navbtn" href="https://greensquare5168-debug.github.io/multi-language/">語言學習區</a>
-    <a class="navbtn" href="知識補給站/index.html">知識補給站</a></nav><nav class="topnav navgrp"><a class="navbtn on" href="login.html">登入</a>
+    <a class="navbtn" href="知識補給站/index.html">知識補給站</a></nav><nav class="topnav navgrp"><a class="navbtn" href="login.html?mode=reg">註冊</a>
     <span class="navsep">|</span>
-    <a class="navbtn" href="login.html?mode=reg">註冊</a></nav>
+    <a class="navbtn on" href="login.html">登入</a></nav>
 </div></header>
 
 <div class="sidebtns"><a class="navbtn on" href="/music-library/%E7%BD%90%E9%A0%AD%E9%9F%B3%E6%A8%82%E7%A0%94%E7%A9%B6%E6%89%80/%E5%9C%96%E6%9B%B8%E9%A4%A8%E9%9F%B3%E6%A8%82/">音樂圖書館</a><a class="navbtn" href="/music-library/%E4%BD%BF%E7%94%A8%E5%85%AC%E5%8F%B8/">使用公司</a></div>
