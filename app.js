@@ -612,6 +612,25 @@ function openWin(u){
   }catch(e){}
 })();
 
+/* ---------- 左側固定兩顆：音樂圖書館／使用公司（2026-12-01 孝瓏：只要左邊有就好）----------
+   首頁原本的 inline .sidebtns 已移除 → 這裡統一補一組固定的，每頁都有、不重複。 */
+(function(){
+  function build(){
+    if(document.getElementById('u4-sidebtns')) return;
+    var base=(function(){
+      var m=location.pathname.match(/^(\/music-library)\//); return m?m[1]:'';
+    })();
+    var here=decodeURIComponent(location.pathname);
+    var isLib=here.indexOf('圖書館音樂')>=0, isUse=here.indexOf('使用公司')>=0;
+    var d=document.createElement('div');
+    d.id='u4-sidebtns'; d.className='sidebtns';
+    d.innerHTML='<a class="navbtn'+(isLib?' on':'')+'" href="'+base+'/%E7%BD%90%E9%A0%AD%E9%9F%B3%E6%A8%82%E7%A0%94%E7%A9%B6%E6%89%80/%E5%9C%96%E6%9B%B8%E9%A4%A8%E9%9F%B3%E6%A8%82/">音樂圖書館</a>'
+      +'<a class="navbtn'+(isUse?' on':'')+'" href="'+base+'/%E4%BD%BF%E7%94%A8%E5%85%AC%E5%8F%B8/">使用公司</a>';
+    document.body.appendChild(d);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',build); else build();
+})();
+
 /* ---------- 站主鉛筆：只有「站主本人」看得到（2026-11-23 孝瓏要求） ----------
    目的：每一頁右上角加一個 ✏️，點下去直接跳到 GitHub 該頁 index.html 的編輯畫面。
    - 判斷依據：瀏覽器裡有 Supabase 登入態（login.html 登入後會留下 sb-*-auth-token）
