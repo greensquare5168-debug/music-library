@@ -423,6 +423,79 @@ def apply_save_h1(rel, payload):
     return apply_replace_elem(rel, {"tag": "h1", "html": payload.get("html") or ""})
 
 
+def apply_save_sizes(rel, payload):
+    """2026-12-01 孝瓏：加字級調節器（大標題／小標題／一般文字）。
+       前端送 [{sel, inline}]，sel 是頁面上唯一的 CSS 選取器（例：h1 / .crumb / .unit[data-label="…"]）。
+       已存在 style 屬性 → 換掉其中的 font-size；沒有 → 在開頭標籤加 style="font-size:Npx"。"""
+    p = safe_page(rel)
+    html = read(p)
+    items = payload.get("items") or []
+    changed = 0
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        sel = (it.get("sel") or "").strip()
+        inline = _clean(it.get("inline") or "").strip()
+        if not sel or not inline:
+            continue
+        m = _sel_first_tag(html, sel)
+        if not m:
+            continue
+        tag = m.group(0)
+        cand, n = _set_font_size(tag, inline)
+        if not n:
+            continue
+        html = html[:m.start()] + cand + html[m.end():]
+        changed += 1
+    if not changed:
+        return "沒有字級改動"
+    backup([p])
+    write(p, html)
+    return "✅ 已存：字級 %d 處" % changed
+
+
+def _sel_first_tag(html, sel):
+    """把簡單選取器（tag／.class／[attr="v"] 的組合）翻成標籤開頭的正則，找第一個命中"""
+    mtag = re.match(r'^([a-zA-Z0-9]+)', sel)
+    tag = mtag.group(1).lower() if mtag else None
+    classes = re.findall(r'\.([\w-]+)', sel)
+    attrs = re.findall(r'\[([^\]]+)\]', sel)
+    if not tag and not classes and not attrs:
+        return None
+    rx = r'<' + (tag or r'[a-zA-Z0-9]+') + r'\b'
+    for c in classes:
+        rx += r'(?=[^>]*class="[^"]*(?<![\w-])' + re.escape(c) + r'(?![\w-]))'
+    for a in attrs:
+        if '=' in a:
+            k, v = a.split('=', 1)
+            v = v.strip().strip('"').strip("'")
+            rx += r'(?=[^>]*' + re.escape(k.strip()) + r'="' + re.escape(v) + r'")'
+        else:
+            rx += r'(?=[^>]*\b' + re.escape(a.strip()) + r'\b)'
+    rx += r'[^>]*>'
+    return re.search(rx, html)
+
+
+def _set_font_size(open_tag, inline):
+    """在開頭標籤裡的 style 換掉 font-size；回傳 (新標籤, 是否改動)"""
+    mfont = re.search(r'font-size\s*:\s*[^;"\']+;?', inline)
+    if not mfont:
+        return open_tag, False
+    fs = mfont.group(0).strip().rstrip(';') + ';'
+    for q in ('"', "'"):
+        m = re.search(r'\sstyle=' + q + r'([^' + q + r']*)' + q, open_tag)
+        if m:
+            st = m.group(1)
+            if re.search(r'font-size\s*:', st):
+                st2 = re.sub(r'font-size\s*:\s*[^;"\']+;?', fs, st, count=1)
+            else:
+                st2 = (st.rstrip(';') + ';' if st.strip() else '') + fs
+            return open_tag[:m.start(1)] + st2 + open_tag[m.end(1):], True
+    i = len(open_tag) - 1
+    while i > 0 and open_tag[i] in ' />':
+        i -= 1
+    return open_tag[:i + 1] + ' style="' + fs + '"' + open_tag[i + 1:], True
+
 def apply_save_artist_full(rel, payload):
     """作者欄：只換第一個作者元素裡的文字，標籤與 class 一律保留
        payload={"text":"作者全名"}；頁面沒有作者欄 → 插在 h1 後面"""
@@ -641,6 +714,7 @@ APPLY = {
     "save_mark": apply_save_mark,
     "save_usage_all": apply_save_usage_all,
     "save_h1": apply_save_h1,
+    "save_sizes": apply_save_sizes,
     "save_artist_full": apply_save_artist_full,
     "save_use_paras": apply_save_use_paras,
 }

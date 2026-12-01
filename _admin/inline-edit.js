@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261201f';
+  var V = '20261201g';
 
   function LOCAL() {
     try {
@@ -100,7 +100,17 @@
     + '.u4ie-pop .u4ie-pf button{font:inherit;font-size:12.5px;font-weight:600;border-radius:8px;padding:7px 14px;cursor:pointer;border:1px solid #d8dee6;background:#fff;color:#26303c}'
     + '.u4ie-pop .u4ie-pf .u4ie-pok{background:#0f7a4a;border-color:#0f7a4a;color:#fff}'
     + '.u4ie-pop .u4ie-pf .u4ie-pdel{background:#fff;border-color:#f3c0bb;color:#b42318}'
-    + '.u4ie-pop .u4ie-hint{font-size:11.5px;color:#6b7280;margin-top:6px}';
+    + '.u4ie-pop .u4ie-hint{font-size:11.5px;color:#6b7280;margin-top:6px}'
+    /* 字級調節器 */
+    + '.u4ie-bar .u4ie-fs{display:flex;align-items:center;gap:5px}'
+    + '.u4ie-bar .u4ie-fsl{font-size:12px;color:#5c6675;margin-right:2px;font-weight:700}'
+    + '.u4ie-tb.u4ie-fsb{font-weight:800}'
+    + '.u4ie-tb.u4ie-fsb.fs1{font-size:15px}'
+    + '.u4ie-tb.u4ie-fsb.fs2{font-size:16.5px}'
+    + '.u4ie-tb.u4ie-fsb.fs3{font-size:13.5px}'
+    + '.u4ie-fsx{width:64px;font:inherit;font-size:12.5px;border:1px solid #d8dee6;border-radius:7px;padding:5px 6px;text-align:center;color:#26303c}'
+    + '.u4ie-fsx:focus{outline:2px solid #59b98a;border-color:#59b98a}'
+    + '[data-u4ie-sel="1"]{outline:2px solid #f0a020 !important;outline-offset:3px;background:#fffbf0 !important}';
 
   function injectCSS() {
     try {
@@ -264,7 +274,69 @@
   }
 
   function toolHelp() {
-    setMsg('點文字直接改；選取文字按「連結」加網址；工具列會依游標位置自動啟用', true);
+    setMsg('點文字直接改；選取文字按「連結」；工具列第二排可改字級（大標題／小標題／一般文字）', true);
+  }
+
+  /* ---------- 字級調節器（2026-12-01 孝瓏：大標題／小標題／一般文字） ---------- */
+  var FS_SIZES = { 1: 34, 2: 24, 3: 15 };   /* 1=大標題 2=小標題 3=一般文字 */
+
+  function pickSel(elx) {
+    if (!elx) { setMsg('先用滑鼠點一下要改字級的那一行字', false); return null; }
+    if (elx.tagName === 'H1') return { sel: 'h1', name: '大標題', el: elx };
+    var u = elx.closest('.unit');
+    if (u) {
+      var lb = u.getAttribute('data-label') || '';
+      if (lb) return { sel: '.unit[data-label="' + lb + '"]', name: '小標題「' + lb + '」', el: u };
+    }
+    var cr = elx.closest('.crumb');
+    if (cr) return { sel: '.crumb', name: '一般文字（分類列）', el: cr };
+    var main = elx.closest('.u4ie-main');
+    if (main) return { sel: '.proglist li', name: '使用作品清單文字（全部）', note: '這是清單文字，字級會套用到整份清單', el: null };
+    var hx = elx.closest('h2,h3,h4');
+    if (hx) return { sel: hx.tagName.toLowerCase(), name: '小標題', el: hx };
+    return { sel: 'body', name: '一般文字（整頁）', note: '沒抓到特定區塊，會套用到整頁文字', el: document.body };
+  }
+
+  function markSelEl(elx) {
+    if (!EDIT) return;
+    [].slice.call(document.querySelectorAll('[data-u4ie-sel="1"]')).forEach(function (x) { x.removeAttribute('data-u4ie-sel'); });
+    var t = elx || (EDIT.fsTarget && EDIT.fsTarget.el);
+    if (t && t.setAttribute) t.setAttribute('data-u4ie-sel', '1');
+  }
+
+  function setFontSize(px) {
+    var cur = curEditable();
+    var p = pickSel(cur) || EDIT.fsTarget;
+    if (!p) return;
+    px = parseInt(px, 10);
+    if (!px || px < 8 || px > 96) { setMsg('字級請填 8～96 之間', false); return; }
+    var st = {}; try { st = JSON.parse(EDIT.state) || {}; } catch (e) { st = {}; }
+    var inline = 'font-size:' + px + 'px;';
+    st[p.sel] = inline;
+    EDIT.state = JSON.stringify(st);
+    var t = p.el || document.querySelector(p.sel);
+    if (t && t.style) { t.style.fontSize = px + 'px'; }
+    EDIT.fsTarget = { sel: p.sel, el: t, name: p.name };
+    markSelEl(t);
+    if (p.note) setMsg(p.note, true);
+    else setMsg('字級 → ' + px + 'px（' + p.name + '）', true);
+    if (EDIT.tools && EDIT.tools.fsx) EDIT.tools.fsx.value = px;
+    markDirty();
+  }
+
+  function resetFontSize() {
+    var cur = curEditable();
+    var p = pickSel(cur) || EDIT.fsTarget;
+    if (!p) return;
+    var st = {}; try { st = JSON.parse(EDIT.state) || {}; } catch (e) { st = {}; }
+    delete st[p.sel];
+    EDIT.state = JSON.stringify(st);
+    var t = (p.el && p.el.style) ? p.el : document.querySelector(p.sel);
+    if (t && t.style) t.style.fontSize = '';
+    EDIT.fsTarget = null;
+    markSelEl(null);
+    setMsg('已還原這個區塊的字級（記得按儲存）', true);
+    markDirty();
   }
 
   /* ---------- 連結小視窗 ---------- */
@@ -484,6 +556,7 @@
     var r1 = el('div', 'u4ie-row');
     r1.appendChild(el('span', 'u4ie-title', '✏️ 網站編輯器'));
     var t = EDIT.tools;
+    EDIT.state = '{}';
     t.link = ubtn('🔗 連結', '為選取的文字加連結 (Ctrl+K)', toolLink);
     t.unlink = ubtn('⛓️‍💥 取消連結', '移除這一行的連結（文字保留）', toolUnlink);
     r1.appendChild(t.link); r1.appendChild(t.unlink);
@@ -499,6 +572,31 @@
     t.undo = ubtn('↩ 復原', '復原上一步 (Ctrl+Z)', undo);
     t.redo = ubtn('↪ 重做', '重做 (Ctrl+Y)', redo);
     r1.appendChild(t.undo); r1.appendChild(t.redo);
+    bar.appendChild(r1);
+
+    /* ===== 第二排：字級調節器（大標題／小標題／一般文字） ===== */
+    var rfs = el('div', 'u4ie-row u4ie-fs');
+    rfs.appendChild(el('span', 'u4ie-fsl', '字級：'));
+    t.fs1 = ubtn('A 大標題', '大標題字級（預設 34px）—先點標題再按', function () { setFontSize(FS_SIZES[1]); });
+    t.fs1.className += ' u4ie-fsb fs1';
+    t.fs2 = ubtn('A 小標題', '小標題字級（預設 24px）—先點小標題再按', function () { setFontSize(FS_SIZES[2]); });
+    t.fs2.className += ' u4ie-fsb fs2';
+    t.fs3 = ubtn('A 一般文字', '一般文字字級（預設 15px）—先點文字再按', function () { setFontSize(FS_SIZES[3]); });
+    t.fs3.className += ' u4ie-fsb fs3';
+    rfs.appendChild(t.fs1); rfs.appendChild(t.fs2); rfs.appendChild(t.fs3);
+    rfs.appendChild(el('span', 'u4ie-sep'));
+    var fsx = document.createElement('input');
+    fsx.type = 'text'; fsx.className = 'u4ie-fsx'; fsx.placeholder = 'px'; fsx.title = '自訂字級（例：18）'; fsx.value = '';
+    fsx.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); setFontSize(fsx.value); }
+    });
+    rfs.appendChild(fsx);
+    t.fsx = fsx;
+    rfs.appendChild(ubtn('套用 px', '把左邊輸入的數字套用到剛點的那個區塊', function () { setFontSize(fsx.value); }));
+    rfs.appendChild(ubtn('↺ 還原字級', '把這個區塊的字級還原成網站預設', resetFontSize));
+    rfs.appendChild(el('span', 'u4ie-tip', '先點要改的那一行字，再按 A，或輸入 px 按套用'));
+    bar.appendChild(rfs);
+
     var help = ubtn('❓ 說明', '', toolHelp);
     r1.appendChild(help);
     bar.appendChild(r1);
@@ -582,6 +680,13 @@
     var old = btn.textContent;
     btn.textContent = '儲存中…';
     var jobs = [];
+    if (EDIT.state && EDIT.state !== '{}') {
+      try {
+        var _st = JSON.parse(EDIT.state);
+        var _items = Object.keys(_st).map(function (k) { return { sel: k, inline: _st[k] }; });
+        if (_items.length) jobs.push(post('save_sizes', { items: _items }));
+      } catch (e) {}
+    }
     if (EDIT.h1) jobs.push(post('save_h1', { html: htmlOf(EDIT.h1) }));
     if (EDIT.artist) jobs.push(post('save_artist_full', { text: EDIT.artist.textContent.trim() }));
     if (EDIT.blocks.length) {
