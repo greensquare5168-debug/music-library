@@ -103,6 +103,22 @@
     + '.u4ie-mode .u4ie-h1wrap h1{margin:0}'
     + '.u4ie-mode a[contenteditable="true"]{cursor:text}'
     + '.u4ie-urlpill{display:none}'
+    /* ===== 2026-12-01 v31：工具列改成「貼在文字框正上方的小白卡」（孝瓏：工具列應該在文字框上，不要蓋住影片） ===== */
+    + '.u4ie-bar.u4ie-float{position:fixed;left:0;right:0;top:0}'
+    + '.u4ie-bar.u4ie-inbox{position:absolute!important;top:auto!important;bottom:100%!important;left:0!important;right:auto!important;'
+    + 'width:-moz-max-content!important;width:max-content!important;max-width:100%!important;margin-bottom:8px!important;'
+    + 'background:#fff!important;border:1px solid #d8dee6!important;border-radius:10px!important;'
+    + 'box-shadow:0 4px 14px rgba(20,40,30,.14)!important;overflow:hidden}'
+    + '.u4ie-bar.u4ie-inbox .u4ie-row{width:auto!important;flex-wrap:nowrap!important;padding:5px 8px!important;gap:5px!important}'
+    + '.u4ie-bar.u4ie-inbox .u4ie-row+.u4ie-row{border-top:1px solid #eef1f5!important;padding-top:4px!important;padding-bottom:4px!important}'
+    + '.u4ie-bar.u4ie-inbox .u4ie-tip,.u4ie-bar.u4ie-inbox .u4ie-sep.u4ie-sep-mid{display:none!important}'
+    + '.u4ie-bar.u4ie-inbox .u4ie-tb{font-size:11.5px;padding:4px 7px}'
+    + '.u4ie-bar.u4ie-inbox .u4ie-fsx{width:52px;padding:4px 5px;font-size:12px}'
+    + '.u4ie-bar.u4ie-inbox .u4ie-title{font-size:12.5px}'
+    + '.u4ie-bar.u4ie-inbox .u4ie-selwrap{position:relative}'
+    + '.u4ie-bar.u4ie-inbox .u4ie-menu{top:auto!important;bottom:calc(100% + 4px)!important}'
+    + '.u4ie-anchorbox{position:relative}'
+    + '.u4ie-bar.u4ie-overlay{position:fixed!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;max-width:calc(100vw - 16px)!important}'
     /* 連結小視窗 */
     + '.u4ie-pop{position:fixed;z-index:10005;background:#fff;border:1px solid #cfd8e3;border-radius:10px;'
     + 'box-shadow:0 10px 30px rgba(20,40,30,.18);padding:8px 8px 6px;width:460px;max-width:94vw;'
@@ -882,8 +898,9 @@
     /* ===== 工具列 ===== */
     var bar = el('div', 'u4ie-bar');
 
+    /* v31：r1 只留標題圖示；「連結／復原／重做」在下面併進 rfs（小卡片只留有用的按鈕） */
     var r1 = el('div', 'u4ie-row');
-    r1.appendChild(el('span', 'u4ie-title', '✏️ 網站編輯器'));
+    r1.appendChild(el('span', 'u4ie-title', '✏️'));
     var t = EDIT.tools;
     EDIT.state = '{}';
     t.link = ubtn('🔗 連結', '為選取的文字加連結 (Ctrl+K)；站內可打字搜尋', toolLink);
@@ -903,6 +920,9 @@
     bar.appendChild(r1);
 
     /* ===== 第二排：框／字級調節器 ===== */
+    /* ===== 2026-12-01 v31 孝瓏：工具列要「小卡片、貼在文字框上方」=====
+       原本寬高滑桿、A−/A＋、套用 px、說明、第二排提示字太佔空間（三排 → 卡片高 123px，蓋住影片）
+       → 只留：大框／小框、字級數字、還原大小、連結、復原、重做；取消／完成／儲存並上線。 */
     var rfs = el('div', 'u4ie-row u4ie-fs');
     rfs.appendChild(el('span', 'u4ie-fsl', '框大小：'));
     t.boxLg = ubtn('▭ 大框', '把點到的彩色標題框換成大框（大字、大內距）', function () { useBoxPreset('lg'); });
@@ -910,61 +930,33 @@
     rfs.appendChild(t.boxLg); rfs.appendChild(t.boxSm);
 
     rfs.appendChild(el('span', 'u4ie-sep'));
-    /* 寬度滑桿 */
-    var wlab = el('label', 'u4ie-sl');
-    wlab.appendChild(document.createTextNode('寬'));
-    var rw = document.createElement('input');
-    rw.type = 'range'; rw.min = '60'; rw.max = '1200'; rw.step = '10'; rw.value = '320';
-    var rwv = el('b', null, '320px');
-    rw.addEventListener('input', function () { rwv.textContent = rw.value + 'px'; });
-    rw.addEventListener('change', function () { setSizeProp('width', rw.value); });
-    wlab.appendChild(rw); wlab.appendChild(rwv);
-    rfs.appendChild(wlab);
-    /* 高度滑桿 */
-    var hlab = el('label', 'u4ie-sl');
-    hlab.appendChild(document.createTextNode('高'));
-    var rh = document.createElement('input');
-    rh.type = 'range'; rh.min = '16'; rh.max = '200'; rh.step = '2'; rh.value = '40';
-    var rhv = el('b', null, '40px');
-    rh.addEventListener('input', function () { rhv.textContent = rh.value + 'px'; });
-    rh.addEventListener('change', function () { setSizeProp('height', rh.value); });
-    hlab.appendChild(rh); hlab.appendChild(rhv);
-    rfs.appendChild(hlab);
-    t.rw = rw; t.rh = rh; t.rwv = rwv; t.rhv = rhv;
-
-    rfs.appendChild(el('span', 'u4ie-sep'));
-    /* 字級：滑桿 + 數字 + A- / A+ */
-    var flab = el('label', 'u4ie-sl');
-    flab.appendChild(document.createTextNode('字級'));
-    var rf = document.createElement('input');
-    rf.type = 'range'; rf.min = '10'; rf.max = '60'; rf.step = '1'; rf.value = '16';
-    var rfv = el('b', null, '16px');
-    rf.addEventListener('input', function () { rfv.textContent = rf.value + 'px'; });
-    rf.addEventListener('change', function () { setFontSize(rf.value); });
-    flab.appendChild(rf); flab.appendChild(rfv);
-    rfs.appendChild(flab);
-    t.rf = rf; t.rfv = rfv;
-    rfs.appendChild(ubtn('A−', '字級 -1px', function () { stepFont(-1); }));
-    rfs.appendChild(ubtn('A＋', '字級 +1px', function () { stepFont(+1); }));
+    /* 字級：只留數字框（改數字就套用） */
     var fsx = document.createElement('input');
-    fsx.type = 'text'; fsx.className = 'u4ie-fsx'; fsx.placeholder = 'px'; fsx.title = '自訂字級（例：18）'; fsx.value = '';
+    fsx.type = 'text'; fsx.className = 'u4ie-fsx'; fsx.placeholder = '字級'; fsx.title = '字級（例：18，改了就套用）'; fsx.value = '';
     fsx.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); setFontSize(fsx.value); }
     });
+    fsx.addEventListener('change', function () { setFontSize(fsx.value); });
     rfs.appendChild(fsx);
     t.fsx = fsx;
-    rfs.appendChild(ubtn('套用 px', '把左邊的數字當成字級，套用到剛點的區塊', function () { setFontSize(fsx.value); }));
-    rfs.appendChild(el('span', 'u4ie-sep'));
     rfs.appendChild(ubtn('↺ 還原大小', '把這個區塊的框與字級還原成網站預設', resetFontSize));
-    rfs.appendChild(el('span', 'u4ie-tip', '先點框或文字 → 拉寬高／字級，或按大框／小框'));
+    t.rw = null; t.rh = null; t.rf = null;
+    /* v31：把 r1 的「✏️ / 連結 / 復原 / 重做」併進同一排（r1 移除） */
+    (function () {
+      var ic = el('span', 'u4ie-title', '✏️');
+      rfs.insertBefore(ic, rfs.firstChild);
+      rfs.insertBefore(el('span', 'u4ie-sep'), ic.nextSibling);
+    })();
+    rfs.appendChild(el('span', 'u4ie-sep'));
+    rfs.appendChild(t.link);
+    rfs.appendChild(t.undo);
+    rfs.appendChild(t.redo);
+    r1.remove();
+    bar.classList.add('u4ie-compact');
+
     bar.appendChild(rfs);
 
-    var help = ubtn('❓ 說明', '', toolHelp);
-    r1.appendChild(help);
-    bar.appendChild(r1);
-
     var r2 = el('div', 'u4ie-row');
-    r2.appendChild(el('span', 'u4ie-tip', '直接在頁面上的文字改（曲名、作者、每一行使用作品）；工具列會依你點的位置自動啟用'));
     var sp = el('div', 'u4ie-sp');
     var msg = el('span', 'u4ie-msg');
     var cancel = el('button', 'u4ie-cancel', '取消');
@@ -977,8 +969,58 @@
     r2.appendChild(sp);
     bar.appendChild(r2);
 
+    bar.classList.add('u4ie-float');
     document.body.appendChild(bar);
     EDIT.msg = msg; EDIT.bar = bar;
+
+    /* ===== 2026-12-01 v31 孝瓏：「工具列應該在文字框上」=====
+       → 把「正在編輯的第一個文字框」外包一層 .u4ie-anchorbox，
+         工具列用 absolute 定位貼在框的正上方（同左緣、間距 8px），框不會被蓋到；
+         框捲出視窗頂端時，工具列才改成 fixed 夾在視窗內。 */
+    EDIT.getAnchor = function () {
+      var blocks = EDIT.blocks || [];
+      for (var i = 0; i < blocks.length; i++) {
+        var b = blocks[i];
+        if (b && b.box && document.body.contains(b.box) && b.box.offsetParent !== null) return b.box;
+      }
+      if (EDIT.trackBox && EDIT.trackBox.box && document.body.contains(EDIT.trackBox.box)) return EDIT.trackBox.box;
+      return null;
+    };
+    EDIT.attachBar = function () {
+      var an = EDIT.getAnchor(), barEl = EDIT.bar;
+      if (!an || !barEl || !an.parentNode) return;
+      var wrap = an.parentNode;
+      if (!wrap.classList || !wrap.classList.contains('u4ie-anchorbox')) {
+        var w = document.createElement('div');
+        w.className = 'u4ie-anchorbox';
+        an.parentNode.insertBefore(w, an);
+        w.appendChild(an);
+        wrap = w;
+      }
+      if (barEl.parentNode !== wrap) wrap.appendChild(barEl);
+      barEl.classList.add('u4ie-inbox');
+      barEl._wrap = wrap;
+      EDIT.placeBar();
+    };
+    EDIT.placeBar = function () {
+      var barEl = EDIT.bar; if (!barEl || !barEl._wrap) return;
+      var wrap = barEl._wrap;
+      var h = barEl.offsetHeight || 60;
+      wrap.style.paddingTop = (h + 6) + 'px';
+      /* 框的位置離視窗頂端太近（工具列會超出畫面）→ 改成 fixed 貼在視窗上方 */
+      var r = wrap.getBoundingClientRect();
+      if (r.top - h - 8 < 4) {
+        barEl.classList.add('u4ie-overlay');
+        barEl.style.left = Math.max(8, Math.min(r.left, Math.max(8, window.innerWidth - (barEl.offsetWidth || 360) - 8))) + 'px';
+        barEl.style.top = '6px';
+      } else {
+        barEl.classList.remove('u4ie-overlay');
+        barEl.style.left = ''; barEl.style.top = '';
+      }
+    };
+    window.addEventListener('scroll', EDIT.placeBar, true);
+    window.addEventListener('resize', EDIT.placeBar);
+    EDIT.placeBar();
 
     var top = el('button', 'u4ie-top', '↑');
     top.type = 'button'; top.title = '回到頁首';
@@ -986,8 +1028,8 @@
     document.body.appendChild(top);
     EDIT.topBtn = top;
 
-    /* 讓內容不被工具列蓋住：量工具列實際高度 */
-    function fitPad() { document.body.style.paddingTop = (bar.offsetHeight + 6) + 'px'; }
+    /* 讓內容不被工具列蓋住：把工具列掛到文字框上方 */
+    function fitPad() { document.body.style.paddingTop = '0px'; EDIT.attachBar(); }
     fitPad();
     window.addEventListener('resize', fitPad);
     EDIT.fitPad = fitPad;
@@ -1007,6 +1049,7 @@
       EDIT.lastPick = cand || null;
       markSelEl(cand || (EDIT.fsTarget && EDIT.fsTarget.el));
       refreshTools();
+      if (EDIT.placeBar) EDIT.placeBar();
     };
     document.addEventListener('mousedown', EDIT.pickHandler, true);
     document.addEventListener('selectionchange', refreshTools);
@@ -1071,6 +1114,17 @@
     }
     if (EDIT.topBtn) EDIT.topBtn.remove();
     if (EDIT.bar) EDIT.bar.remove();
+    if (EDIT.placeBar) {
+      window.removeEventListener('scroll', EDIT.placeBar, true);
+      window.removeEventListener('resize', EDIT.placeBar);
+    }
+    /* 把 anchorbox 拆掉，讓文字框回到原本的父層（版面還原） */
+    document.querySelectorAll('.u4ie-anchorbox').forEach(function (w) {
+      var p = w.parentNode; if (!p) return;
+      w.style.paddingTop = '';
+      while (w.firstChild) p.insertBefore(w.firstChild, w);
+      p.removeChild(w);
+    });
     if (EDIT.keyHandler) document.removeEventListener('keydown', EDIT.keyHandler);
     if (EDIT.fitPad) window.removeEventListener('resize', EDIT.fitPad);
     if (EDIT.pickHandler) document.removeEventListener('mousedown', EDIT.pickHandler, true);
