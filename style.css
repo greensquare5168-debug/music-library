@@ -1859,7 +1859,7 @@ main{padding-top:24px}
 /* ===== 2026-12-01 孝瓏：「音樂圖書館」「使用公司」兩顆按鈕放到原本左欄的位置（左側固定區）=====
    不還原整個左欄清單；只把兩顆導覽按鈕做成左側直排固定面板，內容往右讓開。 */
 .sidebtns{position:fixed;left:0;top:76px;bottom:0;width:236px;display:flex;flex-direction:column;
-  gap:10px;padding:16px 14px;background:#fff;border-right:1px solid var(--line);z-index:55;overflow:auto}
+  gap:10px;padding:16px 14px;background:#fff;border-right:1px solid var(--line);z-index:55;overflow:auto;padding:16px 6px !important}
 .sidebtns .navbtn{display:block;text-align:center}
 .sidebtns .navbtn.on{background:var(--link);color:#fff;border-color:var(--link);font-weight:700}
 @media (min-width:861px){
@@ -1881,7 +1881,7 @@ main{padding-top:24px}
 /* 2026-12-01 孝瓏：「音樂圖書館」那顆是 on 狀態（綠底白字）看起來像空白 → 改成白底綠框，一眼可見 */
 .sidebtns .navbtn.on{background:#fff !important;color:var(--link) !important;border:1px solid #bfe6cd !important;font-weight:700 !important}
 .sidebtns{position:fixed !important;left:0 !important;top:76px !important;width:170px !important;
-  display:flex !important;flex-direction:column;gap:10px;padding:16px 12px !important;background:#fff;
+  display:flex !important;flex-direction:column;gap:10px;padding:16px 6px !important;background:#fff;
   border-right:1px solid var(--line);z-index:55;overflow:auto}
 .sidebtns .navbtn{white-space:nowrap;padding:9px 10px !important}
 /* ===== 2026-12-01 23:15 孝瓏「兩顆按鈕要長一點」=====
@@ -1924,7 +1924,7 @@ body .sidebtns .navbtn.on{
 /* ===== 2026-12-01 孝瓏：首頁 inline 的 sidebtns 移除後，浮動元件要「每一頁都補」
    → app.js 會建立 #u4-sidebtns（避免和 body 內舊節點重複） */
 #u4-sidebtns{position:fixed !important;left:0 !important;top:86px !important;width:150px !important;height:auto !important;
-  bottom:auto !important;display:flex !important;flex-direction:column;gap:8px;padding:12px !important;
+  bottom:auto !important;display:flex !important;flex-direction:column;gap:8px;padding:12px 6px !important;
   z-index:56;background:transparent !important;border:0 !important;box-shadow:none !important}
 #u4-sidebtns .navbtn{display:block;text-align:center;background:#fff !important;box-shadow:0 2px 8px rgba(16,24,40,.08);white-space:nowrap}
 /* ===== 2026-12-01 23:15 孝瓏「兩顆按鈕要長一點」（只加高按鈕本身、不動主內容與面板寬度） =====
