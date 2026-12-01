@@ -1941,3 +1941,13 @@ body .sidebtns .navbtn.on{
     border-right:0 !important;border-bottom:1px solid var(--line);padding:10px 20px !important;top:auto !important}
   .wrap{margin-left:auto !important;margin-right:auto !important}
 }
+
+/* ===== 2026-12-01 23:35 孝瓏（最終定案，必須放在檔尾才蓋得過前面 170px 面板規則）=====
+   ① 按鈕右邊還有間隙 → 面板右側要有 1px 邊框線，扣掉後按鈕只到 169px；改成面板寬 200px＋按鈕撐滿，視覺上「整塊貼齊」
+   ② 「中間面板的左邊空隙要填滿」＝ 左側按鈕欄一路接到中間白卡（左緣 377px），不留灰縫
+   → 面板寬 170 → 377px，按鈕 `align-items:stretch` 撐滿；主內容位置不動（仍靠 margin 定位） */
+.sidebtns{width:377px !important;box-sizing:border-box;gap:0 !important;padding:16px 0 0 0 !important;
+  border-right:0 !important;box-shadow:none !important;background:#fff !important}
+.sidebtns .navbtn{width:100% !important;box-sizing:border-box;margin:0 !important;border-radius:0 !important;
+  border-left:0 !important;border-right:0 !important;box-shadow:none !important;
+  /* 兩顆按鈕上下相接、整塊填滿到白卡左緣；只有「on/off」用底部細線與綠底區分 */}
