@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261201i';
+  var V = '20261201k';
 
   function LOCAL() {
     try {
@@ -83,11 +83,24 @@
     + '.u4ie-top{position:fixed;right:20px;bottom:24px;z-index:9999;width:48px;height:48px;border-radius:50%;border:0;'
     + 'background:#fff;color:#2b8a58;font-size:20px;cursor:pointer;box-shadow:0 6px 18px rgba(20,60,40,.25)}'
     /* 編輯區樣式 */
-    + '.u4ie-mode [contenteditable="true"]{outline:1px dashed rgba(55,168,110,.55);outline-offset:3px;border-radius:4px;'
-    + 'background:#f4fffa;min-height:1.3em;cursor:text}'
-    + '.u4ie-mode [contenteditable="true"]:hover{outline-color:#37a86e;background:#effaf4}'
-    + '.u4ie-mode [contenteditable="true"]:focus{outline:2px solid #37a86e;background:#fff}'
+    + '.u4ie-mode [contenteditable="true"]{outline:0;border-radius:4px;min-height:1.3em;cursor:text}'
+    + '.u4ie-mode [contenteditable="true"]:hover{background:#effaf4}'
+    + '.u4ie-mode [contenteditable="true"]:focus{background:#fff}'
     + '.u4ie-mode [contenteditable="true"][data-u4ie-cur="1"]{background:#eafaf1}'
+    /* 2026-12-01 孝瓏：「編輯模式的每個文字和文字、文字和框的間距要跟平常看到的一樣」
+       → 完整複刻 .entries li 的 line-height:1.7 / padding:8px 2px 0，框線用負 margin 外推不擠壓內容 */
+    + '.u4ie-mode .u4ie-ubox{border:2px solid #3b8ef0;border-radius:10px;padding:0;margin:-8px -16px;background:transparent}'
+    + '.u4ie-mode .u4ie-urow{padding:0}'
+    + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-main{padding:0 2px;line-height:27.2px;margin:0}'
+    + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-urow+.u4ie-urow{padding-top:8px}'
+    /* 框內第一行緊接在標題下；標題外框的線不要壓到文字（原本 .unit 的樣式在框內會被放寬） */
+    + '.u4ie-mode .u4ie-ubox > .unit{display:block;margin:0!important}'
+    + '.u4ie-mode .u4ie-ubox .u4ie-rows > .u4ie-main+.u4ie-main{padding-top:8px}'
+    + '.u4ie-mode .u4ie-ubox [contenteditable="true"]{background:transparent!important;outline:0!important;box-shadow:none!important}'
+    + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:focus{background:rgba(55,168,110,.08)!important}'
+    /* 2026-12-01 孝瓏：大標題搬進框內但保留原格式（藍底白字），行距不黏在一起 */
+    + '.u4ie-mode .u4ie-h1wrap{margin:0}'
+    + '.u4ie-mode .u4ie-h1wrap h1{margin:0}'
     + '.u4ie-mode a[contenteditable="true"]{cursor:text}'
     + '.u4ie-urlpill{display:none}'
     /* 連結小視窗 */
@@ -101,8 +114,8 @@
     + '.u4ie-pop .u4ie-line input:focus{outline:2px solid #37a86e;border-color:#37a86e}'
     + '.u4ie-pop .u4ie-line button{flex:0 0 auto;font:inherit;font-size:12.5px;font-weight:600;border-radius:8px;'
     + 'padding:8px 12px;cursor:pointer;border:1px solid #d8dee6;background:#fff;color:#26303c;white-space:nowrap}'
-    + '.u4ie-pop .u4ie-line .u4ie-pok{background:#0f7a4a;border-color:#0f7a4a;color:#fff}'
-    + '.u4ie-pop .u4ie-line .u4ie-pdel{background:#fff;border-color:#f3c0bb;color:#b42318}'
+    + '.u4ie-pop .u4ie-line .u4ie-pok{background:#0f7a4a;border-color:#0f7a4a;color:#fff;padding:5px 9px;line-height:1.1}'
+    + '.u4ie-pop .u4ie-line .u4ie-pdel{background:#fff;border-color:#f3c0bb;color:#b42318;padding:5px 9px;line-height:1.1}'
     + '.u4ie-pop .u4ie-line .u4ie-pdel.u4ie-off{opacity:.4;cursor:default}'
     + '.u4ie-pop .u4ie-hint{font-size:11.5px;color:#6b7280;margin:5px 2px 0}'
     + '.u4ie-pop .u4ie-sug{margin:6px 0 0;padding:0;list-style:none;max-height:190px;overflow:auto;border-top:1px solid #eef1f5}'
@@ -460,7 +473,7 @@
   function openLinkPop(target, selText, href0) {
     closePop();
     var pop = el('div', 'u4ie-pop');
-    pop.appendChild(el('div', 'u4ie-ph', selText ? '為「' + selText.slice(0, 24) + '」加連結' : '這一行的連結'));
+    /* 2026-12-01 孝瓏：打字框上面那行文字不要了（標題整條移除） */
 
     var line = el('div', 'u4ie-line');
     var inp = document.createElement('input');
@@ -468,34 +481,74 @@
     inp.placeholder = '打字搜尋站內頁面，或貼外部網址 https://…';
     line.appendChild(inp);
 
-    var ok = el('button', 'u4ie-pok', '套用');
+    var ok = el('button', 'u4ie-pok', '✏️');
     ok.type = 'button';
+    ok.title = '套用這個連結';
+    ok.setAttribute('aria-label', '套用');
     line.appendChild(ok);
 
     /* 右邊才有「取消連結」 */
     var hasLink = !!(target && (target.tagName === 'A' || (target.closest && target.closest('a')) || href0));
-    var del = el('button', 'u4ie-pdel', '取消連結');
+    var del = el('button', 'u4ie-pdel', '🗑');
     del.type = 'button';
+    del.title = '取消這段文字的連結（文字保留）';
+    del.setAttribute('aria-label', '取消連結');
     if (!hasLink) { del.classList.add('u4ie-off'); del.disabled = true; }
     else del.onclick = function () { closePop(); toolUnlink(); };
     line.appendChild(del);
     pop.appendChild(line);
 
-    var hint = el('div', 'u4ie-hint', '');
-    pop.appendChild(hint);
+    /* 2026-12-01 孝瓏：「打字框下面的那行字不要了」→ 說明文字整條移除，只留載入中／讀取失敗的例外提示 */
+    /* 2026-12-01 孝瓏：「站內清單讀不到那行字就不用了」→ hint 整條不建立，任何狀態都不顯示 */
+    var hint = null;
     var sug = el('ul', 'u4ie-sug');
     pop.appendChild(sug);
-    function baseHint() {
-      hint.textContent = hasLink
-        ? '打字搜尋站內頁面，或貼外部網址（例：https://…）；右邊可取消連結'
-        : '打字搜尋站內頁面，或貼外部網址（例：https://…）';
-    }
+    function setHint(msg) { /* 停用：不顯示任何提示文字 */ }
+    function baseHint() { setHint(''); }
     baseHint();
 
     document.body.appendChild(pop);
-    var barRect = EDIT.bar.getBoundingClientRect();
-    pop.style.left = Math.max(12, Math.min(window.innerWidth - pop.offsetWidth - 12, barRect.left + 240)) + 'px';
-    pop.style.top = (barRect.height + 8) + 'px';
+    /* 2026-12-01 孝瓏：加連結的框要出現在「被選取的文字」下面（不是工具列下面） */
+    function placePop() {
+      var pw = pop.offsetWidth, ph = pop.offsetHeight;
+      var vw = window.innerWidth, vh = window.innerHeight;
+      var barH = (EDIT.bar && EDIT.bar.getBoundingClientRect().height) || 0;
+      var r = null;
+      try {
+        var s = window.getSelection();
+        if (s && s.rangeCount && !s.getRangeAt(0).collapsed) r = s.getRangeAt(0).getBoundingClientRect();
+      } catch (e) { r = null; }
+      if (!r || (!r.width && !r.height)) {
+        var tEl = (target && target.nodeType === 1) ? target : (target && target.parentElement) || null;
+        if (tEl) r = tEl.getBoundingClientRect();
+      }
+      var left, top;
+      if (r && (r.width || r.height)) {
+        /* 水平：對齊選取文字的開頭，超出畫面就往左收回 */
+        left = Math.min(r.left, vw - pw - 12);
+        if (left < 12) left = 12;
+        top = r.bottom + 6;                       /* 選取文字的下面 */
+        /* 下面空間不夠 → 才翻到上面 */
+        if (top + ph > vh - 12) {
+          var up = r.top - ph - 6;
+          top = (up >= barH + 6) ? up : Math.max(barH + 6, vh - ph - 12);
+        }
+        if (top < barH + 6) top = barH + 6;
+      } else {
+        left = Math.max(12, Math.min(vw - pw - 12, (vw - pw) / 2));
+        top = barH + 8;
+      }
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+    }
+    placePop();
+    /* 捲動／視窗縮放時跟著選取文字跑 */
+    function rePlace() { if (EDIT && EDIT.pop === pop) placePop(); }
+    window.addEventListener('scroll', rePlace, true);
+    window.addEventListener('resize', rePlace);
+    EDIT.popUn = rePlace;
+    pop.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+    inp.addEventListener('focus', function () { setTimeout(rePlace, 0); });
     inp.focus();
 
     /* ---- 站內頁面索引（打字搜尋） ---- */
@@ -505,15 +558,15 @@
       if (site) return cb(site);
       if (loading) return;
       loading = true;
-      hint.textContent = '正在讀取站內頁面清單…';
+      setHint('正在讀取站內頁面清單…');
       fetch(LOCAL_BASE + '/siteindex', { cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) {
           loading = false;
           if (j && j.items) { site = EDIT.siteIndex = j.items; baseHint(); cb(site); }
-          else hint.textContent = '站內清單讀不到（仍可直接貼網址）';
+          else setHint('站內清單讀不到（仍可直接貼網址）');
         })
-        .catch(function () { loading = false; hint.textContent = '站內清單讀不到（仍可直接貼網址）'; });
+        .catch(function () { loading = false; setHint('站內清單讀不到（仍可直接貼網址）'); });
     }
 
     var items = [], active = -1;
@@ -580,7 +633,14 @@
 
     EDIT.pop = pop;
   }
-  function closePop() { if (EDIT && EDIT.pop) { EDIT.pop.remove(); EDIT.pop = null; } }
+  function closePop() {
+    if (EDIT && EDIT.popUn) {
+      window.removeEventListener('scroll', EDIT.popUn, true);
+      window.removeEventListener('resize', EDIT.popUn);
+      EDIT.popUn = null;
+    }
+    if (EDIT && EDIT.pop) { EDIT.pop.remove(); EDIT.pop = null; }
+  }
 
   function applyLink(target, selText, url) {
     var sel = window.getSelection();
@@ -667,13 +727,44 @@
 
   function blockToHtml(b) {
     var out = [];
-    [].slice.call(b.rows.children).forEach(function (row) {
-      var main = row.querySelector('.u4ie-main');
+    var rowOfMain = function (main) {
+      var n = main;
+      while (n && n !== b.box && !(n.classList && n.classList.contains('u4ie-urow'))) n = n.parentNode;
+      return (n && n.classList && n.classList.contains('u4ie-urow')) ? n : null;
+    };
+    /* 2026-12-01 孝瓏：一個外框可以有多行 → 逐行取 `.u4ie-main`（或整行可編輯節點）再拆成 <li> */
+    var mains = [].slice.call(b.box.querySelectorAll('.u4ie-main'));
+    /* 大標題行（h1）也當一筆，但保留它的 HTML 格式 */
+    var h1El = b.box.querySelector('.u4ie-h1wrap h1');
+    if (h1El) {
+      var h1html = (h1El.innerHTML || '').trim();
+      if (h1html) {
+        var wrap = h1El.cloneNode(true);          /* <h1 class=…> 整包帶格式 */
+        out.push('<li class="u4ie-li-h1">' + wrap.outerHTML + '</li>');
+      }
+    }
+    if (!mains.length) {
+      [].slice.call(b.box.querySelectorAll('[contenteditable="true"]')).forEach(function (n) {
+        if (n.classList.contains('u4ie-main')) return;
+        n._u4main = 1;
+      });
+      mains = [].slice.call(b.box.querySelectorAll('[data-u4main="1"], [contenteditable="true"]'));
+    }
+    mains.forEach(function (main) {
+      var row = rowOfMain(main);
       var inner = htmlOf(main).replace(/^(<br\s*\/?>)+|(<br\s*\/?>)+$/gi, '').trim();
       if (!inner) return;
-      /* 現況：曲名已是 <a>（有連結）或純文字；括號在外部 .lbl */
+      /* 多行內容（按 Enter 產生）→ 拆成多筆 */
+      var parts = inner.split(/<br\s*\/?>/i).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (parts.length > 1 && inner.indexOf('<ul') < 0) {
+        parts.forEach(function (p1) { pushLi(p1, row, main); });
+        return;
+      }
+      pushLi(inner, row, main);
+    });
+    function pushLi(inner, row, main) {
       var label = '';
-      var lblEl = main.querySelector('.lbl');
+      var lblEl = main.querySelector ? main.querySelector('.lbl') : null;
       if (lblEl) {
         label = (lblEl.textContent || '').replace(/^（|）$/g, '').trim();
         if (inner.indexOf(lblEl.outerHTML) >= 0) inner = inner.replace(lblEl.outerHTML, '');
@@ -683,13 +774,13 @@
       }
       inner = inner.replace(/<span class="lbl">.*?<\/span>/g, '');
       var html = '<li>' + inner + (label ? '<span class="lbl">（' + label + '）</span>' : '');
-      if (row._same) {
+      if (row && row._same) {
         html += '<a class="same" href="' + row._same + '" title="查看同曲" ' +
                 'style="margin-left:6px;font-size:15px;line-height:1;color:#8a97a8;text-decoration:none">↗</a>';
       }
       html += '</li>';
       out.push(html);
-    });
+    }
     return out.length ? '<ul class="entries">' + out.join('') + '</ul>' : '';
   }
 
@@ -702,16 +793,27 @@
     var rows = el('div', 'u4ie-rows');
     ps.forEach(function (p) {
       if (p.classList.contains('has-no-use')) return;
-      var row = el('div', 'u4ie-urow');
-      var main = ce(el('div', 'u4ie-main'));
-      main.innerHTML = p.innerHTML;
-      row.appendChild(main);
-      rows.appendChild(row);
+      /* 2026-12-01 孝瓏：一本作品一行、不要每行一個框 → 同一個 .u4ie-main 內用 <div> 分行 */
+      rows.appendChild(ce(el('div', 'u4ie-main')));
+      var main = rows.lastChild;
+      main.innerHTML = (p.innerHTML || '').replace(/^\s+|\s+$/g, '');
+      [].slice.call(main.children).forEach(function (ch) {
+        if (/^(DIV|P)$/.test(ch.tagName)) ch.style.margin = '0';
+      });
     });
-    if (!rows.children.length) {
-      var r0 = el('div', 'u4ie-urow');
-      r0.appendChild(ce(el('div', 'u4ie-main')));
-      rows.appendChild(r0);
+    if (!rows.children.length) rows.appendChild(ce(el('div', 'u4ie-main')));
+    /* 2026-12-01 孝瓏：「大標題框也要在文字框裡，雖然格式和其他文字不同」
+       → 把 .album-card 的 h1 搬進同一個藍框最上面（保留 h1 原格式），離開編輯再搬回原位 */
+    var h1 = card.querySelector('h1');
+    if (h1) {
+      var h1host = el('div', 'u4ie-h1wrap');
+      if (h1.parentNode) h1.parentNode.insertBefore(h1host, h1);
+      h1host.appendChild(h1);
+      rows.insertBefore(h1host, rows.firstChild);
+      box._h1 = h1; box._h1wrap = h1host;
+      box._h1origin = h1host.previousSibling || null;   /* 原位置前的節點，離開時插回去 */
+      box._h1parent = h1host.parentNode || null;
+      if (EDIT) EDIT.h1InBox = true;
     }
     box.appendChild(rows);
     var host = (ps[0] && ps[0].parentNode) || card;
@@ -749,8 +851,31 @@
 
     var uls = [].slice.call(document.querySelectorAll('.album-card ul.entries'));
     var isProgram = uls.some(function (u) { return u.querySelector('li a[href]'); });
-    if (isProgram) uls.forEach(function (ul) { EDIT.blocks.push(buildUsageBlock(ul)); });
-    else EDIT.trackBox = buildTrackUsage();
+    if (!isProgram && uls.length > 1) isProgram = true;   /* 多份清單 → 依段落（標題框）分組 */
+    if (isProgram) {
+      uls.forEach(function (ul) {
+        var b = buildUsageBlock(ul);
+        /* 2026-12-01 孝瓏：「大標題框也要在文字框裡」→ 把緊鄰的清單所屬 .unit 標題搬進同一個藍框 */
+        var prev = ul.previousElementSibling;
+        while (prev && (prev.classList.contains('u4ie-ubox') || (prev.tagName === 'UL' && prev.style.display === 'none'))) prev = prev.previousElementSibling;
+        if (prev && prev.classList.contains('unit')) {
+          b.box._unit = prev;
+          b.box._unitOrigin = prev.nextSibling && prev.nextSibling !== ul ? prev.nextSibling : null;
+          b.box._unitParent = prev.parentNode;
+          prev.parentNode.insertBefore(b.box, prev);
+          b.box.insertBefore(prev, b.box.firstChild);
+          prev.style.display = '';
+        }
+        EDIT.blocks.push(b);
+      });
+    } else EDIT.trackBox = buildTrackUsage();
+
+    /* 2026-12-01 孝瓏：「頁面的標題要在原來的地方」→ h1 不搬進藍框，留在 album-card 原位（仍可編輯） */
+    var cardEl = document.querySelector('.album-card');
+    if (cardEl) {
+      var h1m = cardEl.querySelector('h1');
+      if (h1m) { ce(h1m); EDIT.h1 = h1m; }
+    }
 
     bindRows();
 
@@ -907,13 +1032,42 @@
     if (EDIT.artist) { EDIT.artist.removeAttribute('contenteditable'); EDIT.artist.removeAttribute('data-u4ie'); }
     EDIT.blocks.forEach(function (b) {
       var bx = b.box;
+      /* 標題框（.unit）搬回框外原位 */
+      if (bx && bx._unit && bx._unit.parentNode === bx) {
+        var uEl = bx._unit, uHost = bx._unitParent, before = bx._unitOrigin;
+        bx.removeChild(uEl);
+        if (uHost) {
+          try { uHost.insertBefore(uEl, (before && before.parentNode === uHost) ? before : bx); }
+          catch (e) { uHost.insertBefore(uEl, bx); }
+        }
+      }
+      /* 大標題（h1）搬回原本位置（框內第一行） */
+      if (bx && bx._h1 && bx._h1wrap && bx._h1wrap.parentNode) {
+        var hEl = bx._h1, hWrap = bx._h1wrap, hHost = bx._h1parent, hBefore = bx._h1before;
+        hWrap.parentNode.removeChild(hWrap);
+        if (hHost) {
+          try { hHost.insertBefore(hEl, (hBefore && hBefore.parentNode === hHost) ? hBefore : hHost.firstChild); }
+          catch (e) { hHost.insertBefore(hEl, hHost.firstChild); }
+        }
+      }
       var inUl = bx && bx.parentNode === b.ul;
       if (bx && bx.parentNode) bx.parentNode.removeChild(bx);
       b.ul.style.display = inUl ? 'none' : '';
     });
     if (EDIT.trackBox) {
-      if (EDIT.trackBox.box.parentNode) EDIT.trackBox.box.parentNode.removeChild(EDIT.trackBox.box);
-      EDIT.trackBox.ps.forEach(function (p) { p.style.display = ''; });
+      /* 大標題搬回原本位置（不在藍框裡了） */
+      var tb = EDIT.trackBox, bb = tb.box;
+      if (bb._h1 && bb._h1wrap && bb._h1wrap.parentNode) {
+        bb._h1wrap.parentNode.removeChild(bb._h1wrap);
+        var hostP = bb._h1parent;
+        var before = (bb._h1origin && bb._h1origin.parentNode === hostP) ? bb._h1origin.nextSibling : null;
+        if (hostP) {
+          try { hostP.insertBefore(bb._h1, before); }
+          catch (e) { hostP.insertBefore(bb._h1, hostP.firstChild); }
+        }
+      }
+      if (bb.parentNode) bb.parentNode.removeChild(bb);
+      tb.ps.forEach(function (p) { p.style.display = ''; });
     }
     if (EDIT.topBtn) EDIT.topBtn.remove();
     if (EDIT.bar) EDIT.bar.remove();
@@ -951,9 +1105,11 @@
       }));
     }
     if (EDIT.trackBox) {
+      /* 外框裡除了段落文字，還可能有搬進来的 h1 → 逐個 .u4ie-main 輸出（維持原本 paras 介面） */
+      var mains2 = [].slice.call(EDIT.trackBox.rows.querySelectorAll('.u4ie-main'));
       jobs.push(post('save_use_paras', {
-        paras: [].slice.call(EDIT.trackBox.rows.children).map(function (row) {
-          return htmlOf(row.querySelector('.u4ie-main')).replace(/^(<br\s*\/?>)+|(<br\s*\/?>)+$/gi, '').trim();
+        paras: mains2.map(function (m) {
+          return htmlOf(m).replace(/^(<br\s*\/?>)+|(<br\s*\/?>)+$/gi, '').trim();
         }).filter(Boolean)
       }));
     }

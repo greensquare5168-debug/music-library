@@ -650,7 +650,7 @@ function openWin(u){
               break;
             }
           }
-          return (root||'/music-library/')+'_admin/inline-edit.js?v=20261201k';
+          return (root||'/music-library/')+'_admin/inline-edit.js?v=20261202e';
         })();
         ie.async=true;
         document.head.appendChild(ie);

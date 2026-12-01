@@ -6,7 +6,13 @@ cd "$(dirname "$0")/.." || exit 1
 MSG="${1:-網站更新}"
 
 echo "① 修麵包屑層數…"; python3 bin/fix_crumb_depth.py
-echo "② 重建左欄（依 tree-lib，避免幽靈/舊名連結）…"; python3 bin/rebuild_aside.py
+# ② 左欄：預設停用（孝瓏 2026-12-01「把左欄刪掉」）
+#   要恢復左欄 → 建立 state 檔：mkdir -p .aside-off && 刪除它就回到重建模式
+if [ -f ".aside-off" ]; then
+  echo "② 左欄已停用（.aside-off 存在）→ 跳過重建，並確保頁面無左欄…"; python3 bin/remove_aside.py --dry-run | tail -1
+else
+  echo "② 重建左欄（依 tree-lib，避免幽靈/舊名連結）…"; python3 bin/rebuild_aside.py
+fi
 echo "③ 修壞連結（舊品牌名／相對連結／空麵包屑）…"; python3 bin/fix_links.py
 echo "④ 頁面完整性健檢（防截斷；2026-11-28 39 集被截斷事故後新增）…"
 CHK=$(python3 bin/safe_html.py batchcheck 罐頭音樂研究所 | tail -1)
