@@ -529,10 +529,12 @@ function openWin(u){
     }catch(e){}
   }
   function add(){
-    var nav=document.querySelector('header .topnav');
+    /* 2026-12-01 孝瓏：頁首已有「登入 | 註冊」靜態按鈕 → 不再動態插第二顆登入（必須掃整個 header，
+       不能只看第一個 .topnav，否則「登入 | 註冊」那組獨立 navgrp 會被漏掉而多插一顆） */
+    var hdr=document.querySelector('header');
+    if(hdr&&hdr.querySelector('a[href$="login.html"]')) return;
+    var nav=document.querySelector('header .navgrp')||document.querySelector('header .topnav');
     if(!nav) return;
-    /* 2026-12-01 孝瓏：頁首已有「登入 | 註冊」靜態按鈕 → 不再動態插第二顆登入 */
-    if(nav.querySelector('a[href$="login.html"]')) return;
     if(nav.querySelector('.authchip')){   /* 2026-11-25 修：狀態可能晚到（Supabase 非同步寫入）→ 重新渲染 */
       var old=nav.querySelector('.authchip');
       if(old.dataset.u4done==='1') return;
