@@ -1794,3 +1794,8 @@ html body[data-show="yoyo點點名"] .album-card > .unit.ad.ycat + .albumlist{ma
 .topnav a[href*="login.html?mode=reg"]:hover{
   background:none !important;color:var(--link) !important;text-decoration:underline !important;
 }
+
+/* 2026-12-01 孝瓏：「登入 | 註冊」要移到最右邊 → 獨立成第二組導覽，靠 margin-left:auto 推到列尾 */
+.head-row .navgrp{margin-left:auto;align-items:center;display:flex;gap:8px}
+.head-row .navgrp .navsep{margin:0 1px}
+@media(max-width:640px){.head-row .navgrp{margin-left:0}}

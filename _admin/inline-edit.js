@@ -89,7 +89,7 @@
     + '.u4ie-mode [contenteditable="true"][data-u4ie-cur="1"]{background:#eafaf1}'
     /* 2026-12-01 孝瓏：「編輯模式的每個文字和文字、文字和框的間距要跟平常看到的一樣」
        → 完整複刻 .entries li 的 line-height:1.7 / padding:8px 2px 0，框線用負 margin 外推不擠壓內容 */
-    + '.u4ie-mode .u4ie-ubox{border:2px solid #3b8ef0;border-radius:10px;padding:0;margin:-8px -16px;background:transparent}'
+    + '.u4ie-mode .u4ie-ubox{border:2px solid #3b8ef0;border-radius:0;padding:0;margin:-8px -16px;background:transparent;box-sizing:border-box}'
     + '.u4ie-mode .u4ie-urow{padding:0}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-main{padding:0 2px;line-height:27.2px;margin:0}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-urow+.u4ie-urow{padding-top:8px}'
@@ -105,8 +105,8 @@
     + '.u4ie-urlpill{display:none}'
     /* ===== 2026-12-01 v31：工具列改成「貼在文字框正上方的小白卡」（孝瓏：工具列應該在文字框上，不要蓋住影片） ===== */
     + '.u4ie-bar.u4ie-float{position:fixed;left:0;right:0;top:0}'
-    + '.u4ie-bar.u4ie-inbox{position:absolute!important;top:auto!important;bottom:100%!important;left:0!important;right:auto!important;'
-    + 'width:-moz-max-content!important;width:max-content!important;max-width:100%!important;margin-bottom:8px!important;'
+    + '.u4ie-bar.u4ie-inbox{position:absolute!important;left:0!important;right:auto!important;'
+    + 'width:-moz-max-content!important;width:max-content!important;max-width:100%!important;margin-bottom:0!important;margin-left:0!important;margin-right:0!important;'
     + 'background:#fff!important;border:1px solid #d8dee6!important;border-radius:10px!important;'
     + 'box-shadow:0 4px 14px rgba(20,40,30,.14)!important;overflow:hidden}'
     + '.u4ie-bar.u4ie-inbox .u4ie-row{width:auto!important;flex-wrap:nowrap!important;padding:5px 8px!important;gap:5px!important}'
@@ -118,7 +118,7 @@
     + '.u4ie-bar.u4ie-inbox .u4ie-selwrap{position:relative}'
     + '.u4ie-bar.u4ie-inbox .u4ie-menu{top:auto!important;bottom:calc(100% + 4px)!important}'
     + '.u4ie-anchorbox{position:relative}'
-    + '.u4ie-bar.u4ie-overlay{position:fixed!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;max-width:calc(100vw - 16px)!important}'
+    + '.u4ie-bar.u4ie-overlay{position:fixed!important;max-width:calc(100vw - 16px)!important}'
     /* 連結小視窗 */
     + '.u4ie-pop{position:fixed;z-index:10005;background:#fff;border:1px solid #cfd8e3;border-radius:10px;'
     + 'box-shadow:0 10px 30px rgba(20,40,30,.18);padding:8px 8px 6px;width:460px;max-width:94vw;'
@@ -986,40 +986,98 @@
       if (EDIT.trackBox && EDIT.trackBox.box && document.body.contains(EDIT.trackBox.box)) return EDIT.trackBox.box;
       return null;
     };
-    EDIT.attachBar = function () {
-      var an = EDIT.getAnchor(), barEl = EDIT.bar;
-      if (!an || !barEl || !an.parentNode) return;
-      var wrap = an.parentNode;
-      if (!wrap.classList || !wrap.classList.contains('u4ie-anchorbox')) {
-        var w = document.createElement('div');
-        w.className = 'u4ie-anchorbox';
-        an.parentNode.insertBefore(w, an);
-        w.appendChild(an);
-        wrap = w;
+    /* ===== v32 孝瓏：「工具列要緊貼文字框，而且文字框要相連（不要遇到標題框就分開）」=====
+       → 不再把單一藍框包一層（那會讓每段各自獨立、中間被 .blankline 撐開），改成：
+         ① 工具列 absolute 貼在「整組文字框」的頂端：藍框往外張 12px、第一排文字往上收 12px → margin-bottom:0 + bottom:100% → 零間隙
+         ② 整組文字框合成一條：幫每個藍框標記 .u4ie-bxstart / .u4ie-bxend（含中間的 .unit 標題與 .blankline 間隔），
+            由 JS 量「框與框之間」的實際空隙，把上一段往下延伸、下一段往上延伸，中間完全密合
+         ③ 離開編輯 → 標記與 padding 全清掉，版面還原 */
+    EDIT.groupEnds = [];
+    EDIT.markEnds = function () {
+      var blocks = EDIT.blocks || [];
+      (EDIT.groupEnds || []).forEach(function (b) { b.classList.remove('u4ie-bxstart', 'u4ie-bxend'); });
+      EDIT.groupEnds = [];
+      EDIT.groupBoxes = [];
+      blocks.forEach(function (b) {
+        var bx = b && b.box; if (!bx) return;
+        bx.classList.add('u4ie-bxstart', 'u4ie-bxend');
+        EDIT.groupEnds.push(bx);
+        EDIT.groupBoxes.push(bx);
+      });
+      (EDIT.groupEnds || []).forEach(function (bx) {
+        var ub = bx.parentNode;
+        while (ub && ub !== document.body && ub.children.length === 1 && !ub.classList.contains('u4ie-anchorbox')) {
+          ub.classList.add('u4ie-bxend');
+          EDIT.groupEnds.push(ub);
+          ub = ub.parentNode;
+        }
+      });
+      if (!EDIT.groupEnds.length) return;
+      if (!EDIT.chainStyle) {
+        var stEl = document.createElement('style');
+        stEl.id = 'u4ie-chain';
+        stEl.textContent = '';
+        (document.head || document.documentElement).appendChild(stEl);
+        EDIT.chainStyle = stEl;
       }
-      if (barEl.parentNode !== wrap) wrap.appendChild(barEl);
+      /* 框線往外張（border-box：padding 讓框線離開文字；負 margin 把多出來的高度收回，版面位移 0）
+         上下各 20px：剛好蓋掉框與框之間的 .blankline（1.7em≈27px）→ 相鄰框線只能差 1px（兩條 2px 線相鄰） */
+      EDIT.chainStyle.textContent = '.u4ie-bxstart{padding-top:12px!important;margin-top:calc(-8px - 12px)!important}'
+        + '.u4ie-bxend{padding-bottom:12px!important;margin-bottom:calc(-8px - 12px)!important}';
+    };
+    EDIT.attachBar = function () {
+      var barEl = EDIT.bar;
+      var first = EDIT.groupEnds && EDIT.groupEnds[0];
+      if (!barEl || !first || !first.parentNode) return;
+      if (barEl._first !== first || barEl.parentNode !== document.body) {
+        document.body.appendChild(barEl);
+        barEl._first = first;
+      }
       barEl.classList.add('u4ie-inbox');
-      barEl._wrap = wrap;
       EDIT.placeBar();
     };
     EDIT.placeBar = function () {
-      var barEl = EDIT.bar; if (!barEl || !barEl._wrap) return;
-      var wrap = barEl._wrap;
+      var barEl = EDIT.bar; if (!barEl) return;
+      var first = barEl._first; if (!first) return;
       var h = barEl.offsetHeight || 60;
-      wrap.style.paddingTop = (h + 6) + 'px';
-      /* 框的位置離視窗頂端太近（工具列會超出畫面）→ 改成 fixed 貼在視窗上方 */
-      var r = wrap.getBoundingClientRect();
-      if (r.top - h - 8 < 4) {
+      var sx = window.pageXOffset || document.documentElement.scrollLeft || 0;
+      var sy = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var group = (EDIT.groupBoxes && EDIT.groupBoxes.length) ? EDIT.groupBoxes
+                : ((EDIT.groupEnds && EDIT.groupEnds.length) ? EDIT.groupEnds : [first]);
+      var i, r, rects = [];
+      for (i = 0; i < group.length; i++) { rects.push(group[i].getBoundingClientRect()); }
+      var ovL = document.getElementById('u4ie-ovl');
+      if (!ovL) {
+        ovL = document.createElement('div'); ovL.id = 'u4ie-ovl';
+        ovL.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:10001';
+        (document.body || document.documentElement).appendChild(ovL);
+      }
+      EDIT.overlay = ovL;
+      /* 一條連續藍框：最上段頂端 → 最下段底端（左右取最外） */
+      var L = Infinity, R = -Infinity, T = Infinity, B = -Infinity;
+      for (i = 0; i < rects.length; i++) {
+        L = Math.min(L, rects[i].left); R = Math.max(R, rects[i].right);
+        T = Math.min(T, rects[i].top); B = Math.max(B, rects[i].bottom);
+      }
+      if (!isFinite(L)) { ovL.innerHTML = ''; return; }
+      ovL.innerHTML = '<div style="position:absolute;left:' + (L + sx) + 'px;top:' + (T + sy) + 'px;width:' + (R - L) + 'px;height:' + (B - T) + 'px;border:2px solid #3b8ef0;pointer-events:none"></div>';
+      /* 工具列緊貼框線正上方（frame top-2 再往上 h → 零間隙） */
+      if (T < h + 10 && sy > 40) {
         barEl.classList.add('u4ie-overlay');
-        barEl.style.left = Math.max(8, Math.min(r.left, Math.max(8, window.innerWidth - (barEl.offsetWidth || 360) - 8))) + 'px';
-        barEl.style.top = '6px';
+        barEl.style.setProperty('position', 'fixed', 'important');
+        barEl.style.setProperty('left', Math.max(8, Math.min(L, Math.max(8, window.innerWidth - (barEl.offsetWidth || 360) - 8))) + 'px', 'important');
+        barEl.style.setProperty('top', '6px', 'important');
       } else {
         barEl.classList.remove('u4ie-overlay');
-        barEl.style.left = ''; barEl.style.top = '';
+        barEl.style.setProperty('position', 'absolute', 'important');
+        barEl.style.setProperty('left', (L + sx) + 'px', 'important');
+        barEl.style.setProperty('top', (T + sy - h - 2) + 'px', 'important');
       }
+      barEl.style.setProperty('bottom', 'auto', 'important');
     };
     window.addEventListener('scroll', EDIT.placeBar, true);
     window.addEventListener('resize', EDIT.placeBar);
+    EDIT.markEnds();
     EDIT.placeBar();
 
     var top = el('button', 'u4ie-top', '↑');
@@ -1029,7 +1087,7 @@
     EDIT.topBtn = top;
 
     /* 讓內容不被工具列蓋住：把工具列掛到文字框上方 */
-    function fitPad() { document.body.style.paddingTop = '0px'; EDIT.attachBar(); }
+    function fitPad() { document.body.style.paddingTop = '0px'; EDIT.markEnds(); EDIT.attachBar(); }
     fitPad();
     window.addEventListener('resize', fitPad);
     EDIT.fitPad = fitPad;
@@ -1118,12 +1176,11 @@
       window.removeEventListener('scroll', EDIT.placeBar, true);
       window.removeEventListener('resize', EDIT.placeBar);
     }
-    /* 把 anchorbox 拆掉，讓文字框回到原本的父層（版面還原） */
-    document.querySelectorAll('.u4ie-anchorbox').forEach(function (w) {
-      var p = w.parentNode; if (!p) return;
-      w.style.paddingTop = '';
-      while (w.firstChild) p.insertBefore(w.firstChild, w);
-      p.removeChild(w);
+    /* 把相連框的標記與延伸樣式全部清掉（版面還原） */
+    if (EDIT.chainStyle) { EDIT.chainStyle.textContent = ''; }
+    if (EDIT.overlay && EDIT.overlay.parentNode) EDIT.overlay.parentNode.removeChild(EDIT.overlay);
+    document.querySelectorAll('.u4ie-bxstart,.u4ie-bxend').forEach(function (e) {
+      e.classList.remove('u4ie-bxstart', 'u4ie-bxend');
     });
     if (EDIT.keyHandler) document.removeEventListener('keydown', EDIT.keyHandler);
     if (EDIT.fitPad) window.removeEventListener('resize', EDIT.fitPad);
