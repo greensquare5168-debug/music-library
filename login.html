@@ -135,7 +135,10 @@
 
           <div class="field" id="pwd2Field" style="display:none">
             <label class="sr-only" for="pwd2">確認密碼</label>
-            <div class="inp"><input id="pwd2" name="pwd2" type="password" autocomplete="new-password" aria-label="確認密碼" placeholder="確認密碼"></div>
+            <div class="inp">
+              <input id="pwd2" name="pwd2" type="password" autocomplete="new-password" aria-label="確認密碼" placeholder="確認密碼">
+              <button class="eye" type="button" id="eye2" aria-label="顯示確認密碼"><svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg></button>
+            </div>
           </div>
 
           <div class="row-between">
@@ -246,16 +249,22 @@ document.addEventListener('click', function(e){
   ($(goReg ? 'name' : 'email') || $('email')).focus();
 });
 
-$('eye').addEventListener('click', function(){
-  const p = $('pwd'), p2 = $('pwd2');
+function toggleBoth(){
+  const p = $('pwd');
   const show = p.type === 'password';  // 目前隱藏 -> 這次要顯示
-  p.type = show ? 'text' : 'password'; if (p2) p2.type = p.type;
   syncEye(show);
-});
+}
+$('eye').addEventListener('click', toggleBoth);
+if ($('eye2')) $('eye2').addEventListener('click', toggleBoth);
 function syncEye(shown){
-  const btn = $('eye');
-  btn.innerHTML = shown ? '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>' : '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/><path fill="currentColor" d="M3.5 3.4 2.3 4.6l18.1 18.1 1.2-1.2z"/></svg>';
-  btn.setAttribute('aria-label', shown ? '隱藏密碼' : '顯示密碼');
+  ['pwd','pwd2'].forEach(function(id){
+    const f = $(id); if (f) f.type = shown ? 'text' : 'password';
+  });
+  [['eye','密碼'],['eye2','確認密碼']].forEach(function(pair){
+    const btn = $(pair[0]); if (!btn) return;
+    btn.innerHTML = shown ? '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>' : '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/><path fill="currentColor" d="M3.5 3.4 2.3 4.6l18.1 18.1 1.2-1.2z"/></svg>';
+    btn.setAttribute('aria-label', (shown ? '隱藏' : '顯示') + pair[1]);
+  });
 }
 
 function fmtTs(ts){
