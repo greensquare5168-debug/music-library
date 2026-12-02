@@ -2285,3 +2285,22 @@ html body header.site-head .head-row .site-name{left:24px}
 }
 
 /* cache-bust 20261202T163527 */
+
+/* ===== 2026-12-02 20:40 孝瓏：已登入時頁首「登入／註冊」→「我的名字 ▾」，點箭頭開「個人資料／登出」 ===== */
+.authchip.user{position:relative !important;display:inline-flex !important;align-items:center}
+.authchip.user .userbtn{display:inline-flex !important;align-items:center !important;gap:6px !important;
+  border:1px solid #cfe9d8 !important;background:#f0faf3 !important;color:#15803d !important;font-weight:600 !important;
+  border-radius:10px !important;padding:9px 12px !important;font-size:14px !important;line-height:1.2 !important;
+  cursor:pointer !important;font-family:inherit !important;max-width:180px}
+.authchip.user .userbtn .uname{display:inline-block;max-width:130px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:middle}
+.authchip.user .userbtn .ucaret{font-size:10px;line-height:1;color:#15803d;transition:transform .15s;display:inline-block}
+.authchip.user.open .userbtn .ucaret{transform:rotate(180deg)}
+.authchip.user .usermenu{display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:132px;background:#fff;
+  border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(16,24,40,.14);padding:6px;z-index:70}
+.authchip.user.open .usermenu{display:block}
+.authchip.user .usermenu a{display:block;padding:9px 12px;border-radius:8px;color:var(--fg);font-size:14px;text-decoration:none;white-space:nowrap}
+.authchip.user .usermenu a:hover{background:#f2f6fb;text-decoration:none}
+.authchip.user .usermenu a.ulogout{color:#b42318}
+.authchip.user .usermenu a.ulogout:hover{background:#fff2f0}
+@media(max-width:860px){.authchip.user .userbtn{max-width:120px;padding:7px 10px !important;font-size:13px !important}
+  .authchip.user .userbtn .uname{max-width:80px}}

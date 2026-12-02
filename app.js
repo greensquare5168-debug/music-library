@@ -496,6 +496,20 @@ function openWin(u){
     }catch(e){}
     return null;
   }
+  /* 2026-12-02 20:40 孝瓏：已登入 → 把靜態「登入 | 註冊」藏起來（改由動態「名字 ▾」顯示） */
+  function hideStaticAuth(){
+    try{
+      document.querySelectorAll('header a[href*="login.html"]').forEach(function(x){
+        if(x.closest('.authchip')) return;
+        x.style.display='none';
+        var nx=x.nextElementSibling;
+        while(nx && (nx.classList&&nx.classList.contains('navsep') || (nx.textContent||'').trim()==='|' || (nx.textContent||'').trim()==='')){
+          if(nx.tagName==='A'||nx.classList&&nx.classList.contains('navsep')){ nx.style.display='none'; }
+          nx=nx.nextElementSibling;
+        }
+      });
+    }catch(e){}
+  }
   function clearCachedSession(){
     try{
       for(var i=localStorage.length-1;i>=0;i--){
@@ -510,13 +524,15 @@ function openWin(u){
     var hdr=document.querySelector('header');
     var nav=document.querySelector('header .navgrp')||document.querySelector('header .topnav');
     if(!nav) return;
-    if(hdr&&hdr.querySelector('a[href*="login.html"]')) return;   /* 已有靜態登入／註冊 → 不再插第二顆 */
+    /* 2026-12-02 20:40 孝瓏：已登入時必須把頁首「登入／註冊」換成名字 → 只在『未登入』時才跳過 */
+    if(hdr&&hdr.querySelector('a[href*="login.html"]') && !sbSession()) return;
     /* 2026-12-01 孝瓏：左上要「登入 ｜ 註冊」→ 這頁沒有靜態按鈕時，動態長一組在最右（淺色純文字樣式） */
     if(nav.querySelector('.authchip')){   /* 重畫：先移除舊的（含註冊），避免重複 */
       nav.querySelectorAll('.authchip').forEach(function(o){ o.parentNode.removeChild(o); });
     }
     var s=sbSession();
     var on=!!s;
+    if(on) hideStaticAuth();
     var who=on?((s.user.user_metadata&&s.user.user_metadata.name)||s.user.email):'';
     /* 2026-12-01 孝瓏：未登入 → 先長出「註冊」一顆（與登入排在一起，樣式同頁首純文字按鈕） */
     if(!on && !nav.querySelector('.authchip.reg')){
@@ -530,21 +546,35 @@ function openWin(u){
       if(spReg) nav.insertBefore(reg,spReg); else nav.appendChild(reg);
     }
     if(on){ var oldReg=nav.querySelector('.authchip.reg'); if(oldReg) oldReg.parentNode.removeChild(oldReg); }
-    var a=document.createElement('a');
-    a.className='authchip';
-    a.href=root+(on?'member.html':'login.html');
-    a.textContent=on?'登出':'登入';
-    a.title=on?('已登入：'+who+'（按一下登出）'):'登入會員';
-    a.style.cssText='display:inline-flex;align-items:center;gap:6px;text-decoration:none;'
-      +'border:1px solid '+(on?'#cfe9d8':'#cfd8e3')+';background:'+(on?'#f0faf3':'#fff')+';'
-      +'color:'+(on?'#15803d':'#1f2733')+';'+(on?'font-weight:600;':'')
-      +'border-radius:10px;padding:9px 14px;font-size:14px;white-space:nowrap';
-    var sp=nav.querySelector('.navsearch');
     if(on){
-      a.addEventListener('click', function(e){
-        if(e.shiftKey) return;            /* Shift+點 = 進會員中心 */
+      /* 2026-12-02 孝瓏：已登入 → 「登入／註冊」換成「我的名字 ▾」；箭頭點開有「個人資料／登出」 */
+      a=document.createElement('div');
+      a.className='authchip user';
+      a.style.cssText='position:relative;display:inline-flex;align-items:center;';
+      var showName=(who&&who.indexOf('@')<0)?who:(who||'').split('@')[0];
+      var trig=document.createElement('button');
+      trig.type='button';
+      trig.className='navbtn userbtn';
+      trig.setAttribute('aria-haspopup','true');
+      trig.setAttribute('aria-expanded','false');
+      trig.innerHTML='<span class="uname"></span><span class="ucaret" aria-hidden="true">▾</span>';
+      trig.querySelector('.uname').textContent=showName||'我的帳號';
+      trig.title='已登入：'+who;
+      var menu=document.createElement('div');
+      menu.className='usermenu';
+      menu.innerHTML='<a href="'+root+'member.html">個人資料</a>'
+        +'<a href="#" class="ulogout">登出</a>';
+      a.appendChild(trig); a.appendChild(menu);
+      function close(){ a.classList.remove('open'); trig.setAttribute('aria-expanded','false'); }
+      trig.addEventListener('click', function(e){
+        e.stopPropagation();
+        var open=a.classList.toggle('open');
+        trig.setAttribute('aria-expanded', open?'true':'false');
+      });
+      document.addEventListener('click', function(e){ if(!a.contains(e.target)) close(); });
+      document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+      menu.querySelector('.ulogout').addEventListener('click', function(e){
         e.preventDefault();
-        a.textContent='登出中…';
         clearCachedSession();
         var SB=(window.SUPABASE_URL||'').trim(), KEY=(window.SUPABASE_ANON_KEY||'').trim();
         if(SB&&KEY){
@@ -553,9 +583,19 @@ function openWin(u){
             .catch(function(){}).then(function(){ location.href=root+'login.html'; });
         } else { location.href=root+'login.html'; }
       });
+    } else {
+    var a=document.createElement('a');
+    a.className='authchip';
+    a.href=root+'login.html';
+    a.textContent='登入';
+    a.title='登入會員';
+    a.style.cssText='display:inline-flex;align-items:center;gap:6px;text-decoration:none;'
+      +'border:1px solid #cfd8e3;background:#fff;color:#1f2733;'
+      +'border-radius:10px;padding:9px 14px;font-size:14px;white-space:nowrap';
     }
     a.dataset.u4done='1';
-    if(sp) nav.insertBefore(a,sp); else nav.appendChild(a);
+    var sp2=nav.querySelector('.navsearch');
+    if(sp2) nav.insertBefore(a,sp2); else nav.appendChild(a);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
   /* 登入態可能比 app.js 晚成立：再補畫幾次 */
