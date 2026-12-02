@@ -2202,3 +2202,10 @@ html body header.site-head .head-row .site-name{left:24px}
   .site-head .head-row>div{left:calc(50% - 288px) !important}
   .site-head .head-row>nav.topnav:not(.navgrp){left:calc(50% - 288px + 136px) !important}
 }
+/* ===== 2026-12-02 12:55 定案：品牌按鈕左緣對齊「中間面板左緣」（main.wrap 的邊界，非內容 padding）
+   座標：left 相對 head-row padding box（padding 24px + 左緣 offset）
+   → 用 max(190px,50vw-480) 算 main.wrap 左緣，再扣 head-row 的實際偏移與 24 padding */
+@media(min-width:1101px){
+  .site-head .head-row>div{left:calc(max(190px, 50vw - 480px) - max(0px, (100vw - 1420px)/2) - 24px + 31px) !important;transform:none !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){left:calc(max(190px, 50vw - 480px) - max(0px, (100vw - 1420px)/2) + 7px + 136px) !important;transform:none !important}
+}
