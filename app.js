@@ -424,42 +424,16 @@ function openWin(u){
   });
 })();
 
-/* 2026-11-09 孝瓏：左上角標題加展開箭頭 → 可切換 語言學習區 / 知識補給站 */
+/* 2026-12-02 09:54 孝瓏：「圖書館音樂研究所」按鈕展開的地方不要了
+   → 品牌只當回首頁連結，不再有 ▾ 展開選單（語言學習區／知識補給站已直接放頁首右上，不用再從這裡切）
+   保留：清除舊版可能殘留的展開面板／箭頭（避免瀏覽器快取舊版 app.js 時還看得到） */
 (function(){
   var brand=document.querySelector('.site-head .brand');
-  if(!brand || brand.dataset.navReady) return;
-  brand.dataset.navReady='1';
-  var href=brand.getAttribute('href')||'';
-  var base=href.replace(/index\.html$/,'');
-  var wrap=document.createElement('span');
-  wrap.style.cssText='position:relative;display:inline-flex;align-items:center;gap:2px';
-  brand.parentNode.insertBefore(wrap, brand);
-  wrap.appendChild(brand);
-  var btn=document.createElement('button');
-  btn.type='button'; btn.textContent='▾';
-  btn.title='切換分區';
-  btn.style.cssText='border:0;background:transparent;cursor:pointer;font-size:12px;line-height:1;padding:0 2px;color:#64748b';
-  wrap.appendChild(btn);
-  var panel=document.createElement('div');
-  panel.style.cssText='position:absolute;left:0;top:100%;margin-top:6px;min-width:168px;background:#fff;border:1px solid #e3ecf3;border-radius:10px;box-shadow:0 8px 22px rgba(16,24,40,.14);padding:6px;display:none;z-index:120';
-  /* 2026-11-10：改連本站分區（與頂端橫幅同一份），不再指向外部舊站 */
-  /* 2026-11-11 孝瓏：左上切換選單的「語言學習區」→ 外部 multi-language 站 */
-  [['語言學習區','https://greensquare5168-debug.github.io/multi-language/'],
-   ['知識補給站',base+'知識補給站/index.html']].forEach(function(it){
-    var a=document.createElement('a');
-    a.href=it[1];
-    a.textContent=it[0];
-    a.style.cssText='display:block;padding:7px 10px;border-radius:7px;color:#1f2937;text-decoration:none;font-size:13px;white-space:nowrap';
-    a.onmouseover=function(){a.style.background='#f1f5f9';};
-    a.onmouseout=function(){a.style.background='transparent';};
-    panel.appendChild(a);
+  if(!brand) return;
+  try{ delete brand.dataset.navReady; }catch(e){}
+  document.querySelectorAll('.site-head .brand~button, .site-head button[title="切換分區"]').forEach(function(b){
+    if(b.textContent==='▾'||b.getAttribute('title')==='切換分區'){ try{ b.parentNode.removeChild(b); }catch(e){} }
   });
-  wrap.appendChild(panel);
-  btn.addEventListener('click',function(e){
-    e.preventDefault(); e.stopPropagation();
-    panel.style.display = panel.style.display==='block' ? 'none' : 'block';
-  });
-  document.addEventListener('click',function(){ panel.style.display='none'; });
 })();
 
 /* 2026-11-09 孝瓏：手機版漢堡選單 */
