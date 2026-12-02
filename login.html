@@ -229,7 +229,7 @@ function setMode(m){
   $('cardSub').textContent = '';
   btn.textContent = login ? '登入' : '建立帳號';
   $('pwd').setAttribute('autocomplete', login ? 'current-password' : 'new-password');
-  $('pwd').placeholder = login ? '密碼' : '設定密碼（至少 6 碼）';
+  $('pwd').placeholder = login ? '密碼' : '密碼';
   $('rememberWrap').style.visibility = login ? 'visible' : 'hidden';
   $('forgot').style.visibility = login ? 'visible' : 'hidden';
   var sw = $('switchMode');
@@ -259,7 +259,7 @@ document.addEventListener('click', function(e){
   var p2f = $('pwd2Field'); if (p2f) p2f.style.display = goReg ? 'block' : 'none';
   var rw = $('rememberWrap'); if (rw) rw.style.visibility = goReg ? 'hidden' : 'visible';
   var fg = $('forgot'); if (fg) fg.style.visibility = goReg ? 'hidden' : 'visible';
-  if (goReg) { $('pwd').placeholder = '設定密碼（至少 6 碼）'; $('pwd').setAttribute('autocomplete','new-password'); }
+  if (goReg) { $('pwd').placeholder = '密碼'; $('pwd').setAttribute('autocomplete','new-password'); }
   else { $('pwd').placeholder = '密碼'; $('pwd').setAttribute('autocomplete','current-password'); }
   try { history.replaceState(null, '', goReg ? 'login.html?mode=reg' : 'login.html'); } catch(err){}
   ($('email') || $('pwd')).focus();
