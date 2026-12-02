@@ -2289,9 +2289,10 @@ html body header.site-head .head-row .site-name{left:24px}
 /* ===== 2026-12-02 20:40 孝瓏：已登入時頁首「登入／註冊」→「我的名字 ▾」，點箭頭開「個人資料／登出」 ===== */
 .authchip.user{position:relative !important;display:inline-flex !important;align-items:center}
 .authchip.user .userbtn{display:inline-flex !important;align-items:center !important;gap:6px !important;
-  border:1px solid #cfe9d8 !important;background:#f0faf3 !important;color:#15803d !important;font-weight:600 !important;
-  border-radius:10px !important;padding:9px 12px !important;font-size:14px !important;line-height:1.2 !important;
-  cursor:pointer !important;font-family:inherit !important;max-width:180px}
+  border:0 !important;background:transparent !important;color:var(--fg) !important;font-weight:600 !important;
+  border-radius:0 !important;padding:6px 2px !important;font-size:14px !important;line-height:1.2 !important;
+  cursor:pointer !important;font-family:inherit !important;max-width:180px;box-shadow:none !important}
+.authchip.user .userbtn:hover{opacity:.7}
 .authchip.user .userbtn .uname{display:inline-block;max-width:130px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:middle}
 .authchip.user .userbtn .ucaret{font-size:10px;line-height:1;color:#15803d;transition:transform .15s;display:inline-block}
 .authchip.user.open .userbtn .ucaret{transform:rotate(180deg)}
@@ -2307,3 +2308,6 @@ html body header.site-head .head-row .site-name{left:24px}
 /* ===== 2026-12-02 20:45 孝瓏：知識平台網 logo 要能點回首頁（a.site-name 沿用原本外觀） ===== */
 a.site-name{text-decoration:none !important;color:var(--fg) !important;cursor:pointer}
 a.site-name:hover{text-decoration:none !important;opacity:.75}
+/* 2026-12-02 21:00 孝瓏：登入後「登入/註冊」與中間直線要完全消失（inline style 被 !important 蓋掉 → 用 class 最高優先） */
+.head-row .navgrp .navsep.is-hidden,
+.head-row .navgrp .navsep[style*="none"]{display:none !important}

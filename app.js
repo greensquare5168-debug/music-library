@@ -502,11 +502,12 @@ function openWin(u){
       document.querySelectorAll('header a[href*="login.html"]').forEach(function(x){
         if(x.closest('.authchip')) return;
         x.style.display='none';
+        var sibs=[];
+        var prev=x.previousElementSibling;
+        while(prev && (prev.classList&&prev.classList.contains('navsep') || (prev.textContent||'').trim()==='|')){ sibs.push(prev); prev=prev.previousElementSibling; }
         var nx=x.nextElementSibling;
-        while(nx && (nx.classList&&nx.classList.contains('navsep') || (nx.textContent||'').trim()==='|' || (nx.textContent||'').trim()==='')){
-          if(nx.tagName==='A'||nx.classList&&nx.classList.contains('navsep')){ nx.style.display='none'; }
-          nx=nx.nextElementSibling;
-        }
+        while(nx && (nx.classList&&nx.classList.contains('navsep') || (nx.textContent||'').trim()==='|')){ sibs.push(nx); nx=nx.nextElementSibling; }
+        sibs.forEach(function(sep){ sep.style.display='none'; sep.classList.add('is-hidden'); sep.setAttribute('hidden',''); });
       });
     }catch(e){}
   }
