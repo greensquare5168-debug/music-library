@@ -220,7 +220,6 @@ function syncEye(shown){
   btn.innerHTML = shown ? '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>' : '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/><path fill="currentColor" d="M3.5 3.4 2.3 4.6l18.1 18.1 1.2-1.2z"/></svg>';
   btn.setAttribute('aria-label', shown ? '隱藏密碼' : '顯示密碼');
 }
-});
 
 function fmtTs(ts){
   const d = new Date(ts);
