@@ -81,10 +81,6 @@
   <div class="auth-wrap">
     <div class="auth-card">
       <div id="formView">
-        <div class="tabs" id="tabsWrap">
-          <button id="tabLogin" class="on" type="button">登入</button>
-          <button id="tabReg" type="button">註冊</button>
-        </div>
         <h1 id="cardTitle">會員登入</h1>
         <div class="sub" id="cardSub"></div>
 
@@ -183,8 +179,6 @@ function tr(err){
 function setMode(m){
   mode = m;
   const login = m === 'login';
-  $('tabLogin').classList.toggle('on', login);
-  $('tabReg').classList.toggle('on', !login);
   $('nameField').style.display = login ? 'none' : 'block';
   $('pwd2Field').style.display = login ? 'none' : 'block';
   $('cardTitle').textContent = login ? '會員登入' : '註冊會員';
@@ -196,8 +190,6 @@ function setMode(m){
   $('forgot').style.visibility = login ? 'visible' : 'hidden';
   clearMsg();
 }
-$('tabLogin').addEventListener('click', () => setMode('login'));
-$('tabReg').addEventListener('click', () => setMode('reg'));
 
 $('eye').addEventListener('click', function(){
   const p = $('pwd'), p2 = $('pwd2');
