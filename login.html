@@ -50,6 +50,10 @@
 .btn-ghost{display:flex;width:100%;align-items:center;justify-content:center;gap:9px;border:1px solid #cfd8e3;background:#fff;border-radius:10px;padding:11px 14px;font:inherit;font-size:14.5px;color:#334;cursor:pointer;text-decoration:none}
 .btn-ghost:hover{background:#f6f8fb;text-decoration:none}
 .gicon{width:18px;height:18px;display:inline-block}
+.oauth-row{display:flex;gap:10px;margin-top:9px}
+.oauth-row .btn-oauth{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #cfd8e3;background:#fff;border-radius:10px;padding:10px 8px;font:inherit;font-size:13.5px;color:#334;cursor:pointer}
+.oauth-row .btn-oauth:hover{background:#f6f8fb}
+
 .foot-links{text-align:center;margin-top:18px;font-size:13.5px;color:var(--muted)}
 .foot-links a{color:#2f6feb;font-weight:600}
 .hint{margin-top:15px;background:#f6f8fb;border:1px dashed #cfd8e3;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#5c6675;line-height:1.6}
@@ -94,6 +98,16 @@
           </svg>
           Google 帳號登入
         </button>
+        <div class="oauth-row">
+          <button class="btn-oauth fb" type="button" id="fbBtn">
+            <svg class="gicon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.09 24 18.1 24 12.07z"/></svg>
+            Facebook 登入
+          </button>
+          <button class="btn-oauth line" type="button" id="lineBtn">
+            <svg class="gicon" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#06C755"/><path fill="#fff" d="M19.4 10.9c0-3.2-3.2-5.8-7.1-5.8s-7.1 2.6-7.1 5.8c0 2.9 2.5 5.3 6 5.7.2 0 .5.1.6.3.1.2.1.4 0 .6l-.2.9c-.1.4-.3 1.4 1.2.8 1.5-.6 4.1-2.4 5.6-4.1 1-1.1 1.5-2.2 1.5-3.4z"/><path fill="#06C755" d="M7.5 8.9h-.8v3.9h.8zM14.9 9h-.8v2.1L12.6 9h-.8v3.9h.8v-2.1l1.5 2.1h.8zM10.9 9H8.8v3.9H11v-.8h-1.4v-.8h1.3v-.8h-1.3V10h1.4zM18.7 11.7c0-.8-.6-1.3-1.4-1.3h-1.9v3.9h.8v-1.3h1c.9 0 1.5-.5 1.5-1.3zm-2.5-.5h1c.2 0 .4.1.4.4s-.2.4-.4.4h-1z"/></svg>
+            LINE 登入
+          </button>
+        </div>
 
         <div class="or">或</div>
 
@@ -297,6 +311,19 @@ async function maybeRecovery(){
     setTimeout(go, 600);
   };
 }
+
+
+/* ---------- 第三方登入 ---------- */
+function oauthLogin(provider, label){
+  if (!OK || !sb) { showMsg('目前無法登入 —— 尚未連上後端資料庫'); return; }
+  const redirectTo = location.origin + location.pathname.replace(/login\.html$/, '') + NEXT;
+  sb.auth.signInWithOAuth({ provider, options: { redirectTo } })
+    .then(({ error }) => { if (error) showMsg(tr(error)); })
+    .catch(e => showMsg(tr(e)));
+}
+$('googleBtn').addEventListener('click', () => oauthLogin('google'));
+$('fbBtn').addEventListener('click', () => oauthLogin('facebook'));
+$('lineBtn').addEventListener('click', () => oauthLogin('line'));
 
 /* ---------- 啟動 ---------- */
 (async function boot(){
