@@ -2304,3 +2304,6 @@ html body header.site-head .head-row .site-name{left:24px}
 .authchip.user .usermenu a.ulogout:hover{background:#fff2f0}
 @media(max-width:860px){.authchip.user .userbtn{max-width:120px;padding:7px 10px !important;font-size:13px !important}
   .authchip.user .userbtn .uname{max-width:80px}}
+/* ===== 2026-12-02 20:45 孝瓏：知識平台網 logo 要能點回首頁（a.site-name 沿用原本外觀） ===== */
+a.site-name{text-decoration:none !important;color:var(--fg) !important;cursor:pointer}
+a.site-name:hover{text-decoration:none !important;opacity:.75}
