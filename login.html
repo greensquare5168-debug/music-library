@@ -174,6 +174,9 @@ const OK = /^https:\/\/.+\.supabase\.co$/.test(SB_URL) && SB_KEY.length > 20;
 
 const sb = OK ? createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 
+const EYE_OPEN = '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
+const EYE_OFF = '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/><path fill="currentColor" d="M3.5 3.4 2.3 4.6l18.1 18.1 1.2-1.2z"/></svg>';
+
 const $ = id => document.getElementById(id);
 const form = $('authForm'), msg = $('msg'), btn = $('submitBtn');
 const qs = new URLSearchParams(location.search);
@@ -246,7 +249,18 @@ document.addEventListener('click', function(e){
   if (!/^login\.html/.test(a.getAttribute('href') || '')) return;
   e.preventDefault();
   var goReg = /mode=reg/.test(a.getAttribute('href') || '');
-  setMode(goReg ? 'reg' : 'login');
+  var title = $('cardTitle'), sub = $('cardSub');
+  /* 直接調整畫面：不依賴 setMode（避免被後面其他流程覆蓋） */
+  try { setMode(goReg ? 'reg' : 'login'); } catch(err){}
+  if (title) title.textContent = goReg ? '註冊會員' : '會員登入';
+  if (sub) sub.textContent = '';
+  if (btn) btn.textContent = goReg ? '建立帳號' : '登入';
+  var nf = $('nameField'); if (nf) nf.style.display = 'none';
+  var p2f = $('pwd2Field'); if (p2f) p2f.style.display = goReg ? 'block' : 'none';
+  var rw = $('rememberWrap'); if (rw) rw.style.visibility = goReg ? 'hidden' : 'visible';
+  var fg = $('forgot'); if (fg) fg.style.visibility = goReg ? 'hidden' : 'visible';
+  if (goReg) { $('pwd').placeholder = '設定密碼（至少 6 碼）'; $('pwd').setAttribute('autocomplete','new-password'); }
+  else { $('pwd').placeholder = '密碼'; $('pwd').setAttribute('autocomplete','current-password'); }
   try { history.replaceState(null, '', goReg ? 'login.html?mode=reg' : 'login.html'); } catch(err){}
   ($('email') || $('pwd')).focus();
 });
@@ -255,8 +269,7 @@ window.addEventListener('popstate', function(){
   setMode((new URLSearchParams(location.search).get('mode') === 'reg') ? 'reg' : 'login');
 });
 
-const EYE_OPEN = '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
-const EYE_OFF = '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/><path fill="currentColor" d="M3.5 3.4 2.3 4.6l18.1 18.1 1.2-1.2z"/></svg>';
+
 
 /* 2026-12-02 孝瓏：兩顆眼睛各自獨立，按哪個只切換那一欄 */
 function syncOne(inputId, btnId, label, shown){
