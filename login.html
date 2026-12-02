@@ -169,7 +169,7 @@
 </main>
 
 <script src="supabase-config.js"></script>
-<script src="app.js?v=20261202p"></script>
+<script src="app.js?v=20261202q"></script>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
@@ -349,12 +349,13 @@ form.addEventListener('submit', async (ev) => {
     if (mode === 'login'){
       const { error } = await sb.auth.signInWithPassword({ email, password: pwd });
       if (error) throw error;
-      showMsg('登入成功，正在進入…', 'ok');
-      setTimeout(go, 500);
+      /* 2026-12-02 孝瓏：登入後直接回原本那一頁（右上角顯示名字就好，不要停在已登入卡片頁） */
+      showMsg('登入成功，正在回到原頁…', 'ok');
+      setTimeout(go, 400);
     } else {
       const { data, error } = await sb.auth.signUp({ email, password: pwd, options: { data: { name: name || email.split('@')[0] } } });
       if (error) throw error;
-      if (data.session){ showMsg('帳號建立完成，正在進入…', 'ok'); setTimeout(go, 500); }
+      if (data.session){ showMsg('帳號建立完成，正在回到原頁…', 'ok'); setTimeout(go, 400); }
       else { showMsg('已寄出驗證信 —— 請到信箱點確認連結後再登入', 'ok'); btn.disabled = false; btn.textContent = '建立帳號'; }
     }
   }catch(err){
@@ -426,7 +427,11 @@ $('lineBtn').addEventListener('click', () => oauthLogin('line'));
   }
   try{
     const { data } = await sb.auth.getSession();
-    if (data && data.session) { renderSigned(data.session); }
+    if (data && data.session) {
+      /* 已登入 → 直接回原頁（不顯示會員卡片頁）；NEXT 預設就是 member.html 以外的那一頁 */
+      if (NEXT && NEXT !== 'member.html') { location.replace(encodeNext(NEXT)); return; }
+      renderSigned(data.session);
+    }
     else { setMode(qs.get('mode') === 'reg' ? 'reg' : 'login'); }
     sb.auth.onAuthStateChange((evt, session) => { if (evt === 'SIGNED_IN' && session) renderSigned(session); });
     await maybeRecovery();
