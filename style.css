@@ -1981,3 +1981,12 @@ body .sidebtns .navbtn.on{
   width:1px !important;height:14px !important;margin:0 10px !important;padding:0 !important;
   background:#6b7280 !important;color:transparent !important;font-size:0 !important;line-height:0 !important;
   overflow:hidden;border-radius:1px;flex:0 0 auto}
+
+/* ===== 2026-12-02 09:47 孝瓏澄清基準頁 = YOYO「點點名專輯」列表頁 =====
+   基準特徵：頁首＝品牌→語言學習區/知識補給站→登入|註冊(靠右，直線分隔)；左側兩顆按鈕面板 250px、top 76px、左右各留 16px、圓角 12px
+   目標：其餘頁面對齊這兩點（不動 250px 面板寬度、不動內容位置） */
+.head-row .navgrp{display:flex !important;margin-left:auto !important;align-items:center;gap:8px}
+.head-row .navgrp .navsep{display:inline-flex !important;align-items:center;justify-content:center;align-self:center;
+  width:1px !important;height:14px !important;margin:0 10px !important;padding:0 !important;
+  background:#6b7280 !important;color:transparent !important;font-size:0 !important;line-height:0 !important;overflow:hidden;border-radius:1px;flex:0 0 auto}
+.sidebtns,#u4-sidebtns{top:76px !important}

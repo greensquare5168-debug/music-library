@@ -496,7 +496,9 @@ function openWin(u){
     try { h = decodeURIComponent(a.getAttribute('href')||''); } catch(e){ h = a.getAttribute('href')||''; }
     var isLang = h.indexOf('multi-language') >= 0 || h.indexOf('語言學習區') >= 0;
     var isKnow = h.indexOf('知識補給站') >= 0;
-    if(isLang || isKnow){ a.style.display = 'none'; }
+    /* 2026-12-02 09:47 孝瓏基準頁（YOYO 點點名專輯列表）＝語言學習區/知識補給站「顯示」
+       → 全站一律顯示，不再依路徑隱藏（頁首不一致的元兇） */
+    if(false && (isLang || isKnow)){ a.style.display = 'none'; }
   });
 })();
 
