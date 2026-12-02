@@ -2209,3 +2209,35 @@ html body header.site-head .head-row .site-name{left:24px}
   .site-head .head-row>div{left:calc(max(190px, 50vw - 480px) - max(0px, (100vw - 1420px)/2) - 24px + 31px) !important;transform:none !important}
   .site-head .head-row>nav.topnav:not(.navgrp){left:calc(max(190px, 50vw - 480px) - max(0px, (100vw - 1420px)/2) + 7px + 136px) !important;transform:none !important}
 }
+/* ===== 2026-12-02 14:05 孝瓏：「按鈕現在還是綠的，應該都維持黑色，碰到游標才變成綠色」=====
+   根因：a.navbtn 是預設狀態，CSS 未定義 a 連結顏色 → 吃到瀏覽器預設藍/綠（UA 樣式），
+   深色連結色 #1a7f37 一旦被 UA 或快取套用就會「看起來是綠的」；hover 也只有底色沒有變色。
+   這裡把「預設＝黑(--fg)、hover＝綠(--link)」明確定義，並用 !important 蓋過任何舊規則。 */
+.site-head .head-row>nav.topnav:not(.navgrp) a.navbtn,
+.site-head .head-row>nav.topnav:not(.navgrp) a.navbtn:link,
+.site-head .head-row>nav.topnav:not(.navgrp) a.navbtn:visited,
+.site-head .head-row>nav.topnav:not(.navgrp) a.navbtn:active,
+.site-head .head-row>nav.topnav:not(.navgrp) a.brand,
+.site-head .head-row a.navbtn.u4-nav-cur,
+.site-head .head-row a.navbtn.current{
+  color:#1f2733 !important;text-decoration:none !important}
+.site-head .head-row>nav.topnav:not(.navgrp) a.navbtn:hover,
+.site-head .head-row>nav.topnav:not(.navgrp) a.navbtn:focus-visible,
+.site-head .head-row>nav.topnav:not(.navgrp) a.brand:hover{
+  color:#1a7f37 !important;text-decoration:none !important;transition:color .15s ease}
+
+/* ===== 2026-12-02 14:06 孝瓏定案（放檔尾＝最高優先）：頁首三顆文字按鈕 預設黑、僅 hover 綠 =====
+   不看 href、不看路徑、不看 .on/.current → 一律黑；游標碰到才綠。 */
+.site-head .head-row nav.topnav:not(.navgrp) a,
+.site-head .head-row nav.topnav:not(.navgrp) a:any-link,
+.site-head .head-row div>a.brand,
+.site-head .head-row div>a.brand:any-link{
+  color:#1f2733 !important;text-decoration:none !important;background:transparent !important;border:0 !important}
+.site-head .head-row nav.topnav:not(.navgrp) a:hover,
+.site-head .head-row nav.topnav:not(.navgrp) a:focus,
+.site-head .head-row div>a.brand:hover{
+  color:#1a7f37 !important;background:transparent !important;text-decoration:none !important}
+.site-head .head-row nav.topnav:not(.navgrp) a.navbtn.u4-nav-cur,
+.site-head .head-row nav.topnav:not(.navgrp) a.navbtn.current,
+.site-head .head-row nav.topnav:not(.navgrp) a.navbtn.on{
+  color:#1f2733 !important;background:transparent !important;border:0 !important}
