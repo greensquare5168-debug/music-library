@@ -483,14 +483,31 @@ function openWin(u){
 (function(){
   var sc=document.currentScript;
   var root=(sc&&sc.src)?sc.src.replace(/app\.js.*$/,''):'/';
+  /* 2026-12-02 孝瓏「登入沒顯示名字」：Supabase 存法有好幾代 →
+     {user,session} / {access_token,user} / {currentSession:{...}} 都要能讀到，
+     否則已登入卻讀成未登入 → 右上角一直卡在「登入｜註冊」 */
+  function u4SessionFrom(o){
+    if(!o||typeof o!=='object') return null;
+    var c=candidates(o);
+    function candidates(x){
+      var out=[x];
+      ['currentSession','session','data'].forEach(function(k){ if(x&&x[k]) out.push(x[k]); });
+      return out;
+    }
+    for(var i=0;i<c.length;i++){
+      var t=c[i];
+      if(t&&t.user&&t.user.email) return t;
+    }
+    return null;
+  }
   function sbSession(){
     try{
       for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i)||'';
         if(k.indexOf('sb-')===0 && /-auth-token/.test(k)){
           var o=JSON.parse(localStorage.getItem(k)||'null');
-          var s=o&&(o.currentSession||o);
-          if(s&&s.user&&s.user.email) return s;
+          var s=u4SessionFrom(o);
+          if(s) return s;
         }
       }
     }catch(e){}
@@ -526,7 +543,7 @@ function openWin(u){
     var nav=document.querySelector('header .navgrp')||document.querySelector('header .topnav');
     if(!nav) return;
     /* 2026-12-02 20:40 孝瓏：已登入時必須把頁首「登入／註冊」換成名字 → 只在『未登入』時才跳過 */
-    if(hdr&&hdr.querySelector('a[href*="login.html"]') && !sbSession()) return;
+    if(hdr&&hdr.querySelector('a[href*="login.html"]') && !sbSession() && !(hdr.querySelector('.authchip.user'))) return;
     /* 2026-12-02 孝瓏：登入後要回「登入前那一頁」→ 靜態按鈕補上 next=目前頁面
        root = app.js 所在目錄（例 https://…/music-library/ 或 …/music-library/罐頭音樂研究所/）
        目前頁面相對站根的路徑 = root 路徑之後的那一串 */
@@ -546,7 +563,8 @@ function openWin(u){
         x.dataset.u4next='1';
       });
     }catch(e){}
-    if(hdr&&hdr.querySelector('a[href*="login.html"]')) return;   /* 已有靜態登入／註冊 → 不再插第二顆 */
+    var _onNow=!!sbSession();
+    if(hdr&&hdr.querySelector('a[href*="login.html"]') && !_onNow) return;   /* 已有靜態登入／註冊 → 不再插第二顆（已登入時要換成名字，不可在這裡 return） */
     /* 2026-12-01 孝瓏：左上要「登入 ｜ 註冊」→ 這頁沒有靜態按鈕時，動態長一組在最右（淺色純文字樣式） */
     if(nav.querySelector('.authchip')){   /* 重畫：先移除舊的（含註冊），避免重複 */
       nav.querySelectorAll('.authchip').forEach(function(o){ o.parentNode.removeChild(o); });
@@ -582,7 +600,12 @@ function openWin(u){
       a=document.createElement('div');
       a.className='authchip user';
       a.style.cssText='position:relative;display:inline-flex;align-items:center;';
-      var showName=(who&&who.indexOf('@')<0)?who:(who||'').split('@')[0];
+      /* 2026-12-02 孝瓏「登入沒顯示名字」：優先用註冊時填的顯示名稱；其次 email 前綴；
+         都拿不到就顯示「我的帳號」（不要空白） */
+      var metaName=(s.user.user_metadata&&(s.user.user_metadata.name||s.user.user_metadata.full_name||s.user.user_metadata.display_name))||'';
+      var showName=(metaName||'').trim();
+      if(!showName){ showName=(s.user.email||who||'').split('@')[0]; }
+      if(!showName){ showName='我的帳號'; }
       var trig=document.createElement('button');
       trig.type='button';
       trig.className='navbtn userbtn';
@@ -704,8 +727,8 @@ function openWin(u){
         var k=localStorage.key(i)||'';
         if(k.indexOf('sb-')===0 && k.slice(-11)==='-auth-token'){
           var o=JSON.parse(localStorage.getItem(k)||'null');
-          var u=o&&(o.user||(o.currentSession&&o.currentSession.user));
-          if(u&&u.email) return String(u.email).toLowerCase();
+          var ss=u4SessionFrom(o);
+          if(ss&&ss.user&&ss.user.email) return String(ss.user.email).toLowerCase();
         }
       }
     }catch(e){}
