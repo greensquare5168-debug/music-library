@@ -249,22 +249,26 @@ document.addEventListener('click', function(e){
   ($(goReg ? 'name' : 'email') || $('email')).focus();
 });
 
-function toggleBoth(){
-  const p = $('pwd');
-  const show = p.type === 'password';  // 目前隱藏 -> 這次要顯示
-  syncEye(show);
+const EYE_OPEN = '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
+const EYE_OFF = '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/><path fill="currentColor" d="M3.5 3.4 2.3 4.6l18.1 18.1 1.2-1.2z"/></svg>';
+
+/* 2026-12-02 孝瓏：兩顆眼睛各自獨立，按哪個只切換那一欄 */
+function syncOne(inputId, btnId, label, shown){
+  const f = $(inputId); if (f) f.type = shown ? 'text' : 'password';
+  const btn = $(btnId); if (!btn) return;
+  btn.innerHTML = shown ? EYE_OPEN : EYE_OFF;
+  btn.setAttribute('aria-label', (shown ? '隱藏' : '顯示') + label);
 }
-$('eye').addEventListener('click', toggleBoth);
-if ($('eye2')) $('eye2').addEventListener('click', toggleBoth);
+function toggleOne(inputId, btnId, label){
+  const f = $(inputId); if (!f) return;
+  syncOne(inputId, btnId, label, f.type === 'password');
+}
+$('eye').addEventListener('click', function(){ toggleOne('pwd','eye','密碼'); });
+if ($('eye2')) $('eye2').addEventListener('click', function(){ toggleOne('pwd2','eye2','確認密碼'); });
+/* 相容舊呼叫：清空欄位時把兩欄都收回隱藏 */
 function syncEye(shown){
-  ['pwd','pwd2'].forEach(function(id){
-    const f = $(id); if (f) f.type = shown ? 'text' : 'password';
-  });
-  [['eye','密碼'],['eye2','確認密碼']].forEach(function(pair){
-    const btn = $(pair[0]); if (!btn) return;
-    btn.innerHTML = shown ? '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>' : '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/><path fill="currentColor" d="M3.5 3.4 2.3 4.6l18.1 18.1 1.2-1.2z"/></svg>';
-    btn.setAttribute('aria-label', (shown ? '隱藏' : '顯示') + pair[1]);
-  });
+  syncOne('pwd','eye','密碼',!!shown);
+  syncOne('pwd2','eye2','確認密碼',!!shown);
 }
 
 function fmtTs(ts){
