@@ -151,12 +151,12 @@ if(!OK){
   document.getElementById('who').textContent='（後端未設定）';
   const n=document.getElementById('logout');
   n.textContent='回登入頁';
-  n.onclick=function(e){ e.preventDefault(); location.href='login.html'; };
+  n.onclick=function(e){ e.preventDefault(); location.href='login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search); };
 }else{
   const sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const { data } = await sb.auth.getSession();
   const s = data && data.session;
-  if(!s){ location.replace('login.html'); }
+  if(!s){ location.replace('login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search)); }
   else{
     const u=s.user||{};
     document.getElementById('who').textContent=displayName(s);
@@ -172,7 +172,7 @@ if(!OK){
       document.title='會員中心（瀏覽模式）｜圖書館音樂研究所';
     }
     document.getElementById('logout').addEventListener('click', async function(e){
-      e.preventDefault(); await sb.auth.signOut(); location.href='login.html';
+      e.preventDefault(); await sb.auth.signOut(); location.reload();
     });
   }
 }
