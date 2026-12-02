@@ -313,7 +313,7 @@ function renderSigned(session){
   $('logout2').onclick = async (e) => {
     e.preventDefault();
     if (sb) await sb.auth.signOut();
-    /* 2026-12-02 孝瓏：登出後留在原本那一頁，不要跳登入頁 */
+    /* 2026-12-02 孝瓏：登出後留在原本那一頁；這一頁是登入頁時 → 顯示登入表單（不要原地卡在已登入畫面） */
     location.reload();
   };
 }
@@ -417,15 +417,6 @@ $('lineBtn').addEventListener('click', () => oauthLogin('line'));
     showMsg('目前無法登入 —— 尚未連上後端資料庫');
     return;
   }
-  /* 2026-12-02 孝瓏：帶 next 進登入頁但已經登入 → 直接回原頁，不停在登入頁 */
-  try{
-    var _q = new URLSearchParams(location.search);
-    var _nx = (_q.get('next')||'').trim();
-    if (_nx && sb){
-      var _ss = await sb.auth.getSession();
-      if (_ss && _ss.data && _ss.data.session){ location.replace(encodeNext(NEXT)); return; }
-    }
-  }catch(e){}
   try{
     const { data } = await sb.auth.getSession();
     if (data && data.session) { renderSigned(data.session); }
