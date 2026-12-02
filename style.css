@@ -2241,3 +2241,21 @@ html body header.site-head .head-row .site-name{left:24px}
 .site-head .head-row nav.topnav:not(.navgrp) a.navbtn.current,
 .site-head .head-row nav.topnav:not(.navgrp) a.navbtn.on{
   color:#1f2733 !important;background:transparent !important;border:0 !important}
+
+/* ===== 2026-12-02 13:45 孝瓏：「登入和註冊按鈕碰到游標應該只要變綠，而不出現底線」=====
+   原因：全站 a:hover{text-decoration:underline} 會讓頁首右側 登入／註冊 滑過時出現底線；
+   修法：頁首 .navgrp（登入｜註冊）預設黑、hover 只變綠，一律不加底線、不加底色 */
+.site-head .head-row nav.topnav.navgrp a,
+.site-head .head-row nav.topnav.navgrp a:any-link,
+.site-head .head-row nav.topnav.navgrp a:link,
+.site-head .head-row nav.topnav.navgrp a:visited,
+.site-head .head-row nav.topnav.navgrp a:active{
+  color:#1f2733 !important;text-decoration:none !important;background:transparent !important;border:0 !important;box-shadow:none !important}
+.site-head .head-row nav.topnav.navgrp a:hover,
+.site-head .head-row nav.topnav.navgrp a:focus,
+.site-head .head-row nav.topnav.navgrp a:focus-visible{
+  color:#1a7f37 !important;text-decoration:none !important;background:transparent !important;border:0 !important;box-shadow:none !important;transition:color .15s ease}
+.site-head .head-row nav.topnav.navgrp a.navbtn.on,
+.site-head .head-row nav.topnav.navgrp a.navbtn.current,
+.site-head .head-row nav.topnav.navgrp a.navbtn.u4-nav-cur{
+  color:#1f2733 !important;background:transparent !important;border:0 !important}
