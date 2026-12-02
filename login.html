@@ -59,6 +59,8 @@
 .oauth-row .btn-oauth:hover{opacity:.7}
 .oauth-row .btn-oauth .gicon{position:absolute;left:14px;width:22px;height:22px;object-fit:contain}
 .oauth-row .btn-oauth .lbl-oauth{display:block}
+.switch-mode{text-align:center;margin-top:16px;font-size:13.5px;color:var(--muted)}
+.switch-mode a{color:#2f6feb;font-weight:600;margin-left:4px}
 .foot-links{text-align:center;margin-top:18px;font-size:13.5px;color:var(--muted)}
 .foot-links a{color:#2f6feb;font-weight:600}
 .hint{margin-top:15px;background:#f6f8fb;border:1px dashed #cfd8e3;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#5c6675;line-height:1.6}
@@ -147,6 +149,7 @@
 
           <button class="btn-main" type="submit" id="submitBtn">登入</button>
           <div class="msg" id="msg" role="alert"></div>
+          <div class="switch-mode" id="switchMode">還沒有帳號？<a href="login.html?mode=reg" id="toReg">建立新帳號</a></div>
         </form>
       </div>
 
@@ -228,8 +231,25 @@ function setMode(m){
   $('pwd').placeholder = login ? '密碼' : '設定密碼（至少 6 碼）';
   $('rememberWrap').style.visibility = login ? 'visible' : 'hidden';
   $('forgot').style.visibility = login ? 'visible' : 'hidden';
+  var sw = $('switchMode');
+  if (sw){
+    sw.innerHTML = login ? '還沒有帳號？<a href="login.html?mode=reg" id="toReg">建立新帳號</a>'
+                         : '已經有帳號了？<a href="login.html" id="toReg">直接登入</a>';
+    sw.style.display = '';
+  }
   clearMsg();
 }
+
+/* 2026-12-02 孝瓏：登入按鈕下方「建立新帳號？」→ 切到註冊畫面（不重載，避免輸入被清） */
+document.addEventListener('click', function(e){
+  var a = e.target.closest && e.target.closest('#switchMode a, #toReg');
+  if (!a) return;
+  e.preventDefault();
+  var goReg = /mode=reg/.test(a.getAttribute('href') || '');
+  setMode(goReg ? 'reg' : 'login');
+  try { history.replaceState(null, '', goReg ? 'login.html?mode=reg' : 'login.html'); } catch(err){}
+  ($(goReg ? 'name' : 'email') || $('email')).focus();
+});
 
 $('eye').addEventListener('click', function(){
   const p = $('pwd'), p2 = $('pwd2');
@@ -320,6 +340,7 @@ async function maybeRecovery(){
   $('tabsWrap').style.display = 'none';
   $('cardTitle').textContent = '設定新密碼';
   $('cardSub').textContent = '請輸入新密碼（至少 6 碼）';
+  var swr = $('switchMode'); if (swr) swr.style.display = 'none';
   $('nameField').style.display = 'none';
   $('pwd2Field').style.display = 'block';
   $('email').closest('.field').style.display = 'none';
