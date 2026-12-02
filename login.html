@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>會員登入｜圖書館音樂研究所</title>
-<link rel="stylesheet" href="style.css?v=128">
+<link rel="stylesheet" href="style.css?v=126">
 <style>
 /* 登入介面（本頁專用，不動主站 style.css） */
 .demo-bar{background:#fff7e6;border-bottom:1px solid #f3d9a4;color:#8a5a00;font-size:13px;padding:8px 0}
@@ -12,8 +12,8 @@
 /* 2026-12-01 孝瓏：內容置中（左側 170px 按鈕欄留空，內容在其右側區域內正中央） */
 @media (min-width:861px){
   /* 本頁專用：主內容區不套 sidebar 讓位，改成自行對稱留白 → 卡片真正置中 */
-  /* 2026-12-02 統一：頁首不再為側欄留白（登入|註冊靠最右，與全站一致）；只讓卡片對齊側欄右側區域 */
-  main.wrap{margin:0 auto !important;max-width:none !important;padding-left:190px !important;padding-right:20px !important}
+  .site-head .head-row{padding-right:170px}
+  main.wrap{margin:0 auto !important;max-width:none !important;padding-left:170px !important;padding-right:170px !important}
   .auth-wrap{display:flex;justify-content:center;margin-left:0;margin-right:0;max-width:none}
   .auth-card{width:100%;max-width:448px}
 }
@@ -69,8 +69,10 @@
   <div><a class="brand" href="index.html">圖書館音樂研究所</a>
     <div class="sub">全站會員登入</div>
   </div>
-  <nav class="topnav"><a class="navbtn" href="https://greensquare5168-debug.github.io/multi-language/">語言學習區</a><a class="navbtn" href="知識補給站/index.html">知識補給站</a></nav>
-  <nav class="topnav navgrp"><a class="navbtn on" href="login.html">登入</a><span class="navsep">|</span><a class="navbtn" href="login.html?mode=reg">註冊</a></nav>
+  <nav class="topnav">
+    <a class="navbtn on" href="login.html">登入</a>
+    <span class="navsep">|</span>
+    <a class="navbtn" href="login.html?mode=reg">註冊</a></nav>
 </div></header>
 
 <main class="wrap">
@@ -148,7 +150,7 @@
 </main>
 
 <script src="supabase-config.js"></script>
-<script src="app.js?v=20261202b"></script>
+<script src="app.js?v=20261201p"></script>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 

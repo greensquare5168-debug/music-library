@@ -486,13 +486,17 @@ function openWin(u){
   window.addEventListener('resize', function(){ if(window.innerWidth>860) close(); });
 })();
 
-/* 2026-12-02 孝瓏「統一全站頁首」→ 停用舊的隱藏邏輯：
-   原本在 /罐頭音樂研究所/ 底下會把「語言學習區／知識補給站」強制 display:none，
-   導致各頁頁首不一致。現在頁首每一頁都一樣（品牌＋語言學習區／知識補給站＋登入|註冊），
-   這裡只清掉舊版殘留的 inline display:none，不再隱藏任何導覽。 */
+/* 音樂圖書館：右上隱藏「語言學習區」「知識補給站」（全站；2026-11-11 孝瓏：分開） */
 (function(){
-  document.querySelectorAll('nav.topnav a.navbtn[style*="display"]').forEach(function(a){
-    try{ a.style.removeProperty('display'); }catch(e){}
+  var p;
+  try { p = decodeURIComponent(location.pathname); } catch(e){ p = location.pathname; }
+  var inLib = p.indexOf('/罐頭音樂研究所/') >= 0;
+  document.querySelectorAll('nav.topnav a.navbtn').forEach(function(a){
+    var h = '';
+    try { h = decodeURIComponent(a.getAttribute('href')||''); } catch(e){ h = a.getAttribute('href')||''; }
+    var isLang = h.indexOf('multi-language') >= 0 || h.indexOf('語言學習區') >= 0;
+    var isKnow = h.indexOf('知識補給站') >= 0;
+    if(isLang || isKnow){ a.style.display = 'none'; }
   });
 })();
 
@@ -614,9 +618,8 @@ function openWin(u){
   function build(){
     if(document.getElementById('u4-sidebtns')) return;
     /* 2026-12-01 22:24 孝瓏「疊在一起了」：頁面本來就有 inline .sidebtns（如首頁）→ 不再補一組，只把 on 狀態同步 */
-    /* 2026-12-02 孝瓏「以 YOYO 點點名專輯頁為基準統一全站」：之後不再信任頁面內寫死的 .sidebtns（多數舊頁沒有），
-       一律由這裡建立 #u4-sidebtns；頁面內殘留的舊節點先移除，避免疊兩組 */
-    document.querySelectorAll('.sidebtns:not(#u4-sidebtns)').forEach(function(n){ try{ n.parentNode.removeChild(n); }catch(e){} });
+    var old=document.querySelector('.sidebtns:not(#u4-sidebtns)');
+    if(old){ try{ old.querySelectorAll('a.navbtn').forEach(function(a){ if(/login\.html/.test(location.pathname)) a.classList.add('on'); }); }catch(e){} return; }
     var base=(function(){
       var m=location.pathname.match(/^(\/music-library)\//); return m?m[1]:'';
     })();

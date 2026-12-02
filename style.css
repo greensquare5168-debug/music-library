@@ -1856,36 +1856,123 @@ main{padding-top:24px}
   .navtoggle{left:236px !important;top:88px !important}
 }
 
-/* ===== 2026-12-02 09:29 孝瓏「以 YOYO 點點名專輯頁為基準統一全站的頁首、左邊兩個按鈕」=====
-   基準（全站唯一一組規則，舊的 236px／170px／250px 面板與內距補丁全部作廢）：
-   ① 頁首：麵包屑頁首 .site-head 全寬、登入|註冊靠最右、黏頂
-   ② 左側兩顆按鈕：固定面板 190px、左右各留 16px、按鈕 56px 高、圓角 12px、on＝綠底白字
-   ③ 舊頁若還留著 inline .sidebtns → 由 app.js 移除，只留 #u4-sidebtns，避免疊兩組 */
-.treebox,.navtoggle{display:none !important}
-.sidebtns,#u4-sidebtns{
-  position:fixed !important;left:0 !important;top:76px !important;bottom:auto !important;
-  width:190px !important;height:auto !important;box-sizing:border-box !important;
-  display:flex !important;flex-direction:column !important;gap:8px !important;
-  padding:12px 16px !important;background:transparent !important;border:0 !important;
-  box-shadow:none !important;z-index:56 !important;overflow:visible !important}
-.sidebtns .navbtn,#u4-sidebtns .navbtn{
-  display:flex !important;align-items:center !important;justify-content:center !important;
-  width:100% !important;box-sizing:border-box !important;margin:0 !important;
-  padding:17px 0 !important;border-radius:12px !important;white-space:nowrap !important;
-  background:#fff !important;color:var(--fg) !important;border:1px solid var(--line) !important;
-  box-shadow:0 2px 8px rgba(16,24,40,.06) !important;font-weight:400 !important}
-.sidebtns .navbtn.on,#u4-sidebtns .navbtn.on{
-  background:#1a7f37 !important;color:#fff !important;border:1px solid #1a7f37 !important;
-  font-weight:700 !important;box-shadow:0 2px 8px rgba(26,127,55,.25) !important}
+/* ===== 2026-12-01 孝瓏：「音樂圖書館」「使用公司」兩顆按鈕放到原本左欄的位置（左側固定區）=====
+   不還原整個左欄清單；只把兩顆導覽按鈕做成左側直排固定面板，內容往右讓開。 */
+.sidebtns{position:fixed;left:0;top:76px;bottom:0;width:236px;display:flex;flex-direction:column;
+  gap:10px;padding:16px 14px;background:#fff;border-right:1px solid var(--line);z-index:55;overflow:auto;padding:16px 6px !important}
+.sidebtns .navbtn{display:block;text-align:center}
+.sidebtns .navbtn.on{background:var(--link);color:#fff;border-color:var(--link);font-weight:700}
 @media (min-width:861px){
-  .wrap{margin-left:190px;margin-right:20px;max-width:960px}
-  main.wrap,footer.wrap{margin-left:190px !important;margin-right:auto !important;max-width:960px}
+  .wrap{margin-left:236px;margin-right:20px;max-width:960px}
+}
+@media(max-width:860px){
+  .sidebtns{position:static;width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:10px 20px;top:auto}
+}
+
+/* ===== 2026-12-01 孝瓏（21:25）：左欄清單不要；「音樂圖書館／使用公司」兩顆按鈕要放回原本左欄位置 =====
+   → 只顯示左側兩顆按鈕面板 .sidebtns，左欄樹狀清單 .treebox 與收合箭頭 .navtoggle 一律不出現 */
+.treebox,.navtoggle{display:none !important}
+/* ===== 2026-12-01 孝瓏：「中間部分偏左」→ 左側按鈕欄改成浮動、不佔版面；內容以整個視窗為準置中 =====
+   （原本 margin-left:170px 把內容硬推右，右邊又只留 20px，看起來就整體偏左） */
+.sidebtns{position:fixed !important;left:0 !important;top:76px !important;height:auto !important;bottom:auto !important;
+  width:170px !important;background:transparent !important;border-right:0 !important;box-shadow:none !important;padding:16px 12px !important;gap:8px !important;align-items:stretch}
+.sidebtns .navbtn{background:#fff !important;box-shadow:0 2px 8px rgba(16,24,40,.08)}
+/* 桌機：兩顆按鈕固定在原本左欄位置（左上、直排），內容不再讓開、置中於整個視窗 */
+/* 2026-12-01 孝瓏：「音樂圖書館」那顆是 on 狀態（綠底白字）看起來像空白 → 改成白底綠框，一眼可見 */
+.sidebtns .navbtn.on{background:#fff !important;color:var(--link) !important;border:1px solid #bfe6cd !important;font-weight:700 !important}
+.sidebtns{position:fixed !important;left:0 !important;top:76px !important;width:170px !important;
+  display:flex !important;flex-direction:column;gap:10px;padding:16px 0 !important;background:#fff;
+  border-right:1px solid var(--line);z-index:55;overflow:auto}
+.sidebtns .navbtn{white-space:nowrap;padding:17px 0 !important;width:100% !important;box-sizing:border-box}
+/* ===== 2026-12-01 23:15 孝瓏「兩顆按鈕要長一點」=====
+   頁面上的按鈕其實是 HTML 內 static 的 .sidebtns（不是 app.js 建的 #u4-sidebtns）
+   → 兩者都要吃同一組高度；面板寬度 170px 不動 → 主內容位置完全不變，只有按鈕變高 */
+.sidebtns .navbtn{display:flex !important;align-items:center !important;justify-content:center !important;
+  padding:15px 0 !important;border-radius:0 !important;width:100% !important;border-left:0 !important;border-right:0 !important;box-shadow:none !important}
+#u4-sidebtns .navbtn{display:flex !important;align-items:center !important;justify-content:center !important;
+  padding:17px 0 !important;border-radius:10px;width:100% !important}
+/* ===== 2026-12-01 22:30 孝瓏「中間部分變窄了」=====
+   先前左右各 padding 170px（想跟左側按鈕對稱）→ 卡片被壓成 5 欄很窄。
+   改成：內容維持原本 960 寬（卡片一定不變窄），並右移半個按鈕欄寬 → 整個視窗看起來置中。
+   算法：左邊留白 = 85(半個按鈕欄 170/2) + X，右邊留白 = X → 左右相等。
+   寫成 calc(50vw - 480px)：X = 50vw - 480 時兩邊都留 50vw - 480 的「視覺」空白。 */
+@media (min-width:861px){
+  .wrap{margin-left:auto !important;margin-right:auto !important;max-width:960px}
+  /* 只改 main/footer 的「外距」（不能用 padding，因為 .wrap 已有 padding:0 20px 且 box-sizing 會吃掉可用寬度）
+     實測 1280/1440/1920：卡片區 874px 不變、卡片左緣離按鈕欄 33px */
+  main.wrap,footer.wrap{margin-left:max(190px, calc(50vw - 480px)) !important;margin-right:auto !important;max-width:960px}
 }
 @media (max-width:860px){
-  .sidebtns,#u4-sidebtns{position:static !important;width:auto !important;flex-direction:row !important;
-    padding:10px 20px !important;gap:8px !important}
-  .sidebtns .navbtn,#u4-sidebtns .navbtn{width:auto !important;flex:1 1 0 !important}
-  .wrap,main.wrap,footer.wrap{margin-left:auto !important;margin-right:auto !important}
+  main.wrap,footer.wrap{padding-left:20px !important;padding-right:20px !important}
+}
+/* ===== 2026-12-01 孝瓏（21:55）兩項修正 =====
+   ① 左側 on 按鈕改「綠底白字」（之前白底綠框在浮動面板上看不出綠色）
+   ② 註冊/登入中間直線：.navsep 顏色太淡又被裁 → 改成獨立小元件、上下置中
+   註：本段必須在 #u4-sidebtns 規則之前，後面同權重 !important 才蓋得住 */
+/* 用 #u4-sidebtns .sidebtns 提高特異度（(1,1,0)）→ 才蓋得過後面 #u4-sidebtns .navbtn 的 background:#fff !important */
+#u4-sidebtns .sidebtns .navbtn.on,
+#u4-sidebtns .navbtn.on,
+body .sidebtns .navbtn.on{
+  background:var(--link) !important;color:#fff !important;border:1px solid var(--link) !important;
+  font-weight:700 !important;box-shadow:0 2px 8px rgba(26,127,55,.25) !important}
+#u4-sidebtns .navbtn.on{background:#1a7f37 !important}
+.navsep{display:inline-flex !important;align-items:center;justify-content:center;align-self:center;
+  height:18px !important;width:1px !important;margin:0 9px !important;padding:0 !important;
+  background:#c3ccd8 !important;color:transparent !important;font-size:0 !important;line-height:0 !important;
+  overflow:hidden;border-radius:1px}
+.head-row .navgrp{display:flex;align-items:center;gap:0}
+/* ===== 2026-12-01 孝瓏：首頁 inline 的 sidebtns 移除後，浮動元件要「每一頁都補」
+   → app.js 會建立 #u4-sidebtns（避免和 body 內舊節點重複） */
+#u4-sidebtns{position:fixed !important;left:0 !important;top:86px !important;width:150px !important;height:auto !important;
+  bottom:auto !important;display:flex !important;flex-direction:column;gap:8px;padding:12px 0 !important;
+  z-index:56;background:transparent !important;border:0 !important;box-shadow:none !important}
+#u4-sidebtns .navbtn{display:block;text-align:center;background:#fff !important;box-shadow:0 2px 8px rgba(16,24,40,.08);white-space:nowrap}
+/* ===== 2026-12-01 23:15 孝瓏「兩顆按鈕要長一點」（只加高按鈕本身、不動主內容與面板寬度） =====
+   面板 170px 不動 → 主內容位置不變；只把按鈕高度 42px → 56px（padding 加大），字級不變 */
+#u4-sidebtns .navbtn{padding:17px 0 !important;display:flex !important;
+  align-items:center !important;justify-content:center !important;border-radius:10px;width:100% !important;
+  /* 用 flex 讓內容置中；高度由 padding 撐（min-height 會被 line-height 吃掉，實測無效） */}
+@media (max-width:860px){
+  #u4-sidebtns{position:static !important;width:auto !important;flex-direction:row !important;padding:10px 20px !important;gap:8px}
+}
+@media (max-width:860px){
+  /* 手機版：兩顆按鈕放成頁首下方橫排，不佔固定側欄 */
+  .sidebtns{position:static !important;width:auto !important;flex-direction:row !important;
+    border-right:0 !important;border-bottom:1px solid var(--line);padding:10px 20px !important;top:auto !important}
+  .wrap{margin-left:auto !important;margin-right:auto !important}
+}
+
+/* ===== 2026-12-01 23:35 孝瓏（最終定案，必須放在檔尾才蓋得過前面 170px 面板規則）=====
+   ① 按鈕右邊還有間隙 → 面板右側要有 1px 邊框線，扣掉後按鈕只到 169px；改成面板寬 200px＋按鈕撐滿，視覺上「整塊貼齊」
+   ② 「中間面板的左邊空隙要填滿」＝ 左側按鈕欄一路接到中間白卡（左緣 377px），不留灰縫
+   → 面板寬 170 → 377px，按鈕 `align-items:stretch` 撐滿；主內容位置不動（仍靠 margin 定位） */
+.sidebtns{width:250px !important;box-sizing:border-box;gap:0 !important;padding:12px 0 0 0 !important;
+  border-right:0 !important;box-shadow:none !important;background:#fff !important}
+.sidebtns .navbtn{width:100% !important;box-sizing:border-box;margin:0 !important;border-radius:0 !important;
+  border-left:0 !important;border-right:0 !important;box-shadow:none !important;
+  /* 兩顆按鈕上下相接、整塊填滿到白卡左緣；只有「on/off」用底部細線與綠底區分 */}
+
+/* ===== 2026-12-02 09:07 孝瓏：左邊不要貼邊＋按鈕改圓角 =====
+   面板左右各留 16px、按鈕之間留 8px、按鈕兩端圓角 12px；寬度維持 250px（主內容位置不動） */
+@media (min-width:861px){
+  .sidebtns{
+    width:250px !important;
+    padding:12px 16px 0 16px !important;
+    gap:8px !important;
+    box-sizing:border-box !important;
+  }
+  .sidebtns .navbtn{
+    width:100% !important;
+    box-sizing:border-box !important;
+    border-radius:12px !important;
+    border-left:1px solid var(--line) !important;
+    border-right:1px solid var(--line) !important;
+    box-shadow:0 2px 8px rgba(16,24,40,.06) !important;
+  }
+  .sidebtns .navbtn.on{
+    border-radius:12px !important;
+    border:1px solid var(--link) !important;
+  }
 }
 
 /* ===== 2026-12-02 09:22 孝瓏「登入和註冊中間要有直線」 =====
@@ -1894,11 +1981,3 @@ main{padding-top:24px}
   width:1px !important;height:14px !important;margin:0 10px !important;padding:0 !important;
   background:#6b7280 !important;color:transparent !important;font-size:0 !important;line-height:0 !important;
   overflow:hidden;border-radius:1px;flex:0 0 auto}
-
-/* 2026-12-02 09:45 補：navgrp 放在導覽之後時也要靠最右（不依賴 DOM 順序） */
-.head-row>.navgrp{margin-left:auto !important;order:3}
-.head-row>.topnav:not(.navgrp){order:2}
-.head-row>div:first-child{order:1}
-
-/* 2026-12-02 09:55 左側兩顆按鈕：頂端往下留約 20px（頁首 81~101px 高），不貼齊頁首底線（孝瓏：看起來像被切掉） */
-.sidebtns,#u4-sidebtns{top:104px !important}
