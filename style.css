@@ -1,7 +1,5 @@
 /* ==== 2026-11-30：本檔已併入 style-20261117.css 全部規則（線上主樣式檔；GitHub repo 只有這個檔名）==== */
 :root{
-  /* 2026-12-02 實測頁首品牌按鈕寬度（三顆整組置中用） */
-  --brand-w:146px;
   --bg:#f6f8fa; --card:#ffffff; --card2:#f1f5f9; --line:#e3e8ee;
   --fg:#1f2733; --muted:#5c6675; --link:#1a7f37; --link2:#146c2e;
   --warn:#b45309; --ok:#15803d;
@@ -1799,7 +1797,7 @@ html body[data-show="yoyo點點名"] .album-card > .unit.ad.ycat + .albumlist{ma
 
 /* 2026-12-01 孝瓏：「登入 | 註冊」要貼在整條頁首的最右邊（不是內容 960px 的中間範圍）
    → 頁首內層 .wrap 放寬到全寬留邊，導覽仍靠左、登入|註冊靠右 */
-.site-head>.wrap{max-width:1420px;padding:0 24px}/* 2026-12-02 10:21 左側留給 logo */
+.site-head>.wrap{max-width:1420px;padding:0 24px}
 .head-row .navgrp{margin-left:auto;align-items:center;display:flex;gap:8px}
 .head-row .navgrp .navsep{margin:0 1px}
 @media(max-width:640px){
@@ -2018,14 +2016,13 @@ body .sidebtns .navbtn.on{
      3) 語言學習區/知識補給站：left:50%，先 translateX(-50%) 讓整組置中，再 margin-left 補齊品牌寬度＋間距 → 品牌與兩顆按鈕「合起來」剛好置中
      4) 登入|註冊 absolute 貼右；head-row 用 ::before 撐出 42px 高度 */
 @supports (position:absolute){
-  .site-head .head-row{position:relative !important;display:block !important;flex-wrap:nowrap !important}
-  .site-head .head-row>div:first-child{position:absolute !important;top:50% !important;right:calc(50% + 10px) !important;
-    left:auto !important;transform:translateY(-50%) !important;margin:0 !important;z-index:2}
-  /* 中線校正：三顆整組（品牌 + 兩顆）要對齊頁面正中
-     「語言學習區」群的起點 = 50% + (品牌實際寬度 + 10px 間距) / 2
-     品牌實際寬度由 HTML 的 style="--brand-w:XXXpx" 提供（量測後寫入） */
-  .site-head .head-row>nav.topnav:not(.navgrp){position:absolute !important;top:50% !important;left:calc(50% + 10px) !important;
-    transform:translateY(-50%) !important;margin:0 !important;z-index:2;display:flex;align-items:center;gap:8px}
+  .site-head .head-row{position:relative !important;justify-content:space-between !important;flex-wrap:nowrap !important}
+  .site-head .head-row>div:first-child{position:absolute !important;top:50% !important;left:50% !important;
+    transform:translate(-50%,-50%) !important;margin:0 !important;z-index:2}
+  .site-head .head-row>nav.topnav:not(.navgrp){position:absolute !important;top:50% !important;left:50% !important;
+    transform:translate(-50%,-50%) !important;margin:0 !important;z-index:2;display:flex;align-items:center;gap:8px;
+    --brand-w:152px; --grp-w:250px; --gap:10px;
+    margin-left:calc((var(--brand-w) + var(--gap) + var(--grp-w)) / 2) !important}
   .site-head .head-row>nav.topnav.navgrp{position:absolute !important;top:50% !important;right:0 !important;
     transform:translateY(-50%) !important;margin:0 !important}
   .site-head .head-row::before{content:"";display:block;height:42px;width:100%}
@@ -2037,15 +2034,3 @@ body .sidebtns .navbtn.on{
   .site-head .head-row>nav.topnav.navgrp{position:static !important;transform:none !important;margin:0 !important}
   .site-head .head-row::before{display:none}
 }
-
-
-/* ===== 2026-12-02 10:21 孝瓏：「左上角加入網站 logo」=====
-   logo 擺頁首左上角（垂直置中對齊中間那排按鈕）；品牌按鈕仍在中間
-   用 absolute 釘住，.head-row 本身不另外佔 42px 高度（高度由中間按鈕撐） */
-.site-head>.wrap{position:relative !important;padding-left:70px !important}/* 左上角留給 logo */
-.site-head .head-row>a.site-logo{left:24px !important;top:50% !important;
-  transform:translateY(-50%) !important;display:inline-flex !important;align-items:center !important;
-  gap:8px;text-decoration:none !important;z-index:3}
-@media(min-width:861px){.site-head .head-row>a.site-logo{position:absolute !important}}
-.site-head .head-row>a.site-logo img{display:block;width:34px;height:34px;border-radius:8px;
-  border:1px solid var(--line);background:#fff;object-fit:contain}
