@@ -594,8 +594,13 @@ function openWin(u){
   function build(){
     if(document.getElementById('u4-sidebtns')) return;
     /* 2026-12-01 22:24 孝瓏「疊在一起了」：頁面本來就有 inline .sidebtns（如首頁）→ 不再補一組，只把 on 狀態同步 */
+    /* 2026-12-02 13:55 孝瓏：左側兩顆只留在「圖書館音樂研究所的單元頁」→
+       頁面自帶的 .sidebtns 一律尊重（標了 hidden 就是不顯示），不再補第二組 */
     var old=document.querySelector('.sidebtns:not(#u4-sidebtns)');
-    if(old){ try{ old.querySelectorAll('a.navbtn').forEach(function(a){ if(/login\.html/.test(location.pathname)) a.classList.add('on'); }); }catch(e){} return; }
+    if(old){ return; }
+    /* 沒有 inline 的頁面：只有「音樂圖書館／使用公司／罐頭音樂研究所」底下才補 */
+    var pth=decodeURIComponent(location.pathname);
+    if(pth.indexOf('/音樂圖書館/')<0 && pth.indexOf('/使用公司/')<0 && pth.indexOf('/罐頭音樂研究所/')<0){ return; }
     var base=(function(){
       var m=location.pathname.match(/^(\/music-library)\//); return m?m[1]:'';
     })();
