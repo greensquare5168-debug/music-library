@@ -32,8 +32,9 @@
 .inp input::-webkit-input-placeholder{color:#a7b1c0}
 .inp input:focus::placeholder{color:#c3ccd8}
 .inp input:focus{border-color:#2f6feb;box-shadow:0 0 0 3px rgba(47,111,235,.12)}
-.inp .eye{position:absolute;right:6px;border:0;background:transparent;cursor:pointer;font-size:16px;line-height:1;padding:8px 10px;color:#8a97a8;border-radius:8px}
+.inp .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;line-height:0;padding:8px;color:#8a97a8;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .inp .eye:hover{background:#f1f5f9;color:#334}
+.inp .eye .eyeico{width:20px;height:20px;display:block;pointer-events:none}
 .row-between{display:flex;justify-content:space-between;align-items:center;margin:2px 0 16px;font-size:13.5px}
 .chk{display:flex;align-items:center;gap:7px;color:var(--muted);cursor:pointer;user-select:none}
 .chk input{width:15px;height:15px;accent-color:#2f6feb;cursor:pointer}
@@ -128,7 +129,7 @@
             <label class="sr-only" for="pwd">密碼</label>
             <div class="inp">
               <input id="pwd" name="pwd" type="password" autocomplete="current-password" aria-label="密碼" placeholder="密碼" required>
-              <button class="eye" type="button" id="eye" aria-label="顯示密碼">👁</button>
+              <button class="eye" type="button" id="eye" aria-label="顯示密碼"><svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg></button>
             </div>
           </div>
 
@@ -212,7 +213,7 @@ $('eye').addEventListener('click', function(){
   const p = $('pwd'), p2 = $('pwd2');
   const on = p.type === 'password';
   p.type = on ? 'text' : 'password'; if (p2) p2.type = p.type;
-  this.textContent = on ? '🙈' : '👁';
+  this.innerHTML = on ? '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/><path fill="currentColor" d="M3.5 3.4 2.3 4.6l18.1 18.1 1.2-1.2z"/></svg>' : '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
   this.setAttribute('aria-label', on ? '隱藏密碼' : '顯示密碼');
 });
 
