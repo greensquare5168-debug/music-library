@@ -1993,13 +1993,17 @@ body .sidebtns .navbtn.on{
 
 /* ===== 2026-12-02 10:00 孝瓏：「圖書館音樂研究所」要跟語言學習區/知識補給站一樣有框、字色字級一致 =====
    作法：品牌 <a class="brand"> 套用 .navbtn 的框線/圓角/內距/字級字色（僅頁首 .brand；左側兩顆按鈕不受影響） */
+/* 2026-12-02 10:10 孝瓏：「圖書館音樂研究所的文字有點偏上」
+   原因：11px 內距＋line-height 1.2 的文字框比 42px 高、且 inline-block 以基線對齊 → 字視覺上偏上
+   修法：改 inline-flex 垂直置中（align-items:center + justify-content:center），高度固定 42px、行高正常化 */
 .site-head .head-row>div:first-child .brand,
 .site-head .head-row .brand{
-  display:inline-block !important;
+  display:-webkit-inline-box !important;display:inline-flex !important;
+  align-items:center !important;justify-content:center !important;
   background:#fff !important;border:1px solid var(--line) !important;border-radius:10px !important;
-  padding:9px 16px !important;font-size:14px !important;font-weight:400 !important;
-  color:var(--fg) !important;letter-spacing:0 !important;line-height:1.2 !important;
-  text-decoration:none !important;white-space:nowrap}
+  padding:0 16px !important;font-size:14px !important;font-weight:400 !important;
+  color:var(--fg) !important;letter-spacing:0 !important;line-height:1.4 !important;
+  text-decoration:none !important;white-space:nowrap;
+  min-height:42px !important;height:42px !important;box-sizing:border-box !important}
 .site-head .head-row .brand:hover{background:var(--card2) !important;text-decoration:none !important}
-@media(max-width:860px){.site-head .head-row .brand{font-size:12px !important;padding:4px 8px !important}}
-.site-head .head-row .brand{display:-webkit-inline-box !important;display:inline-flex !important;align-items:center !important;min-height:42px !important;box-sizing:border-box !important}
+@media(max-width:860px){.site-head .head-row .brand{font-size:12px !important;padding:0 8px !important}}
