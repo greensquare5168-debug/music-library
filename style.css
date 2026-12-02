@@ -2007,3 +2007,30 @@ body .sidebtns .navbtn.on{
   min-height:42px !important;height:42px !important;box-sizing:border-box !important}
 .site-head .head-row .brand:hover{background:var(--card2) !important;text-decoration:none !important}
 @media(max-width:860px){.site-head .head-row .brand{font-size:12px !important;padding:0 8px !important}}
+
+/* ===== 2026-12-02 10:16 孝瓏：「圖書館音樂研究所、語言學習區、知識補給站」三顆按鈕要放頁首中間 =====
+   從「品牌靠左」改成「三顆同一組、整組置中」；登入|註冊維持靠右。
+   做法（純 CSS，不改 22,395 個 html）：
+     1) .head-row 加 position:relative
+     2) 品牌區放 left:50%，translateX(-50%) → 品牌自身置中
+     3) 語言學習區/知識補給站：left:50%，先 translateX(-50%) 讓整組置中，再 margin-left 補齊品牌寬度＋間距 → 品牌與兩顆按鈕「合起來」剛好置中
+     4) 登入|註冊 absolute 貼右；head-row 用 ::before 撐出 42px 高度 */
+@supports (position:absolute){
+  .site-head .head-row{position:relative !important;justify-content:space-between !important;flex-wrap:nowrap !important}
+  .site-head .head-row>div:first-child{position:absolute !important;top:50% !important;left:50% !important;
+    transform:translate(-50%,-50%) !important;margin:0 !important;z-index:2}
+  .site-head .head-row>nav.topnav:not(.navgrp){position:absolute !important;top:50% !important;left:50% !important;
+    transform:translate(-50%,-50%) !important;margin:0 !important;z-index:2;display:flex;align-items:center;gap:8px;
+    --brand-w:152px; --grp-w:250px; --gap:10px;
+    margin-left:calc((var(--brand-w) + var(--gap) + var(--grp-w)) / 2) !important}
+  .site-head .head-row>nav.topnav.navgrp{position:absolute !important;top:50% !important;right:0 !important;
+    transform:translateY(-50%) !important;margin:0 !important}
+  .site-head .head-row::before{content:"";display:block;height:42px;width:100%}
+}
+@media(max-width:860px){
+  .site-head .head-row{flex-wrap:wrap !important}
+  .site-head .head-row>div:first-child,
+  .site-head .head-row>nav.topnav:not(.navgrp),
+  .site-head .head-row>nav.topnav.navgrp{position:static !important;transform:none !important;margin:0 !important}
+  .site-head .head-row::before{display:none}
+}
