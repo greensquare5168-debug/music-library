@@ -2259,3 +2259,27 @@ html body header.site-head .head-row .site-name{left:24px}
 .site-head .head-row nav.topnav.navgrp a.navbtn.current,
 .site-head .head-row nav.topnav.navgrp a.navbtn.u4-nav-cur{
   color:#1f2733 !important;background:transparent !important;border:0 !important}
+
+/* ===== 2026-12-02 13:25／13:40 孝瓏：「登入面板偏右了，請移至中間」=====
+   §1 登入頁（login.html）：本頁 CSS 把 main.wrap 寫成 padding-left:250px 讓位給左側按鈕欄
+      → 卡片被推到右邊。登入頁本身不需要讓位（左欄是浮動 fixed），因此 login.html 已改為
+      padding-left/right 對稱，卡片以 justify-content:center 置中（見 login.html 的 @media）。
+   §2 其他頁（會員中心／首頁等）：先前為抵掉 170px 按鈕欄而右移 85px → 看起來偏右，
+      這裡改回「以整個視窗為基準置中」，且 padding 對稱，不再偏移。 */
+@media (min-width:861px){
+  main.wrap,footer.wrap{
+    margin-left:auto !important;margin-right:auto !important;
+    max-width:960px !important;
+    padding-left:20px !important;padding-right:20px !important;
+    box-sizing:content-box !important;   /* main 是 flex 容器：box-sizing 會影響置中計算，這裡對稱，不會推偏 */
+    transform:none !important}
+}
+/* 登入頁卡片：在 main.wrap 內真正水平置中（不靠 padding 猜位置） */
+@media (min-width:861px){
+  main.wrap .auth-wrap{
+    display:flex !important;justify-content:center !important;align-items:flex-start;
+    margin-left:auto !important;margin-right:auto !important;
+    max-width:960px !important;width:100% !important;
+    padding-left:0 !important;padding-right:0 !important}
+  main.wrap .auth-wrap .auth-card{margin:0 auto !important}
+}

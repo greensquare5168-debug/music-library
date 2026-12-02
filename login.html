@@ -2,19 +2,19 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>會員登入｜圖書館音樂研究所</title>
-<link rel="stylesheet" href="style.css?v=148">
+<link rel="stylesheet" href="style.css?v=149">
 <style>
 /* 登入介面（本頁專用，不動主站 style.css） */
 .demo-bar{background:#fff7e6;border-bottom:1px solid #f3d9a4;color:#8a5a00;font-size:13px;padding:8px 0}
 .demo-bar .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .demo-bar b{color:#8a5a00}
-.auth-wrap{max-width:448px;margin:34px auto 60px}
+.auth-wrap{width:100%;margin:34px 0 60px}
 /* 2026-12-01 孝瓏：內容置中（左側 170px 按鈕欄留空，內容在其右側區域內正中央） */
 @media (min-width:861px){
-  /* 本頁專用：主內容區不套 sidebar 讓位，改成自行對稱留白 → 卡片真正置中 */
-  main.wrap{margin:0 auto !important;max-width:none !important;padding-left:250px !important;padding-right:20px !important}
-  .auth-wrap{display:flex;justify-content:center;margin-left:0;margin-right:0;max-width:none}
-  .auth-card{width:100%;max-width:448px}
+  /* 本頁專用（2026-12-02 13:40 孝瓏「登入面板偏右」）：不再為左側按鈕欄讓位，左右對稱留白 → 卡片真正置中 */
+  main.wrap{margin:0 auto !important;max-width:960px !important;padding-left:20px !important;padding-right:20px !important;box-sizing:content-box !important}
+  .auth-wrap{display:block !important;margin:34px auto 60px;width:100%;max-width:none;text-align:center}
+  .auth-card{display:inline-block !important;width:100%;max-width:448px;margin:0 auto !important;text-align:left;vertical-align:top;flex:none !important}
 }
 .auth-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 26px 22px;box-shadow:0 10px 30px rgba(20,40,70,.06)}
 .tabs{display:flex;gap:6px;background:#f1f5f9;border-radius:11px;padding:4px;margin-bottom:20px}
@@ -58,6 +58,11 @@
 .agree input{margin-top:2px;accent-color:#2f6feb}
 @media(max-width:640px){.topnav{flex-wrap:wrap}}
 @media(max-width:520px){.auth-wrap{margin:20px auto 40px}.auth-card{padding:22px 18px}}
+  /* 2026-12-02 13:45 關鍵：全站有 .auth-card{margin-left:256px} 之類的殘留規則把卡片推右 → 本頁最後強制歸零 */
+  /* 2026-12-02 13:50：.auth-card 在全站有 margin-left:256px（側欄讓位殘留）→ 本頁強制歸零並置中
+     用法：只在登入頁生效，其他頁不受影響 */
+  main.wrap .auth-wrap .auth-card{margin-left:0 !important;margin-right:0 !important}
+  /* 卡片置中改用 text-align（inline-block + 父層居中）：flex 的 justify-content 在本頁被其他規則干擾，實測無效 */
 </style><script>window.goatcounter=window.goatcounter||{};window.goatcounter.path=function(p){return p;};</script>
 <script data-goatcounter="https://bob51688.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
