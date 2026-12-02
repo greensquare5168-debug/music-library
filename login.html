@@ -28,6 +28,8 @@
 .inp{position:relative;display:flex;align-items:center}
 .inp input{width:100%;background:#fff;border:1px solid #cfd8e3;border-radius:10px;padding:12px 44px 12px 14px;font:inherit;font-size:15px;color:var(--fg);outline:none;transition:border-color .15s,box-shadow .15s}
 .inp input::placeholder{color:#a7b1c0}
+.inp input::-webkit-input-placeholder{color:#a7b1c0}
+.inp input:focus::placeholder{color:#c3ccd8}
 .inp input:focus{border-color:#2f6feb;box-shadow:0 0 0 3px rgba(47,111,235,.12)}
 .inp .eye{position:absolute;right:6px;border:0;background:transparent;cursor:pointer;font-size:16px;line-height:1;padding:8px 10px;color:#8a97a8;border-radius:8px}
 .inp .eye:hover{background:#f1f5f9;color:#334}
@@ -88,25 +90,25 @@
         <form id="authForm" novalidate>
           <div class="field" id="nameField" style="display:none">
             <label for="name">暱稱</label>
-            <div class="inp"><input id="name" name="name" type="text" maxlength="16" autocomplete="nickname" placeholder="要怎麼稱呼你？"></div>
+            <div class="inp"><input id="name" name="name" type="text" maxlength="16" autocomplete="nickname" aria-label="電子郵件" placeholder="電子郵件"></div>
           </div>
 
           <div class="field">
             <label for="email">電子郵件</label>
-            <div class="inp"><input id="email" name="email" type="email" autocomplete="username" placeholder="you@example.com" required></div>
+            <div class="inp"><input id="email" name="email" type="email" autocomplete="username" aria-label="電子郵件" placeholder="電子郵件" required></div>
           </div>
 
           <div class="field">
             <label for="pwd">密碼</label>
             <div class="inp">
-              <input id="pwd" name="pwd" type="password" autocomplete="current-password" placeholder="請輸入密碼" required>
+              <input id="pwd" name="pwd" type="password" autocomplete="current-password" aria-label="密碼" placeholder="密碼" required>
               <button class="eye" type="button" id="eye" aria-label="顯示密碼">👁</button>
             </div>
           </div>
 
           <div class="field" id="pwd2Field" style="display:none">
             <label for="pwd2">確認密碼</label>
-            <div class="inp"><input id="pwd2" name="pwd2" type="password" autocomplete="new-password" placeholder="再輸入一次"></div>
+            <div class="inp"><input id="pwd2" name="pwd2" type="password" autocomplete="new-password" aria-label="確認密碼" placeholder="確認密碼"></div>
           </div>
 
           <div class="row-between">
@@ -189,7 +191,7 @@ function setMode(m){
   $('cardSub').textContent = login ? '' : '填好就能開始，資料存在雲端';
   btn.textContent = login ? '登入' : '建立帳號';
   $('pwd').setAttribute('autocomplete', login ? 'current-password' : 'new-password');
-  $('pwd').placeholder = login ? '請輸入密碼' : '設定密碼（至少 6 碼）';
+  $('pwd').placeholder = login ? '密碼' : '設定密碼（至少 6 碼）';
   $('rememberWrap').style.visibility = login ? 'visible' : 'hidden';
   $('forgot').style.visibility = login ? 'visible' : 'hidden';
   clearMsg();
