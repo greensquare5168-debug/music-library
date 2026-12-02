@@ -54,7 +54,7 @@
 .oauth-row .btn-oauth{width:100%;display:flex;align-items:center;justify-content:center;position:relative;border:0;border-radius:10px;padding:12px 46px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .15s,transform .05s;background:transparent;color:var(--fg)}
 .oauth-row .btn-oauth:active{transform:translateY(1px)}
 .oauth-row .btn-oauth:hover{opacity:.7}
-.oauth-row .btn-oauth .gicon{position:absolute;left:14px;width:20px;height:20px}
+.oauth-row .btn-oauth .gicon{position:absolute;left:14px;width:22px;height:22px;object-fit:contain}
 .oauth-row .btn-oauth .lbl-oauth{display:block}
 .foot-links{text-align:center;margin-top:18px;font-size:13.5px;color:var(--muted)}
 .foot-links a{color:#2f6feb;font-weight:600}
@@ -102,11 +102,11 @@
             <span class="lbl-oauth">使用 Google 帳號登入</span>
           </button>
           <button class="btn-oauth line" type="button" id="lineBtn">
-            <svg class="gicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path fill="#06C755" d="M12 4.5c-4.45 0-8.05 2.98-8.05 6.66 0 3.29 2.93 6.05 6.89 6.57.27.06.63.18.72.41.08.21.05.54.03.75l-.12.69c-.03.2-.16.79.69.43.85-.36 4.6-2.71 6.28-4.64.83-.97 1.56-1.98 1.56-3.21 0-3.68-3.6-6.66-8-6.66z"/><path fill="#fff" d="M17.4 10.2h-.75v2.63h.75zM14.0 10.2h-2.63v3.4h.75v-1.28h1.88c.65 0 1.18-.47 1.18-1.06s-.53-1.06-1.18-1.06zm0 1.45h-1.88v-.78h1.88c.28 0 .5.17.5.39s-.22.39-.5.39zM16.9 13.6h-.75v-3.4h.75zM10.6 10.2H7.3v3.4h3.3v-.72H8.05v-.72h2.55v-.72H8.05v-.58h2.55z"/></svg>
+            <img class="gicon" src="assets/oauth/line.png" alt="LINE" width="22" height="22">
             <span class="lbl-oauth">使用 LINE 帳號登入</span>
           </button>
           <button class="btn-oauth fb" type="button" id="fbBtn">
-            <svg class="gicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path fill="#1877F2" d="M16.67 15.47l.53-3.47h-3.33V9.75c0-.95.46-1.87 1.96-1.87h1.51V4.6s-1.37-.23-2.68-.23c-2.73 0-4.52 1.66-4.52 4.66v2.64H7.09v3.47h3.05V22.9a12.1 12.1 0 003.73 0v-7.43h2.8z"/></svg>
+            <img class="gicon" src="assets/oauth/facebook.png" alt="Facebook" width="22" height="22">
             <span class="lbl-oauth">使用 Facebook 帳號登入</span>
           </button>
         </div>
