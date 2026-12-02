@@ -527,6 +527,26 @@ function openWin(u){
     if(!nav) return;
     /* 2026-12-02 20:40 孝瓏：已登入時必須把頁首「登入／註冊」換成名字 → 只在『未登入』時才跳過 */
     if(hdr&&hdr.querySelector('a[href*="login.html"]') && !sbSession()) return;
+    /* 2026-12-02 孝瓏：登入後要回「登入前那一頁」→ 靜態按鈕補上 next=目前頁面
+       root = app.js 所在目錄（例 https://…/music-library/ 或 …/music-library/罐頭音樂研究所/）
+       目前頁面相對站根的路徑 = root 路徑之後的那一串 */
+    try{
+      var cur=location.pathname||'/';
+      if(/\/$/.test(cur)||!/\.[a-z0-9]+$/i.test(cur)) cur+='index.html';
+      var rp=root.replace(/^https?:\/\/[^/]+/,'');
+      var inner=(cur.indexOf(rp)===0)?cur.slice(rp.length):'';
+      if(!inner) inner=cur.replace(/^\//,'');
+      var nxt=inner||'index.html';
+      if(hdr) hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){
+        if(x.dataset.u4next) return;
+        var m=(x.getAttribute('href')||'').match(/^((?:\.\.\/)*)login\.html/);
+        if(!m) return;
+        var keep=/mode=reg/.test(x.getAttribute('href'))?'&mode=reg':'';
+        x.setAttribute('href', m[1]+'login.html?next='+nxt.replace(/^\//,'')+keep);
+        x.dataset.u4next='1';
+      });
+    }catch(e){}
+    if(hdr&&hdr.querySelector('a[href*="login.html"]')) return;   /* 已有靜態登入／註冊 → 不再插第二顆 */
     /* 2026-12-01 孝瓏：左上要「登入 ｜ 註冊」→ 這頁沒有靜態按鈕時，動態長一組在最右（淺色純文字樣式） */
     if(nav.querySelector('.authchip')){   /* 重畫：先移除舊的（含註冊），避免重複 */
       nav.querySelectorAll('.authchip').forEach(function(o){ o.parentNode.removeChild(o); });
@@ -539,7 +559,7 @@ function openWin(u){
     if(!on && !nav.querySelector('.authchip.reg')){
       var reg=document.createElement('a');
       reg.className='authchip reg navbtn';
-      reg.href=root+'login.html?mode=reg';
+      reg.href=root+'login.html?mode=reg&next='+nxt;
       reg.textContent='註冊';
       reg.title='註冊會員';
       reg.dataset.u4done='1';
@@ -547,6 +567,16 @@ function openWin(u){
       if(spReg) nav.insertBefore(reg,spReg); else nav.appendChild(reg);
     }
     if(on){ var oldReg=nav.querySelector('.authchip.reg'); if(oldReg) oldReg.parentNode.removeChild(oldReg); }
+    var a=document.createElement('a');
+    a.className='authchip';
+    a.href=root+(on?'member.html':('login.html?next='+nxt));
+    a.textContent=on?'登出':'登入';
+    a.title=on?('已登入：'+who+'（按一下登出）'):'登入會員';
+    a.style.cssText='display:inline-flex;align-items:center;gap:6px;text-decoration:none;'
+      +'border:1px solid '+(on?'#cfe9d8':'#cfd8e3')+';background:'+(on?'#f0faf3':'#fff')+';'
+      +'color:'+(on?'#15803d':'#1f2733')+';'+(on?'font-weight:600;':'')
+      +'border-radius:10px;padding:9px 14px;font-size:14px;white-space:nowrap';
+    var sp=nav.querySelector('.navsearch');
     if(on){
       /* 2026-12-02 孝瓏：已登入 → 「登入／註冊」換成「我的名字 ▾」；箭頭點開有「個人資料／登出」 */
       a=document.createElement('div');

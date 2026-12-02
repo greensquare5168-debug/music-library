@@ -86,7 +86,7 @@
   <a class="site-name" href="index.html">知識平台網</a><div><a class="brand" href="index.html">圖書館音樂研究所</a>
   </div>
   <nav class="topnav"><a class="navbtn" href="https://greensquare5168-debug.github.io/multi-language/">語言學習區</a><a class="navbtn" href="知識補給站/index.html">知識補給站</a></nav>
-  <nav class="topnav navgrp"><a class="navbtn" href="login.html">登入</a><span class="navsep">|</span><a class="navbtn" href="login.html?mode=reg">註冊</a></nav>
+  <nav class="topnav navgrp"><a class="navbtn" href="login.html?next=member.html">登入</a><span class="navsep">|</span><a class="navbtn" href="login.html?mode=reg&amp;next=member.html">註冊</a></nav>
 </div></header>
 
 <main class="wrap">
@@ -180,7 +180,15 @@ const EYE_OFF = '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><pat
 const $ = id => document.getElementById(id);
 const form = $('authForm'), msg = $('msg'), btn = $('submitBtn');
 const qs = new URLSearchParams(location.search);
-const NEXT = qs.get('next') || 'member.html';
+/* 2026-12-02 孝瓏：登入後要回「登入前那一頁」（例：在音樂圖書館按登入 → 登入後還在音樂圖書館）
+   next = 站內相對路徑（可含中文）；沒帶 next 才回會員中心 */
+let NEXT = (qs.get('next') || '').trim();
+if (NEXT){
+  try { NEXT = decodeURIComponent(NEXT); } catch(e){}
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(NEXT) || NEXT.indexOf('..') === 0) NEXT = '';  /* 只收站內相對路徑 */
+}
+if (!NEXT) NEXT = 'member.html';
+function encodeNext(p){ return p.split('/').map(function(s){ return encodeURIComponent(s); }).join('/'); }
 let mode = 'login';
 
 /* ---------- 訊息 ---------- */
@@ -308,7 +316,7 @@ function renderSigned(session){
     location.href = 'login.html';
   };
 }
-function go(){ location.href = NEXT; }
+function go(){ location.href = encodeNext(NEXT); }
 
 /* ---------- 表單送出 ---------- */
 form.addEventListener('submit', async (ev) => {
@@ -392,7 +400,7 @@ async function maybeRecovery(){
 /* ---------- 第三方登入 ---------- */
 function oauthLogin(provider, label){
   if (!OK || !sb) { showMsg('目前無法登入 —— 尚未連上後端資料庫'); return; }
-  const redirectTo = location.origin + location.pathname.replace(/login\.html$/, '') + NEXT;
+  const redirectTo = location.origin + location.pathname.replace(/login\.html$/, '') + encodeNext(NEXT);
   sb.auth.signInWithOAuth({ provider, options: { redirectTo } })
     .then(({ error }) => { if (error) showMsg(tr(error)); })
     .catch(e => showMsg(tr(e)));
