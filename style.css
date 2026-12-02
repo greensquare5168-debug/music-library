@@ -2185,3 +2185,20 @@ html body header.site-head .head-row .site-name{left:24px}
   .site-head .head-row>div{left:calc(33vw - 143px) !important}
   .site-head .head-row>nav.topnav:not(.navgrp){left:calc(33vw - 143px + 136px) !important}
 }
+/* ===== 2026-12-02 12:15 孝瓏：「還沒有完全在中間部分的左邊，再調」=====
+   意即整組要緊貼著頁面中線的左側 → 整組右緣貼在 50%（中心線）左邊留 12px 間距 */
+@media(min-width:1101px){
+  .site-head .head-row>div{left:calc(50vw - 328px) !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){left:calc(50vw - 328px + 136px) !important}
+}
+/* 微調：整組右緣再往右 40px，貼近中線（僅留 ~8px 呼吸） */
+@media(min-width:1101px){
+  .site-head .head-row>div{left:calc(50vw - 288px) !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){left:calc(50vw - 288px + 136px) !important}
+}
+/* 再修：1950px 以上寬螢幕 50vw 會超出 max-width 1420 的 wrap → 改用「介於 50% 與 50vw」的算法
+   直接以 head-row 寬度為基準，整組右緣貼 head-row 中線左側 8px */
+@media(min-width:1101px){
+  .site-head .head-row>div{left:calc(50% - 288px) !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){left:calc(50% - 288px + 136px) !important}
+}
