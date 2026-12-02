@@ -2167,3 +2167,21 @@ html body header.site-head .head-row .site-name{left:24px}
 .site-head .head-row>nav.topnav:not(.navgrp) .navbtn{
   display:inline-flex !important;align-items:center !important;justify-content:center !important;
   height:42px !important;line-height:1.4 !important;box-sizing:border-box !important}
+/* ===== 2026-12-02 11:20 孝瓏：「三個按鈕要移到頁眉中間的左側」=====
+   整組（品牌＋語言學習區＋知識補給站）往左移到 30% 位置（頁面中心的左側）；登入|註冊仍靠右 */
+@media(min-width:1101px){
+  .site-head .head-row>div{left:30% !important;transform:translateX(-73px) !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){left:30% !important;transform:translateX(83px) !important}
+}
+/* 座標修正：30% 是相對 head-row（max-width 1420 的 wrap）→ 改用 50vw 基準算，讓整組中心落在視窗 40% 處
+   品牌 div 左緣 = 40vw - 143px（品牌 128 + 8 + 86 + 8 + 86 = 316 寬，中心 +158；div 寬 128 → -143） */
+@media(min-width:1101px){
+  .site-head .head-row>div{left:calc(40vw - 143px) !important;transform:none !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){left:calc(40vw - 143px + 136px) !important;transform:none !important}
+}
+/* 位置微調：整組中心再往左到視窗 33%（頁面中心 50% 的左側，但三顆仍連在一起）
+   div 左緣 = 33vw - 143px */
+@media(min-width:1101px){
+  .site-head .head-row>div{left:calc(33vw - 143px) !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){left:calc(33vw - 143px + 136px) !important}
+}
