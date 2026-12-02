@@ -2153,3 +2153,11 @@ html body header.site-head .head-row .site-name{left:24px}
   .site-head{padding:16px 0 !important}
   .site-head .wrap.head-row{height:auto !important;margin:0 !important}
 }
+/* ===== 2026-12-02 11:15 孝瓏：頁首三顆按鈕（圖書館音樂研究所／語言學習區／知識補給站）不要加框 =====
+   只針對 .site-head（頁首）內的 .brand/.navbtn；左側「音樂圖書館／使用公司」在 .sidebtns / #u4-sidebtns，不受影響 */
+.site-head .head-row .brand,
+.site-head .head-row>nav.topnav:not(.navgrp) .navbtn{
+  background:transparent !important;border:0 !important;border-radius:0 !important;
+  box-shadow:none !important;padding:0 8px !important}
+.site-head .head-row .brand:hover,
+.site-head .head-row>nav.topnav:not(.navgrp) .navbtn:hover{background:transparent !important}
