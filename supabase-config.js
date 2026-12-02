@@ -6,3 +6,5 @@
    ============================================================ */
 window.SUPABASE_URL = 'https://lgsijyfahyoceicqehwf.supabase.co';
 window.SUPABASE_ANON_KEY = 'sb_publishable_O_se8emP48TwCIZ3e79Hrw_0e6Y0s4D';
+
+/* cache-bust 20261202T163527 */
