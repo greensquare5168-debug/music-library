@@ -225,7 +225,7 @@ function setMode(m){
   $('nameField').style.display = login ? 'none' : 'block';
   $('pwd2Field').style.display = login ? 'none' : 'block';
   $('cardTitle').textContent = login ? '會員登入' : '註冊會員';
-  $('cardSub').textContent = login ? '' : '填好就能開始，資料存在雲端';
+  $('cardSub').textContent = '';
   btn.textContent = login ? '登入' : '建立帳號';
   $('pwd').setAttribute('autocomplete', login ? 'current-password' : 'new-password');
   $('pwd').placeholder = login ? '密碼' : '設定密碼（至少 6 碼）';
