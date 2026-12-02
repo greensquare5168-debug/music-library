@@ -460,31 +460,6 @@ function openWin(u){
   window.addEventListener('resize', function(){ if(window.innerWidth>860) close(); });
 })();
 
-/* ---------- 2026-12-02 13:20 孝瓏：頁首三顆文字按鈕「當前單元」變綠 ----------
-   圖書館音樂研究所（品牌）／語言學習區／知識補給站 —— 在哪一區就哪一顆綠，其餘黑。 */
-(function(){
-  try{
-    var p; try{ p = decodeURIComponent(location.pathname); }catch(e){ p = location.pathname; }
-    var h = document.querySelector('.site-head .head-row'); if(!h) return;
-    var brand = h.querySelector('.brand');
-    var navs = h.querySelectorAll('nav.topnav:not(.navgrp) a.navbtn');
-    var cur = 'lib';
-    /* 先看品牌連結指到的路徑深度（深層頁的品牌 href 會是 ../../../index.html → 也要算） */
-    var langRe = /語言學習區|multi-language/;
-    if(langRe.test(p)) cur = 'lang';
-    else if(p.indexOf('知識補給站') >= 0) cur = 'know';
-    else if(/member\.html/.test(p)) cur = 'none';   /* 會員中心不是首頁三顆之一 → 三顆全黑 */
-    else if(p.indexOf('/music-library/') >= 0 || p.indexOf('罐頭音樂研究所') >= 0) cur = 'lib';
-    if(brand) brand.classList.toggle('current', cur === 'lib');
-    Array.prototype.forEach.call(navs, function(a){
-      var t = (a.textContent || '').trim();
-      var isLang = /語言學習區/.test(t) || /multi-language/.test(a.getAttribute('href') || '');
-      var isKnow = /知識補給站/.test(t);
-      a.classList.toggle('current', (cur === 'lang' && isLang) || (cur === 'know' && isKnow));
-    });
-  }catch(e){}
-})();
-
 /* 音樂圖書館：右上隱藏「語言學習區」「知識補給站」（全站；2026-11-11 孝瓏：分開） */
 (function(){
   var p;

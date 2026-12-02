@@ -2209,14 +2209,3 @@ html body header.site-head .head-row .site-name{left:24px}
   .site-head .head-row>div{left:calc(max(190px, 50vw - 480px) - max(0px, (100vw - 1420px)/2) - 24px + 31px) !important;transform:none !important}
   .site-head .head-row>nav.topnav:not(.navgrp){left:calc(max(190px, 50vw - 480px) - max(0px, (100vw - 1420px)/2) + 7px + 136px) !important;transform:none !important}
 }
-
-/* ===== 2026-12-02 13:20 孝瓏：頁首三顆「文字按鈕」當前單元要變綠、其他保持黑 =====
-   規則：在「圖書館音樂研究所」任一頁 → 品牌字綠；語言學習區／知識補給站同理；其他兩顆維持 #1f2733
-   掛勾：app.js 依所在路徑給對應元素加 .current（brand 用 .brand.current，另兩顆用 .navbtn.current） */
-.site-head .head-row .brand,
-.site-head .head-row>nav.topnav:not(.navgrp) .navbtn{color:var(--fg) !important}
-.site-head .head-row .brand.current,
-.site-head .head-row .brand.current:hover,
-.site-head .head-row>nav.topnav:not(.navgrp) .navbtn.current,
-.site-head .head-row>nav.topnav:not(.navgrp) .navbtn.current:hover{
-  color:var(--link) !important;font-weight:700 !important}
