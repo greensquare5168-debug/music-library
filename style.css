@@ -2070,3 +2070,65 @@ body .sidebtns .navbtn.on{
   .site-head .head-row::before{display:none}
   .site-name{font-size:16px !important;margin-right:8px !important;letter-spacing:0 !important}
 }
+
+/* ===== 2026-12-02 11:10 孝瓏：「知識平台網要在整個頁首的最左邊，不是中間部分的左邊」=====
+   做法：品牌 div（名稱＋按鈕）維持置中計算，但把 <span class="site-name"> 用絕對定位拉到頁首最左緣 24px
+   （實測：1440px 時相對品牌 div 為 left:-626px；品牌 div 中心固定 → 各寬度皆對齊 wrap padding 24px） */
+/* 名稱用 position:fixed 貼視窗左緣（不受品牌 div absolute 影響）；頁首高 83px、元素 42px → top:20px */
+@media(min-width:1101px){
+  .site-name{position:fixed !important;left:24px !important;top:20px !important;
+    transform:none !important;margin:0 !important;z-index:50}
+}
+@media(min-width:1101px){
+  /* 品牌 div 只放按鈕 → 回到單純置中；三顆按鈕中心＝視窗中心 */
+  .site-head .head-row>div:first-child{left:calc(50vw - 73px) !important;transform:translate(0,-50%) !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){left:calc(50vw - 73px + 156px) !important;transform:translate(0,-50%) !important;margin-left:0 !important}
+}
+/* 1101px 以下沿用流排版（名稱與按鈕同一行、自然靠左） */
+@media(max-width:1100px){.site-name{position:static !important;transform:none !important;top:auto !important;left:auto !important;font-size:16px;margin-right:8px}}
+@media(max-width:860px){.site-name{font-size:14px;letter-spacing:0;margin-right:6px}}
+
+/* ===== 2026-12-02 11:20 最終修正（覆蓋上面同名規則）：
+   名稱用 fixed 貼視窗左緣 24px；三顆按鈕用 fixed 以「視窗中心」定位 → 兩者互不干擾、滾動時都跟著 sticky 頁首 */
+@media(min-width:1101px){
+  .site-name{position:fixed !important;left:24px !important;top:20px !important;transform:none !important;margin:0 !important;z-index:50}
+  .site-head .head-row>div:first-child{position:fixed !important;left:calc(50vw - 738px) !important;top:20px !important;
+    transform:none !important;margin:0 !important;z-index:50}
+  .site-head .head-row>nav.topnav:not(.navgrp){position:fixed !important;left:calc(50vw - 582px) !important;top:20px !important;
+    transform:none !important;margin:0 !important;z-index:50;display:flex;align-items:center;gap:8px}
+  .site-head .head-row>nav.topnav.navgrp{position:fixed !important;right:24px !important;top:20px !important;
+    transform:none !important;margin:0 !important;z-index:50}
+}
+/* 修正視窗寬 vs 佈局寬（有捲軸時 50vw≠內容中心）→ 改用 left:50% + translateX，並讓 fixed 相對於視窗正常運作 */
+@media(min-width:1101px){
+  .site-head .head-row>div:first-child{position:fixed !important;left:50% !important;top:20px !important;
+    transform:translateX(-369px) !important;margin:0 !important;z-index:50}
+  .site-head .head-row>nav.topnav:not(.navgrp){position:fixed !important;left:50% !important;top:20px !important;
+    transform:translateX(-213px) !important;margin:0 !important;z-index:50;display:flex;align-items:center;gap:8px}
+}
+/* 最終座標校正（實測：translateX 需 +190px 才會落在視窗中心；名稱 fixed left:24 生效正常） */
+@media(min-width:1101px){
+  .site-head .head-row>div:first-child{transform:translateX(-179px) !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){transform:translateX(-23px) !important}
+  .site-name{left:24px !important;top:20px !important;transform:none !important}
+}
+/* 名稱 fixed 的 left 被前一條 24px 覆蓋？實測仍跟著品牌 div 走 → 用 !important + 更高特異度鎖死 */
+html body header.site-head .head-row .site-name{left:24px}
+@media(min-width:1101px){
+  html body .site-head .head-row>div:first-child>span.site-name{position:fixed !important;left:24px !important;top:20px !important;
+    transform:none !important;margin:0 !important;z-index:60 !important}
+}
+
+/* ===== 2026-12-02 11:40 定案：名稱在最左，三顆按鈕置中，登入|註冊靠右 =====
+   ⚠️ 注意：span.site-name 移到 header 直屬後，原 `div:first-child` 選擇器全部失效 → 改用 `>div` */
+@media(min-width:1101px){
+  .site-name{position:absolute !important;left:24px !important;top:20px !important;transform:none !important;margin:0 !important;z-index:60 !important}
+  .site-head .head-row>div{position:absolute !important;left:50% !important;top:20px !important;transform:translateX(-73px) !important;margin:0 !important;z-index:50}
+  .site-head .head-row>nav.topnav:not(.navgrp){position:absolute !important;left:50% !important;top:20px !important;transform:translateX(83px) !important;margin:0 !important;z-index:50;display:flex;align-items:center;gap:8px}
+  .site-head .head-row>nav.topnav.navgrp{position:absolute !important;left:auto !important;right:24px !important;top:20px !important;transform:none !important;margin:0 !important;z-index:50}
+  .site-head .head-row::before{display:block !important;content:"";height:42px;width:100%}
+}
+@media(max-width:1100px){
+  .site-name{position:static !important;transform:none !important;font-size:16px;margin-right:8px}
+  .site-head .head-row>div{position:static !important;transform:none !important;left:auto !important}
+}
