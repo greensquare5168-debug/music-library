@@ -63,7 +63,7 @@
   /* 卡片置中改用 text-align（inline-block + 父層居中）：flex 的 justify-content 在本頁被其他規則干擾，實測無效 */
 </style><script>window.goatcounter=window.goatcounter||{};window.goatcounter.path=function(p){return p;};</script>
 <script data-goatcounter="https://bob51688.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-</head>
+<style>#cardSub:empty{display:none}</style></head>
 <body>
 
 
@@ -83,7 +83,7 @@
           <button id="tabReg" type="button">註冊</button>
         </div>
         <h1 id="cardTitle">會員登入</h1>
-        <div class="sub" id="cardSub">一個帳號，通行全站</div>
+        <div class="sub" id="cardSub"></div>
 
         <form id="authForm" novalidate>
           <div class="field" id="nameField" style="display:none">
@@ -190,7 +190,7 @@ function setMode(m){
   $('nameField').style.display = login ? 'none' : 'block';
   $('pwd2Field').style.display = login ? 'none' : 'block';
   $('cardTitle').textContent = login ? '會員登入' : '註冊會員';
-  $('cardSub').textContent = login ? '一個帳號，通行全站' : '填好就能開始，資料存在雲端';
+  $('cardSub').textContent = login ? '' : '填好就能開始，資料存在雲端';
   btn.textContent = login ? '登入' : '建立帳號';
   $('pwd').setAttribute('autocomplete', login ? 'current-password' : 'new-password');
   $('pwd').placeholder = login ? '請輸入密碼' : '設定密碼（至少 6 碼）';
