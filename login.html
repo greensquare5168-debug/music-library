@@ -114,21 +114,21 @@
 
         <div class="or">或</div>
 
-        <form id="authForm" novalidate>
+        <form id="authForm" novalidate autocomplete="off">
           <div class="field" id="nameField" style="display:none">
             <label class="sr-only" for="name">暱稱</label>
-            <div class="inp"><input id="name" name="name" type="text" maxlength="16" autocomplete="nickname" aria-label="暱稱" placeholder="要怎麼稱呼你？"></div>
+            <div class="inp"><input id="name" name="name" type="text" maxlength="16" autocomplete="off" aria-label="暱稱" placeholder="要怎麼稱呼你？"></div>
           </div>
 
           <div class="field">
             <label class="sr-only" for="email">電子郵件</label>
-            <div class="inp"><input id="email" name="email" type="email" autocomplete="username" aria-label="電子郵件" placeholder="電子郵件" required></div>
+            <div class="inp"><input id="email" name="email" type="email" autocomplete="off" aria-label="電子郵件" placeholder="電子郵件" required></div>
           </div>
 
           <div class="field">
             <label class="sr-only" for="pwd">密碼</label>
             <div class="inp">
-              <input id="pwd" name="pwd" type="password" autocomplete="current-password" aria-label="密碼" placeholder="密碼" required>
+              <input id="pwd" name="pwd" type="password" autocomplete="new-password" aria-label="密碼" placeholder="密碼" required>
               <button class="eye" type="button" id="eye" aria-label="顯示密碼"><svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg></button>
             </div>
           </div>
@@ -178,6 +178,24 @@ let mode = 'login';
 
 /* ---------- 訊息 ---------- */
 function showMsg(t, kind){ msg.className = 'msg ' + (kind || 'err'); msg.textContent = t; }
+// 2026-12-02 孝瓏：重新整理後輸入框不應保留先前打的字
+document.addEventListener('DOMContentLoaded', function(){
+  ['name','email','pwd','pwd2'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  syncEye(false);
+});
+window.addEventListener('pageshow', function(){
+  ['name','email','pwd','pwd2'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  var p = document.getElementById('pwd'), p2 = document.getElementById('pwd2');
+  if (p) p.type = 'password';
+  if (p2) p2.type = 'password';
+  syncEye(false);
+});
 function clearMsg(){ msg.className = 'msg'; msg.textContent = ''; }
 
 /* ---------- 錯誤翻譯 ---------- */
