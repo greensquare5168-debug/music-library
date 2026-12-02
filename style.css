@@ -2132,3 +2132,24 @@ html body header.site-head .head-row .site-name{left:24px}
   .site-name{position:static !important;transform:none !important;font-size:16px;margin-right:8px}
   .site-head .head-row>div{position:static !important;transform:none !important;left:auto !important}
 }
+/* ===== 2026-12-02 11:12 孝瓏：「頁首所有東西都偏頁首下了，請調整至中間」=====
+   原因：.site-head padding 20px 0 + head-row 內元素 top:20px 絕對定位 → 疊出 40px，造成偏下
+   修法：頁首 padding-top 歸零，元素 top 統一 20px（頁首總高 82px、元素垂直居中） */
+@media(min-width:1101px){
+  .site-head{padding-top:0 !important}
+  .site-name{top:20px !important}
+  .site-head .head-row>div{top:20px !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){top:20px !important}
+  .site-head .head-row>nav.topnav.navgrp{top:20px !important}
+  .site-head .head-row::before{height:82px !important}
+}
+@media(min-width:1101px){
+  .site-head{padding-top:0 !important;padding-bottom:0 !important}
+  .site-head .wrap.head-row{height:82px !important;padding-top:0 !important;padding-bottom:0 !important;margin-top:0 !important;margin-bottom:0 !important}
+  .site-head .head-row::before{height:82px !important;display:block !important}
+}
+/* 手機/平板（≤1100px）：頁首我有覆蓋 padding=0 → 補回上下留白，兩排不貼底 */
+@media(max-width:1100px){
+  .site-head{padding:16px 0 !important}
+  .site-head .wrap.head-row{height:auto !important;margin:0 !important}
+}
