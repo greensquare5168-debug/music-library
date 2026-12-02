@@ -179,14 +179,9 @@ let mode = 'login';
 /* ---------- 訊息 ---------- */
 function showMsg(t, kind){ msg.className = 'msg ' + (kind || 'err'); msg.textContent = t; }
 // 2026-12-02 孝瓏：重新整理後輸入框不應保留先前打的字
-document.addEventListener('DOMContentLoaded', function(){
-  ['name','email','pwd','pwd2'].forEach(function(id){
-    var el = document.getElementById(id);
-    if (el) el.value = '';
-  });
-  syncEye(false);
-});
-window.addEventListener('pageshow', function(){
+// 不能只在 DOMContentLoaded 清：瀏覽器會在「載入後」才回填（bfcache / 自動完成），
+// 因此這裡做三重清空：立即、DOMContentLoaded、load、pageshow，並監聽第一次輸入前的自動填入。
+function clearAuthFields(){
   ['name','email','pwd','pwd2'].forEach(function(id){
     var el = document.getElementById(id);
     if (el) el.value = '';
@@ -194,8 +189,15 @@ window.addEventListener('pageshow', function(){
   var p = document.getElementById('pwd'), p2 = document.getElementById('pwd2');
   if (p) p.type = 'password';
   if (p2) p2.type = 'password';
-  syncEye(false);
-});
+  if (typeof syncEye === 'function') syncEye(false);
+}
+if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', clearAuthFields);
+} else {
+  clearAuthFields();
+}
+window.addEventListener('load', function(){ clearAuthFields(); setTimeout(clearAuthFields, 120); });
+window.addEventListener('pageshow', function(){ clearAuthFields(); setTimeout(clearAuthFields, 120); });
 function clearMsg(){ msg.className = 'msg'; msg.textContent = ''; }
 
 /* ---------- 錯誤翻譯 ---------- */
