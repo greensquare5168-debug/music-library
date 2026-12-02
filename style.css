@@ -2008,6 +2008,24 @@ body .sidebtns .navbtn.on{
 .site-head .head-row .brand:hover{background:var(--card2) !important;text-decoration:none !important}
 @media(max-width:860px){.site-head .head-row .brand{font-size:12px !important;padding:0 8px !important}}
 
+/* ===== 2026-12-02 10:55 孝瓏：「只要頁首左邊加入『知識平台網』五個字就行」 =====
+   做法：品牌 div 內在「圖書館音樂研究所」按鈕前面加 <span class="site-name">
+   品牌 div 本來就 absolute 置中整組（10:16 版），所以「知識平台網 + 三顆按鈕」合起來仍整組置中，不會歪 */
+.site-head .head-row>div:first-child{display:flex !important;align-items:center !important}
+.site-name{display:-webkit-inline-box;display:inline-flex;align-items:center;height:42px;
+  margin-right:12px;white-space:nowrap;font-size:18px;font-weight:700;letter-spacing:1px;
+  color:var(--fg);text-decoration:none}
+/* 品牌 div 現在左邊多了「知識平台網」→ 品牌整塊本身也靠左移（名稱寬約 135px），
+   並把語言學習區/知識補給站再往右推，讓「名稱＋三顆按鈕」合起來在頁首正中間（實測 1440px） */
+@media(max-width:1100px){.site-name{font-size:16px;margin-right:8px}}
+/* 精準置中：(名稱+品牌按鈕) 與 (語言學習區+知識補給站) 中間留 10px，合起來的中心＝50% */
+@media(min-width:861px){
+  .site-head .head-row>div:first-child{left:calc(50% - 155px) !important;transform:translate(0,-50%) !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){left:calc(50% - 25px) !important;transform:translate(0,-50%) !important;margin-left:0 !important}
+}
+.site-head .head-row>div:first-child .brand{white-space:nowrap !important}
+@media(max-width:860px){.site-name{font-size:14px;letter-spacing:0;margin-right:6px}}
+
 /* ===== 2026-12-02 10:16 孝瓏：「圖書館音樂研究所、語言學習區、知識補給站」三顆按鈕要放頁首中間 =====
    從「品牌靠左」改成「三顆同一組、整組置中」；登入|註冊維持靠右。
    做法（純 CSS，不改 22,395 個 html）：
@@ -2033,4 +2051,22 @@ body .sidebtns .navbtn.on{
   .site-head .head-row>nav.topnav:not(.navgrp),
   .site-head .head-row>nav.topnav.navgrp{position:static !important;transform:none !important;margin:0 !important}
   .site-head .head-row::before{display:none}
+}
+
+/* ===== 2026-12-02 11:0x 最終版：「知識平台網」+ 三顆按鈕合起來在頁首正中間（覆蓋前面所有定位補丁）=====
+   實測（1440px）：名稱 95px + 間距 12 + 品牌按鈕 146 + 間距 10 + 兩顆按鈕 216 → 整組 479px
+   名稱左緣 = 50% - 239.5px；語言學習區起點 = 50% - 239.5 + 95 + 12 + 146 + 10 */
+@media(min-width:861px){
+  .site-head .head-row>div:first-child{left:calc(50% - 232px) !important;transform:translate(0,-50%) !important;position:absolute !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){left:calc(50% - 232px + 263px) !important;transform:translate(0,-50%) !important;margin-left:0 !important;position:absolute !important}
+}
+/* 手機/平板（≤1100px）：電腦版三顆按鈕的絕對定位在窄螢幕會互相擠 → 改成一般流排版
+   名稱＋品牌按鈕在第一行（靠左），語言學習區/知識補給站自然接在右邊，登入|註冊換到下一行 */
+@media(max-width:1100px){
+  .site-head .head-row{flex-wrap:wrap !important}
+  .site-head .head-row>div:first-child{position:static !important;transform:none !important;left:auto !important;margin:0 !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){position:static !important;transform:none !important;left:auto !important;margin:0 0 0 8px !important}
+  .site-head .head-row>nav.topnav.navgrp{position:static !important;transform:none !important;right:auto !important;margin:0 0 0 auto !important}
+  .site-head .head-row::before{display:none}
+  .site-name{font-size:16px !important;margin-right:8px !important;letter-spacing:0 !important}
 }
