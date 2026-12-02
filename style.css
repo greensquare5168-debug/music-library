@@ -1974,3 +1974,10 @@ body .sidebtns .navbtn.on{
     border:1px solid var(--link) !important;
   }
 }
+
+/* ===== 2026-12-02 09:22 孝瓏「登入和註冊中間要有直線」 =====
+   首頁 navgrp 之前漏了 navsep（空白換行），補上並統一：深灰 1px、與文字同高、左右對稱留白 */
+.head-row .navgrp .navsep{display:inline-flex !important;align-items:center;justify-content:center;align-self:center;
+  width:1px !important;height:14px !important;margin:0 10px !important;padding:0 !important;
+  background:#6b7280 !important;color:transparent !important;font-size:0 !important;line-height:0 !important;
+  overflow:hidden;border-radius:1px;flex:0 0 auto}
