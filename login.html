@@ -148,7 +148,7 @@
 
           <button class="btn-main" type="submit" id="submitBtn">登入</button>
           <div class="msg" id="msg" role="alert"></div>
-          <div class="switch-mode" id="switchMode">還沒有帳號？<a href="login.html?mode=reg" id="toReg">建立新帳號</a></div>
+          <div class="switch-mode" id="switchMode">還沒有帳號？<a href="login.html?mode=reg" >建立新帳號</a></div>
         </form>
       </div>
 
@@ -231,22 +231,28 @@ function setMode(m){
   $('forgot').style.visibility = login ? 'visible' : 'hidden';
   var sw = $('switchMode');
   if (sw){
-    sw.innerHTML = login ? '還沒有帳號？<a href="login.html?mode=reg" id="toReg">建立新帳號</a>'
-                         : '已經有帳號了？<a href="login.html" id="toReg">直接登入</a>';
+    sw.innerHTML = login ? '還沒有帳號？<a href="login.html?mode=reg" >建立新帳號</a>'
+                         : '已經有帳號了？<a href="login.html">直接登入</a>';
     sw.style.display = '';
   }
   clearMsg();
 }
 
-/* 2026-12-02 孝瓏：登入按鈕下方「建立新帳號？」→ 切到註冊畫面（不重載，避免輸入被清） */
+/* 2026-12-02 孝瓏：登入按鈕下方「建立新帳號？」＋右上角「登入／註冊」都用這裡切換
+   注意：不能用 id="toReg" 判斷 → 切換後 old.innerHTML 重寫，且 id 檢查會誤抓「登入」連結 */
 document.addEventListener('click', function(e){
-  var a = e.target.closest && e.target.closest('#switchMode a, #toReg');
+  var a = e.target.closest && e.target.closest('.switch-mode a, .navgrp a');
   if (!a) return;
+  if (!/^login\.html/.test(a.getAttribute('href') || '')) return;
   e.preventDefault();
   var goReg = /mode=reg/.test(a.getAttribute('href') || '');
   setMode(goReg ? 'reg' : 'login');
   try { history.replaceState(null, '', goReg ? 'login.html?mode=reg' : 'login.html'); } catch(err){}
-  ($(goReg ? 'name' : 'email') || $('email')).focus();
+  ($('email') || $('pwd')).focus();
+});
+/* 手動改網址 / 上一頁回到 ?mode=reg → 也要切回註冊 */
+window.addEventListener('popstate', function(){
+  setMode((new URLSearchParams(location.search).get('mode') === 'reg') ? 'reg' : 'login');
 });
 
 const EYE_OPEN = '<svg class="eyeico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
