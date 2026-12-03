@@ -2373,3 +2373,10 @@ a.site-name:hover{text-decoration:none !important;opacity:.75}
   .site-head .head-row{min-height:64px !important;padding:0 10px !important}
 }
 /* cache-bust 20261203T2030 */
+/* ===== 2026-12-03 20:26 孝瓏：只有「知識平台網」可以用大字粗體；「圖書館音樂研究所」要跟語言學習區/知識補給站同樣格式（15px、一般字重） ===== */
+@media(min-width:1101px){
+  .site-head .head-row>div a.brand{
+    font-size:15px !important;font-weight:400 !important;letter-spacing:normal !important;padding:10px 2px !important}
+  .site-head .head-row>div a.brand:hover{color:var(--link) !important}
+}
+/* cache-bust 20261203T2030b */
