@@ -2312,3 +2312,64 @@ a.site-name:hover{text-decoration:none !important;opacity:.75}
 /* 2026-12-02 21:00 孝瓏：登入後「登入/註冊」與中間直線要完全消失（inline style 被 !important 蓋掉 → 用 class 最高優先） */
 .head-row .navgrp .navsep.is-hidden,
 .head-row .navgrp .navsep[style*="none"]{display:none !important}
+
+/* ===== 2026-12-03 20:2x 孝瓏：頁首改成「這種」版面（參考截圖）=====
+   目標：知識平台網（最左）｜ 圖書館音樂研究所・語言學習區・知識補給站（緊接在右）｜ 最右 名字▾/登入|註冊
+   做法：取消先前「品牌置中 + 散開」的所有 absolute / fixed 定位，頁首回到單純 flex 三段式。
+   只影響 >=1101px 桌機；手機版維持原有規則。 */
+@media(min-width:1101px){
+  .site-head{padding:0 !important}
+  .site-head>.wrap{max-width:1420px !important}
+  .site-head .head-row{
+    display:flex !important;align-items:center !important;justify-content:flex-start !important;
+    gap:0 !important;min-height:66px !important;padding:0 8px !important;position:relative !important}
+  .site-head .head-row::before{display:none !important;height:0 !important}
+
+  /* ① 知識平台網：靜態、最左、粗體 20px */
+  .site-head .head-row .site-name,
+  html body .site-head .head-row .site-name,
+  html body header.site-head .head-row .site-name{
+    position:static !important;left:auto !important;top:auto !important;transform:none !important;
+    margin:0 30px 0 0 !important;font-size:20px !important;font-weight:700 !important;letter-spacing:.5px !important;
+    height:auto !important;z-index:auto !important}
+
+  /* ② 品牌「圖書館音樂研究所」：緊接名稱右邊（不再置中） */
+  .site-head .head-row>div{position:static !important;left:auto !important;top:auto !important;
+    transform:none !important;margin:0 !important;display:flex !important;align-items:center !important;order:0 !important}
+
+  /* ③ 語言學習區 / 知識補給站：接在品牌後面 */
+  .site-head .head-row>nav.topnav:not(.navgrp){
+    position:static !important;left:auto !important;right:auto !important;top:auto !important;
+    transform:none !important;margin:0 0 0 26px !important;display:flex !important;align-items:center !important;
+    gap:26px !important;z-index:auto !important}
+
+  /* ④ 登入|註冊 / 名字▾：靠最右 */
+  .site-head .head-row>nav.topnav.navgrp{
+    position:static !important;left:auto !important;right:auto !important;top:auto !important;
+    transform:none !important;margin:0 0 0 auto !important;z-index:auto !important}
+
+  /* ⑤ 導覽文字：不畫框、不畫底線，滑過變綠（沿用既有 hover 規則） */
+  .site-head .topnav a.navbtn,
+  .site-head .head-row>div a.brand{
+    border:0 !important;background:transparent !important;border-radius:0 !important;
+    box-shadow:none !important;padding:10px 2px !important;font-size:15px !important;
+    color:var(--fg) !important;font-weight:400 !important;white-space:nowrap !important}
+  .site-head .head-row>div a.brand{font-size:20px !important;font-weight:700 !important;padding:10px 0 !important}
+  .site-head .topnav a.navbtn:hover,
+  .site-head .head-row>div a.brand:hover{
+    background:transparent !important;color:var(--link) !important;text-decoration:none !important}
+  .site-head .topnav a.navbtn.on{
+    background:transparent !important;color:var(--fg) !important;border:0 !important;font-weight:600 !important}
+}
+@media(max-width:1100px){
+  .site-head .head-row .site-name{position:static !important}
+}
+/* cache-bust 20261203T2025 */
+/* ===== 2026-12-03 20:2x 校正：名稱與品牌更緊（截圖基準約 12-14px 間隙）、加檢視鈕時的呼吸感 ===== */
+@media(min-width:1101px){
+  .site-head .head-row .site-name,
+  html body .site-head .head-row .site-name{margin:0 14px 0 0 !important}
+  .site-head .head-row>nav.topnav:not(.navgrp){margin:0 0 0 22px !important;gap:22px !important}
+  .site-head .head-row{min-height:64px !important;padding:0 10px !important}
+}
+/* cache-bust 20261203T2030 */
