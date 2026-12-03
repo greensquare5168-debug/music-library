@@ -2412,3 +2412,68 @@ a.site-name:hover{text-decoration:none !important;opacity:.75}
 [class~="head-row"]>div>[class~="site-name"]{order:1 !important}
 [class~="head-row"]>div>[class~="brand"]{order:2 !important}
 /* cache-bust 20261203T2315 */
+
+/* ===== 2026-12-03 23:40 孝瓏：頁首整體回歸首頁版面（拿掉 12/02 的「名稱 fixed + 中段置中」定位）
+   首頁基準（1440px）：知識平台網@12.5/y25 · 圖書館音樂研究所@145 · 語言學習區@291 · 知識補給站@404 · 登入@1307.5 · 註冊@1378.5 · 頁首高 83px
+   ⚠️ 12/02 那批 absolute/fixed + translateX 規則會把「知識平台網」推到中段（55x px）→ 這裡用更高特異度全部還原成 flex 排列 */
+@media(min-width:1101px){
+  header.site-head .head-row{position:relative !important;display:flex !important;flex-wrap:nowrap !important;align-items:center !important;justify-content:flex-start !important;gap:0 !important;min-height:82px !important;padding:0 10px !important}
+  header.site-head .head-row::before{display:none !important;content:none !important;height:0 !important}
+  header.site-head .head-row>div,header.site-head .head-row>div:first-child{position:static !important;left:auto !important;right:auto !important;top:auto !important;transform:none !important;margin:0 !important;z-index:auto !important;display:flex !important;align-items:center !important;order:2 !important}
+  header.site-head .head-row>nav.topnav:not(.navgrp){position:static !important;left:auto !important;right:auto !important;top:auto !important;transform:none !important;margin:0 0 0 22px !important;z-index:auto !important;display:flex !important;align-items:center !important;gap:22px !important;order:3 !important}
+  header.site-head .head-row>nav.topnav.navgrp{position:static !important;left:auto !important;right:auto !important;top:auto !important;transform:none !important;margin:0 0 0 auto !important;z-index:auto !important;order:4 !important}
+  header.site-head .head-row .site-name,
+  header.site-head .head-row>div>a.site-name,
+  html body header.site-head .head-row .site-name,
+  html body .site-head .head-row>div>a.site-name{
+    position:static !important;left:auto !important;top:auto !important;transform:none !important;
+    order:1 !important;flex:0 0 auto !important;margin:0 14px 0 0 !important;
+    font-size:20px !important;font-weight:700 !important;letter-spacing:.5px !important;height:auto !important;line-height:1.2 !important;
+    color:var(--fg) !important;text-decoration:none !important;white-space:nowrap !important;z-index:auto !important}
+  header.site-head .head-row>div>a.brand{font-size:15px !important;font-weight:400 !important;letter-spacing:normal !important;padding:10px 2px !important}
+  header.site-head .head-row>nav.topnav a.navbtn{font-size:15px !important;font-weight:400 !important;padding:10px 8px !important;border:0 !important;background:transparent !important;box-shadow:none !important;border-radius:0 !important}
+  header.site-head .head-row>nav.topnav.navgrp a.navbtn{padding:10px 2px !important}
+}
+/* cache-bust 20261203T2340 */
+
+@media(min-width:1101px){
+  header.site-head .head-row>div,header.site-head .head-row>div:first-child{margin:0 0 0 14px !important}
+  header.site-head .head-row>nav.topnav:not(.navgrp){margin:0 0 0 22px !important;gap:22px !important}
+  header.site-head .head-row>div>a.brand{padding:10px 2px !important;margin:0 !important}
+  header.site-head .head-row .site-name{display:inline-flex !important;align-items:center !important;line-height:32px !important;margin:0 !important}
+  header.site-head .head-row>div>a.site-name{margin:0 !important;padding:0 !important}
+}
+/* cache-bust 20261203T2345 */
+
+/* 2026-12-03 23:48 細部校正：知識平台網 padding-left 多 14px（舊規則 14px 內距）＋ 垂直位置 y29→y25 */
+@media(min-width:1101px){
+  header.site-head .head-row>div{box-sizing:border-box !important;padding-left:0 !important}
+  header.site-head .head-row>div>a.site-name{line-height:32px !important;padding:0 !important}
+  header.site-head .head-row{min-height:83px !important;align-items:center !important}
+}
+/* cache-bust 20261203T2348 */
+
+/* 2026-12-03 23:52 對齊首頁基準（1440px 實測）：知識平台網 12.5、圖書館 145、語言學習區 291、知識補給站 404、登入 1307.5、註冊 1378.5
+   本頁 .head-row 有 padding 10px + wrap 置中造成 +9px 偏移 → 用 padding-left:0.5px 校正到 12.5 */
+@media(min-width:1101px){
+  header.site-head .head-row{padding-left:0.5px !important;padding-right:10px !important;align-items:flex-start !important}
+  header.site-head .head-row>div{margin-left:29.5px !important}
+  header.site-head .head-row>div>a.site-name{line-height:32px !important;padding:0 !important;margin-top:0 !important}
+  header.site-head .head-row>div>a.brand{line-height:42px !important;padding:0 !important;margin:0 !important}
+  header.site-head .head-row>nav.topnav:not(.navgrp){margin-left:22px !important;gap:22px !important;height:42px !important;align-items:center !important}
+  header.site-head .head-row>nav.topnav.navgrp{align-self:center !important}
+}
+/* cache-bust 20261203T2352 */
+
+/* 2026-12-03 23:56 微調：垂直回到首頁基線（文字 y=20、名稱 y=25）＋ 名稱右鄰品牌 145、導覽 291/404 */
+@media(min-width:1101px){
+  header.site-head .head-row{align-items:center !important;padding-left:0 !important}
+  header.site-head .head-row>div{margin-left:24.5px !important;height:42px !important;align-items:center !important}
+  header.site-head .head-row>div>a.site-name{margin-top:5px !important;line-height:32px !important;height:32px !important}
+  header.site-head .head-row>div>a.brand{line-height:42px !important}
+  header.site-head .head-row>nav.topnav:not(.navgrp){margin-left:22px !important}
+  header.site-head .head-row>nav.topnav.navgrp{align-self:center !important}
+  header.site-head .head-row .site-name{font-size:20px !important;font-weight:700 !important}
+  header.site-head .head-row>nav.topnav.navgrp{align-items:center !important}
+}
+/* cache-bust 20261203T2356 */
