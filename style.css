@@ -2284,6 +2284,26 @@ html body header.site-head .head-row .site-name{left:24px}
   main.wrap .auth-wrap .auth-card{margin:0 auto !important}
 }
 
+
+/* ===== 2026-12-03 23:10 孝瓏：「全站的頁眉統一，以首頁頁眉為基準」
+   ① HTML：全站 22,394 頁已改成與首頁相同的結構與順序
+      知識平台網(粗體大字) → 圖書館音樂研究所 → 語言學習區/知識補給站 → （靠右）登入 | 註冊
+      舊結構：品牌在 <div> 裡、語言學習區常被排到 brandnav 或被隱藏、註冊常缺 mode=reg
+   ② CSS：不論頁面殘留哪種舊結構，一律用 flex 次序統一（不依賴 HTML 完全一致）
+      .head-row 子元素順序：a.site-name(1) → div>a.brand(2) → nav.topnav(3) → nav.navgrp(4)
+   ③ 手機版（≤860px）仍沿用原本縮小字級規則 */
+.site-head .head-row{display:flex !important;flex-wrap:wrap !important;align-items:center !important;justify-content:flex-start !important;gap:16px !important}
+.site-head .head-row>a.site-name{order:1 !important;flex:0 0 auto !important}
+.site-head .head-row>div{order:2 !important;flex:0 1 auto !important;display:flex !important;align-items:center !important;gap:0 !important}
+.site-head .head-row>nav.topnav:not(.navgrp){order:3 !important;flex:0 1 auto !important}
+.site-head .head-row>nav.navgrp{order:4 !important;margin-left:auto !important}
+/* 舊結構把品牌放進同一個 div 時，也要照順序排 */
+.site-head .head-row>div>a.brand{order:2 !important}
+.site-head .head-row>div>a.site-name{order:1 !important}
+@media (max-width:1100px){
+  .site-head .head-row{gap:8px !important}
+}
+
 /* cache-bust 20261202T163527 */
 
 /* ===== 2026-12-02 20:40 孝瓏：已登入時頁首「登入／註冊」→「我的名字 ▾」，點箭頭開「個人資料／登出」 ===== */
@@ -2379,4 +2399,16 @@ a.site-name:hover{text-decoration:none !important;opacity:.75}
     font-size:15px !important;font-weight:400 !important;letter-spacing:normal !important;padding:10px 2px !important}
   .site-head .head-row>div a.brand:hover{color:var(--link) !important}
 }
-/* cache-bust 20261203T2030b */
+/* cache-bust 20261203T2310 */
+
+/* ===== 2026-12-03 23:10 孝瓏：「全站頁眉統一，以首頁為基準」
+   HTML 已全站改成與首頁相同結構（知識平台網 → 圖書館音樂研究所 → 語言學習區/知識補給站 → 登入|註冊靠右）；
+   這一段只做保險：不論殘留哪種舊結構，一律用 flex 次序排好、靠左、登入|註冊靠右。 */
+[class~="head-row"]{display:flex !important;flex-wrap:wrap !important;align-items:center !important;justify-content:flex-start !important;gap:16px !important}
+[class~="head-row"]>[class~="site-name"]{order:1 !important;flex:0 0 auto !important}
+[class~="head-row"]>div{order:2 !important;flex:0 1 auto !important;display:flex !important;align-items:center !important;gap:0 !important}
+[class~="head-row"]>nav[class~="topnav"]:not([class~="navgrp"]){order:3 !important;flex:0 1 auto !important}
+[class~="head-row"]>nav[class~="navgrp"]{order:4 !important;margin-left:auto !important}
+[class~="head-row"]>div>[class~="site-name"]{order:1 !important}
+[class~="head-row"]>div>[class~="brand"]{order:2 !important}
+/* cache-bust 20261203T2315 */
