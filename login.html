@@ -161,7 +161,7 @@
         <div style="font-size:34px">✅</div>
         <div class="who" id="signedWho">已登入</div>
         <div class="sub" id="signedWhen"></div>
-        <p style="margin-top:18px"><a class="btn-main" href="member.html">前往會員中心</a></p>
+        <p style="margin-top:18px"><a class="btn-main" href="member.html">前往個人資料</a></p>
         <div class="foot-links"><a href="#" id="logout2">登出</a></div>
       </div>
     </div>
@@ -186,7 +186,7 @@ const $ = id => document.getElementById(id);
 const form = $('authForm'), msg = $('msg'), btn = $('submitBtn');
 const qs = new URLSearchParams(location.search);
 /* 2026-12-02 孝瓏：登入後要回「登入前那一頁」（例：在音樂圖書館按登入 → 登入後還在音樂圖書館）
-   next = 站內相對路徑（可含中文）；沒帶 next 才回會員中心 */
+   next = 站內相對路徑（可含中文）；沒帶 next 才回個人資料 */
 let NEXT = (qs.get('next') || '').trim();
 if (NEXT){
   try { NEXT = decodeURIComponent(NEXT); } catch(e){}

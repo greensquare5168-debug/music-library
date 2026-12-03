@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>會員中心｜圖書館音樂研究所</title>
+<title>個人資料｜圖書館音樂研究所</title>
 <link rel="stylesheet" href="style.css?v=157">
 <style>
 .demo-bar{background:#fff7e6;border-bottom:1px solid #f3d9a4;color:#8a5a00;font-size:13px;padding:8px 0}
@@ -45,7 +45,7 @@
   <div class="album-card">
     <div class="member-head">
       <div>
-        <h1 style="margin-bottom:4px">會員中心</h1>
+        <h1 style="margin-bottom:4px">個人資料</h1>
         <div class="kv">
           <span>帳號 <b id="who">會員</b></span>
           <span>身分 <b id="roleBadge">—</b></span>
@@ -166,9 +166,9 @@ if(!OK){
     if(role==='owner'){
       const box=document.getElementById('ownerBox');
       if(box) box.style.display='block';
-      document.title='會員中心（站主模式）｜圖書館音樂研究所';
+      document.title='個人資料（站主模式）｜圖書館音樂研究所';
     }else{
-      document.title='會員中心（瀏覽模式）｜圖書館音樂研究所';
+      document.title='個人資料（瀏覽模式）｜圖書館音樂研究所';
     }
     document.getElementById('logout').addEventListener('click', async function(e){
       e.preventDefault(); await sb.auth.signOut(); location.reload();
