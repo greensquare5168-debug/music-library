@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知識平台網</title>
-<link rel="stylesheet" href="style.css?v=155">
+<link rel="stylesheet" href="style.css?v=156">
 <style>
 .hero{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);margin:0 calc(50% - 50vw) 22px;width:100vw;max-width:100vw;border-radius:0;border-left:0;border-right:0;background:#0f1720}
 .hero img{display:block;width:100%;height:auto;opacity:.92}
@@ -15,7 +15,10 @@
 .hero .hero-cta a:hover{opacity:.9;text-decoration:none}
 .sec-h{font-size:15px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin:0 0 10px;padding-left:2px}
 .cards{list-style:none;margin:0 0 26px;padding:0;display:grid;grid-template-columns:1fr;gap:12px}
-.cards li a{display:flex;flex-direction:column;gap:6px;height:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;color:var(--fg);text-decoration:none;transition:box-shadow .15s,transform .15s,border-color .15s}
+.cards li a{display:flex;flex-direction:column;gap:6px;height:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 0 16px;overflow:hidden;color:var(--fg);text-decoration:none;transition:box-shadow .15s,transform .15s,border-color .15s}
+.cards li a .thumb{display:block;width:100%;background:#eef2f8 center/contain no-repeat;border-bottom:1px solid var(--line);aspect-ratio:16/9}
+@media(max-width:900px){.cards li a .thumb{aspect-ratio:4/3}}
+.cards li a .txt{display:flex;flex-direction:column;gap:6px;padding:12px 18px 0}
 .cards li a:hover{border-color:#c3d3e6;box-shadow:0 6px 18px rgba(20,40,70,.08);transform:translateY(-1px)}
 .cards .ct{font-size:17px;font-weight:700;color:var(--link)}
 .cards .cd{font-size:13.5px;color:var(--muted);line-height:1.6}
@@ -44,19 +47,28 @@
 
   <ul class="cards">
     <li><a href="%E7%BD%90%E9%A0%AD%E9%9F%B3%E6%A8%82%E7%A0%94%E7%A9%B6%E6%89%80/%E5%9C%96%E6%9B%B8%E9%A4%A8%E9%9F%B3%E6%A8%82/index.html">
+      <span class="thumb" style="background-image:url('assets/home/tile-music.png')"></span>
+      <span class="txt">
       <span class="ct">音樂圖書館</span>
       <span class="cd">製作音樂曲目、專輯、作曲者資料；可依品牌／節目查使用紀錄。</span>
       <span class="cn">罐頭音樂研究所 › 圖書館音樂</span>
+      </span>
     </a></li>
     <li><a href="%E8%AA%9E%E8%A8%80%E5%AD%B8%E7%BF%92%E5%8D%80/index.html">
+      <span class="thumb" style="background-image:url('assets/home/tile-lang.png')"></span>
+      <span class="txt">
       <span class="ct">語言學習區</span>
       <span class="cd">發音學習與多語言對照表。</span>
       <span class="cn">語言學習區</span>
+      </span>
     </a></li>
     <li><a href="%E7%9F%A5%E8%AD%98%E8%A3%9C%E7%B5%A6%E7%AB%99/index.html">
+      <span class="thumb" style="background-image:url('assets/home/tile-know.png')"></span>
+      <span class="txt">
       <span class="ct">知識補給站</span>
       <span class="cd">自然知識與起源發明等主題筆記。</span>
       <span class="cn">知識補給站</span>
+      </span>
     </a></li>
   </ul>
 
