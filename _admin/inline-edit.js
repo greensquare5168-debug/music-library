@@ -3,7 +3,7 @@
    → v3 改法：
      ① 頁面上只剩「文字本身」可編輯；不再有每行的「🔗 網址」「刪這行」按鈕
      ② 上方一條 Word 風格工具列：連結 / 取消連結 / 刪除這行 / 新增一行 /
-        用這行找曲目 / 復原 / 重做 / 說明 | 取消 / 完成 / 儲存並上線 / 推上線
+        用這行找曲目 / 復原 / 重做 / 說明 | 取消 / ✅ 完成（存檔＋推上線一次做完）
         工具列會依游標所在位置（曲名、作者、某一行使用作品）自動啟用對應按鈕
      ③ 連結改用「選取文字 → 工具列『🔗 連結』→ 小視窗貼網址」
    存檔：只把「改動的元素」送回自己電腦上的編輯器（127.0.0.1:8899），其他 HTML 一個字都不動。
@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261201k';
+  var V = '20261204c';
 
   function LOCAL() {
     try {
@@ -76,6 +76,12 @@
     + '.u4ie-bar .u4ie-save:hover{background:#0c6b41;color:#fff}'
     + '.u4ie-bar .u4ie-push{background:#fff3c4;color:#6b4e00;border-color:#e8d47a;font-size:13px;padding:7px 14px}'
     + '.u4ie-bar .u4ie-cancel{background:#fff;color:#5c6675}'
+    + '.u4ie-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,12px);z-index:10050;'
+    + 'background:#0f7a4a;color:#fff;font:600 13.5px/1.4 system-ui,-apple-system,"Microsoft JhengHei",sans-serif;'
+    + 'padding:10px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(20,60,40,.28);opacity:0;pointer-events:none;'
+    + 'transition:opacity .2s,transform .2s}'
+    + '.u4ie-toast.u4ie-toast-on{opacity:1;transform:translate(-50%,0)}'
+    + '.u4ie-toast.u4ie-toast-bad{background:#b42318}'
     + '.u4ie-bar .u4ie-done{background:#eef1f5;color:#2b3a49;border-color:#cfd6e0;font-size:13px;padding:7px 14px}'
     + '.u4ie-msg{font-size:12px;padding:3px 8px;border-radius:6px;display:none;white-space:nowrap}'
     + '.u4ie-msg.ok{display:inline-block;background:#eafff4;color:#0b5f39}'
@@ -89,18 +95,46 @@
     + '.u4ie-mode [contenteditable="true"][data-u4ie-cur="1"]{background:#eafaf1}'
     /* 2026-12-01 孝瓏：「編輯模式的每個文字和文字、文字和框的間距要跟平常看到的一樣」
        → 完整複刻 .entries li 的 line-height:1.7 / padding:8px 2px 0，框線用負 margin 外推不擠壓內容 */
-    + '.u4ie-mode .u4ie-ubox{border:2px solid #3b8ef0;border-radius:0;padding:0;margin:-8px -16px;background:transparent;box-sizing:border-box}'
+    + '.u4ie-mode .u4ie-ubox{border:0;border-radius:0;margin:-8px -16px;background:transparent;box-sizing:border-box}'
     + '.u4ie-mode .u4ie-urow{padding:0}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-main{padding:0 2px;line-height:27.2px;margin:0}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-urow+.u4ie-urow{padding-top:8px}'
     /* 框內第一行緊接在標題下；標題外框的線不要壓到文字（原本 .unit 的樣式在框內會被放寬） */
+    /* v35 孝瓏：「編輯模式時，標題框要跟預覽模式一樣顯示顏色」
+       → 只有「純文字標題（.unit 沒有任何 inline 樣式）」在編輯時去掉底線；
+         有顏色的標題框（inline background/border）整體保留原樣，不覆蓋背景與邊框 */
     + '.u4ie-mode .u4ie-ubox > .unit{display:block;margin:0!important}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows > .u4ie-main+.u4ie-main{padding-top:8px}'
-    + '.u4ie-mode .u4ie-ubox [contenteditable="true"]{background:transparent!important;outline:0!important;box-shadow:none!important}'
+    + '.u4ie-ubox > .unit:not([style]){border:none!important;box-shadow:none!important;margin:0!important;padding:0!important}'
+    + '.u4ie-mode .blankline{margin:0!important;height:auto!important;line-height:0!important;font-size:0!important;padding:0!important;min-height:0!important}'
+    + '.u4ie-mode .blankline > *{display:none!important}'
+    /* 2026-12-04 v42 孝瓏：「編輯時 yt 窗口不見了」→ .blankline 內若有影片/播放器，一律不准隱藏 */
+    + '.u4ie-mode .blankline:has(iframe) > *,.u4ie-mode .blankline:has(video) > *,.u4ie-mode .blankline:has(.ytframe) > *,'
+    + '.u4ie-mode .ytframe,.u4ie-mode .ytframe *{display:revert!important}'
+    + '.u4ie-mode li:has(> .ytframe),.u4ie-mode li:has(> iframe){display:list-item!important}'
+    + '.u4ie-mode .u4ie-ubox .unit.ad{border-top:0!important}'
+    + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:not(.unit):not(.unit *){background:transparent!important;outline:0!important;box-shadow:none!important}'
     + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:focus{background:rgba(55,168,110,.08)!important}'
-    /* 2026-12-01 孝瓏：大標題搬進框內但保留原格式（藍底白字），行距不黏在一起 */
-    + '.u4ie-mode .u4ie-h1wrap{margin:0}'
-    + '.u4ie-mode .u4ie-h1wrap h1{margin:0}'
+    /* ===== 2026-12-04 v43 孝瓏：「打開編輯器時，標題還是跑到底部了，所有元素都要在原位」=====
+       ⛔ 舊 bug 根因（兩個疊在一起）：① 框內插了「標題隱形占位」→ 多出一行、整頁往下推；
+          ② 編輯框吃 auto 上下外距 → 卡片只剩框可見時變成「垂直置中」，標題被頂到卡片底部。
+       ✅ 三層保險：① 編輯框固定 0 上外距（緊接前一元素，永不置中）
+                    ② 卡片直屬元素（h1／作者／來源說明／截圖框／標題框）版面一律還原站上樣式
+                    ③ 真的被搬進框內的標題也一律貼框頂 */
+    + '.u4ie-mode .album-card > .u4ie-ubox{margin-top:0!important;margin-bottom:0!important}'
+    + 'body.u4ie-mode .album-card > h1,'
+    + 'body.u4ie-mode .album-card > .albumartist,'
+    + 'body.u4ie-mode .album-card > .srccap,'
+    + 'body.u4ie-mode .album-card > .unit{'
+    + 'margin-top:revert!important;margin-right:revert!important;margin-bottom:revert!important;margin-left:revert!important;'
+    + 'position:static!important;float:none!important;display:revert!important;visibility:visible!important;'
+    + 'transform:none!important;flex:none!important;align-self:auto!important}'
+    + 'body.u4ie-mode .album-card > .srcframe{position:relative!important;height:revert!important;margin-top:revert!important;margin-bottom:revert!important}'
+    + 'body.u4ie-mode .album-card > .srcframe[data-nofit="1"]{height:420px!important;min-height:0!important}'
+    + 'body.u4ie-mode .u4ie-ubox > .u4ie-rows > :first-child{margin-top:0!important}'
+    + '.u4ie-mode .u4ie-h1slot{display:none!important}'
+    + '.u4ie-edit-h1{outline:0!important}'
+    + '.u4ie-edit-h1[data-u4ie-cur="1"]{background:#eafaf1!important;border-radius:6px!important}'
     + '.u4ie-mode a[contenteditable="true"]{cursor:text}'
     + '.u4ie-urlpill{display:none}'
     /* ===== 2026-12-01 v31：工具列改成「貼在文字框正上方的小白卡」（孝瓏：工具列應該在文字框上，不要蓋住影片） ===== */
@@ -147,6 +181,12 @@
     + '.u4ie-tb.u4ie-fsb.fs2{font-size:16.5px}'
     + '.u4ie-tb.u4ie-fsb.fs3{font-size:13.5px}'
     + '.u4ie-fsx{width:64px;font:inherit;font-size:12.5px;border:1px solid #d8dee6;border-radius:7px;padding:5px 6px;text-align:center;color:#26303c}'
+    + '.u4ie-bar .u4ie-lsp{font-size:12px;color:#5c6675;white-space:nowrap}'
+    + '.u4ie-bar .u4ie-lhm,.u4ie-bar .u4ie-lsm{color:#0f7a4a;font-weight:800;font-variant-numeric:tabular-nums}'
+    + '.u4ie-bar .u4ie-rsl{width:96px;accent-color:#0f7a4a}'
+    + '.u4ie-bar .u4ie-rslv{color:#0f7a4a;font-weight:800;min-width:34px;font-variant-numeric:tabular-nums}'
+    + '.u4ie-bar.u4ie-inbox .u4ie-rsl{width:70px}'
+    + '.u4ie-bar.u4ie-inbox .u4ie-lsp{font-size:11.5px}'
     + '.u4ie-fsx:focus{outline:2px solid #59b98a;border-color:#59b98a}'
     + '.u4ie-bar .u4ie-sl{display:flex;align-items:center;gap:5px;font-size:12px;color:#5c6675;white-space:nowrap}'
     + '.u4ie-bar .u4ie-sl input[type=range]{width:110px;accent-color:#0f7a4a}'
@@ -373,6 +413,7 @@
     var t = p.el || resolveEl(p.sel);
     EDIT.fsTarget = { sel: p.sel, el: t, name: p.name, note: p.note };
     markSelEl(t);
+    if (typeof measureSpacing === 'function') measureSpacing();
     return EDIT.fsTarget;
   }
 
@@ -448,6 +489,88 @@
     if (EDIT.tools && EDIT.tools.fsx) EDIT.tools.fsx.value = px;
   }
 
+  /* ===== 2026-12-02 孝瓏：「可查看文字間距」=====
+     ① 先量給人看：→ 這一行量「行距」（相鄰兩行的實際距離）＋「字距」
+     ② 再能調：行距 = 字級的倍數（1.0~3.0），字距 = 額外 px（可負到 -3，讓字更緊）；填空白 = 還原 */
+  function _isMe(x) { return x && x.closest && x.closest('.u4ie-bar'); }
+
+  function measureSpacing() {
+    var t0 = ensureTarget();
+    if (!t0 || !t0.el) return;
+    var el0 = t0.el;
+    var cs = getComputedStyle(el0);
+    var fs = parseFloat(cs.fontSize) || 16;
+    var lhRaw = cs.lineHeight;
+    var lhPx = (lhRaw === 'normal') ? fs * 1.2 : parseFloat(lhRaw);
+    if (!lhPx || isNaN(lhPx)) lhPx = fs * 1.2;
+    var ls = parseFloat(cs.letterSpacing);
+    if (isNaN(ls)) ls = 0;
+    /* 行距：優先量「真的兩行之間的距離」；只有一行就用 computed line-height */
+    var measured = 0, nLines = 1;
+    try {
+      var rng = document.createRange();
+      rng.selectNodeContents(el0);
+      var rects = rng.getClientRects();
+      var tops = [];
+      for (var i = 0; i < rects.length; i++) {
+        if (rects[i].height < 1) continue;
+        var tp = Math.round(rects[i].top * 2) / 2;
+        if (!tops.length || Math.abs(tops[tops.length - 1] - tp) > 1) tops.push(tp);
+      }
+      nLines = Math.max(1, tops.length);
+      if (tops.length >= 2) measured = Math.round((tops[tops.length - 1] - tops[0]) / (tops.length - 1));
+    } catch (e) { nLines = 1; }
+    var lhShow = measured || Math.round(lhPx);
+    if (EDIT.tools && EDIT.tools.lhm) {
+      EDIT.tools.lhm.textContent = lhShow + 'px';
+      EDIT.tools.lhm.title = '字級 ' + Math.round(fs) + 'px × ' + (Math.round(lhShow / fs * 100) / 100) +
+        '（' + nLines + ' 行實際測量）';
+    }
+    if (EDIT.tools && EDIT.tools.lsx && document.activeElement !== EDIT.tools.lsx) {
+      EDIT.tools.lsx.value = (Math.round(ls * 10) / 10) || '';
+    }
+    if (EDIT.tools && EDIT.tools.lsm) {
+      EDIT.tools.lsm.textContent = (Math.round(ls * 10) / 10) + 'px';
+    }
+    if (EDIT.tools && EDIT.tools.rsl) {
+      EDIT.tools.rsl.value = Math.min(300, Math.max(100, Math.round(lhShow / fs * 100)));
+      EDIT.tools.rslv.textContent = (Math.round(lhShow / fs * 100) / 100) + '×';
+    }
+  }
+
+  function setLineHeight(mult) {
+    var t0 = ensureTarget();
+    if (!t0) return;
+    mult = parseFloat(mult);
+    if (!mult || mult < 1 || mult > 3) { setMsg('行距請填 1～3 之間（1.7 就是網站預設）', false); return; }
+    mult = Math.round(mult * 100) / 100;
+    applyStyles(t0.sel, { 'line-height': String(mult) }, '行距 → ' + mult + ' 倍（' + t0.name + '）');
+    if (EDIT.tools && EDIT.tools.rsl) EDIT.tools.rsl.value = Math.round(mult * 100);
+    measureSpacing();
+  }
+
+  function setLetterSpacing(v) {
+    var t0 = ensureTarget();
+    if (!t0) return;
+    v = String(v || '').trim();
+    if (v === '') {
+      var st = {}; try { st = JSON.parse(EDIT.state) || {}; } catch (e) { st = {}; }
+      if (st[t0.sel]) delete st[t0.sel]['letter-spacing'];
+      EDIT.state = JSON.stringify(st);
+      var t = (t0.el && t0.el.style) ? t0.el : resolveEl(t0.sel);
+      if (t && t.style) t.style.removeProperty('letter-spacing');
+      setMsg('已清除字距（記得按儲存）', true);
+      markDirty();
+      measureSpacing();
+      return;
+    }
+    var px = parseFloat(v);
+    if (isNaN(px) || px < -3 || px > 20) { setMsg('字距請填 -3 ～ 20 之間', false); return; }
+    px = Math.round(px * 10) / 10;
+    applyStyles(t0.sel, { 'letter-spacing': px + 'px' }, '字距 → ' + px + 'px（' + t0.name + '）');
+    measureSpacing();
+  }
+
   function syncSliders(t) {
     if (!EDIT || !EDIT.tools || !t || !t.style) return;
     var w = parseInt(t.style.width || '0', 10) || Math.round(t.getBoundingClientRect().width);
@@ -458,6 +581,7 @@
     var fsz = Math.round(parseFloat(getComputedStyle(t).fontSize) || 16);
     if (EDIT.tools.rf) { EDIT.tools.rf.value = Math.min(60, Math.max(10, fsz)); EDIT.tools.rfv.textContent = fsz + 'px'; }
     if (EDIT.tools.fsx) EDIT.tools.fsx.value = fsz;
+    measureSpacing();
   }
 
   function resetFontSize() {
@@ -468,7 +592,7 @@
     EDIT.state = JSON.stringify(st);
     var t = (t0.el && t0.el.style) ? t0.el : resolveEl(t0.sel);
     if (t && t.style) {
-      ['font-size', 'width', 'height', 'padding', 'line-height', 'border-radius'].forEach(function (k) {
+      ['font-size', 'width', 'height', 'padding', 'line-height', 'letter-spacing', 'border-radius'].forEach(function (k) {
         t.style.removeProperty(k);
       });
       t.removeAttribute('style');
@@ -734,6 +858,12 @@
     [].slice.call(ul.querySelectorAll(':scope > li')).forEach(function (li) {
       if (li.querySelector('a[href]')) rows.appendChild(liToRow(li));
     });
+    /* ===== 2026-12-04 v42 孝瓏：「進入編輯模式時 yt 窗口不見了」=====
+       曲目頁的 <ul class="entries"> 只裝一個 YouTube iframe，沒有 <a> 可編輯：
+       舊版會把它當「空清單」→ 塞一行空白可編輯行並把整個 <ul> display:none
+       → 影片跟著消失。影片清單一律跳過，不隱藏、不加空白行。 */
+    var hasFrame = !!(ul.querySelector('iframe, video, .ytframe'));
+    if (hasFrame && !rows.children.length) return { box: null, ul: ul, rows: rows };
     if (!rows.children.length) rows.appendChild(liToRow(el('li', null, '')));
     box.appendChild(rows);
     ul.style.display = 'none';
@@ -818,19 +948,13 @@
       });
     });
     if (!rows.children.length) rows.appendChild(ce(el('div', 'u4ie-main')));
-    /* 2026-12-01 孝瓏：「大標題框也要在文字框裡，雖然格式和其他文字不同」
-       → 把 .album-card 的 h1 搬進同一個藍框最上面（保留 h1 原格式），離開編輯再搬回原位 */
-    var h1 = card.querySelector('h1');
-    if (h1) {
-      var h1host = el('div', 'u4ie-h1wrap');
-      if (h1.parentNode) h1.parentNode.insertBefore(h1host, h1);
-      h1host.appendChild(h1);
-      rows.insertBefore(h1host, rows.firstChild);
-      box._h1 = h1; box._h1wrap = h1host;
-      box._h1origin = h1host.previousSibling || null;   /* 原位置前的節點，離開時插回去 */
-      box._h1parent = h1host.parentNode || null;
-      if (EDIT) EDIT.h1InBox = true;
-    }
+    /* ===== 2026-12-04 v43 孝瓏：「打開編輯器時，標題還是跑到底部了，所有元素都要在原位」=====
+       設定檔（她電腦上的 inline-edit.js 262,207 字元）原本還帶著 v39 的「隱形占位」寫法：
+       在框內插一個 .u4ie-h1slot（高度＝標題行高）→ h1 還在原位、框內又多一行 →
+       所有元素被往下推；再加上編輯框用 auto 上下外距（卡片只剩框可見時＝垂直置中）
+       → 標題整個被頂到卡片底部。這裡兩個都拿掉：
+       ① 編框內不再放任何「標題占位」
+       ② h1 一律留在 .album-card 原位（仍可編輯），離開時不需搬回 */
     box.appendChild(rows);
     var host = (ps[0] && ps[0].parentNode) || card;
     host.appendChild(box);
@@ -857,15 +981,43 @@
   /* ---------- 進入／離開 ---------- */
   function enterEditor() {
     if (EDIT) return;
+    /* ===== v43 硬保險：進入編輯前，先把「任何殘留的 .u4ie-h1wrap」拆開、h1 送回 .album-card 原位 =====
+       2026-12-04 孝瓏回報「標題還是跑到底部」：頁面上殘留舊版包裝（h1 被包在 .u4ie-h1wrap 裡），
+       一旦進入編輯模式，那個包裝會被當成「框內第一行」搬到編輯框最上面 → 看起來標題從頂端掉到圖片框下面。
+       這裡一律先拆乾淨，確保 h1 永遠是 .album-card 的直接子元素。 */
+    try {
+      var staleWraps = document.querySelectorAll('.u4ie-h1wrap');
+      for (var sw = 0; sw < staleWraps.length; sw++) {
+        var w = staleWraps[sw], hh = w.querySelector('h1');
+        var cc = document.querySelector('.album-card');
+        if (cc && hh) cc.insertBefore(hh, cc.firstChild);
+        if (w.parentNode) w.parentNode.removeChild(w);
+      }
+    } catch (e) {}
     EDIT = { msg: null, blocks: [], trackBox: null, h1: null, artist: null, bar: null, pop: null, tools: {} };
     document.body.classList.add('u4ie-mode');
 
-    var h1 = document.querySelector('.album-card h1') || document.querySelector('h1');
-    if (h1) { ce(h1); EDIT.h1 = h1; }
+    var h1x = document.querySelector('.album-card h1') || document.querySelector('h1');
+    if (h1x) { ce(h1x); EDIT.h1 = h1x; h1x.classList.add('u4ie-edit-h1'); }
     var a = document.querySelector('.album-card .albumartist, .album-card .artist, .album-card .creator, .album-card .composer');
     if (a) { ce(a); EDIT.artist = a; }
 
-    var uls = [].slice.call(document.querySelectorAll('.album-card ul.entries'));
+    /* v41：先記下每個清單/容器的原始位置（用來保證編輯後位置不變） */
+    var origTops = [];
+    function rememberTop(nodeType, node) { origTops.push({ t: nodeType, n: node, top: node.getBoundingClientRect().top }); }
+    EDIT._origTops = [];
+    var ulsAll = [].slice.call(document.querySelectorAll('.album-card ul.entries'));
+    var ulsPre = ulsAll.filter(function (u) { return !u.querySelector('iframe, video, .ytframe'); });
+    ulsPre.forEach(function (u) { rememberTop('ul', u); });
+    var usePre = document.querySelector('.album-card p.use, .album-card p.has-no-use');
+    if (usePre) rememberTop('use', usePre);
+    var cardPre = document.querySelector('.album-card');
+
+    function uTopMap(ul) {
+      for (var k = 0; k < origTops.length; k++) if (origTops[k].n === ul) return origTops[k].top;
+      return null;
+    }
+    var uls = ulsPre;
     var isProgram = uls.some(function (u) { return u.querySelector('li a[href]'); });
     if (!isProgram && uls.length > 1) isProgram = true;   /* 多份清單 → 依段落（標題框）分組 */
     if (isProgram) {
@@ -882,9 +1034,18 @@
           b.box.insertBefore(prev, b.box.firstChild);
           prev.style.display = '';
         }
+        if (!b || !b.box) return;          /* v42：影片清單沒有可編輯框 → 略過 */
+        b.box._origTop = uTopMap(ul);
         EDIT.blocks.push(b);
       });
-    } else EDIT.trackBox = buildTrackUsage();
+    } else {
+      EDIT.trackBox = buildTrackUsage();
+      if (EDIT.trackBox && EDIT.trackBox.box) EDIT.trackBox.box._origTop = (origTops.filter(function (o) { return o.t === 'use'; })[0] || {}).top;
+    }
+    /* 把「原始位置」整理成錨點清單（給編輯完成後的保險修正用） */
+    EDIT._origTops = [];
+    (EDIT.blocks || []).forEach(function (b) { if (b.box && typeof b.box._origTop === 'number') EDIT._origTops.push({ box: b.box, top: b.box._origTop }); });
+    if (EDIT.trackBox && EDIT.trackBox.box && typeof EDIT.trackBox.box._origTop === 'number') EDIT._origTops.push({ box: EDIT.trackBox.box, top: EDIT.trackBox.box._origTop });
 
     /* 2026-12-01 孝瓏：「頁面的標題要在原來的地方」→ h1 不搬進藍框，留在 album-card 原位（仍可編輯） */
     var cardEl = document.querySelector('.album-card');
@@ -922,7 +1083,7 @@
     /* ===== 第二排：框／字級調節器 ===== */
     /* ===== 2026-12-01 v31 孝瓏：工具列要「小卡片、貼在文字框上方」=====
        原本寬高滑桿、A−/A＋、套用 px、說明、第二排提示字太佔空間（三排 → 卡片高 123px，蓋住影片）
-       → 只留：大框／小框、字級數字、還原大小、連結、復原、重做；取消／完成／儲存並上線。 */
+       → 只留：大框／小框、字級數字、還原大小、連結、復原、重做；取消／✅ 完成。 */
     var rfs = el('div', 'u4ie-row u4ie-fs');
     rfs.appendChild(el('span', 'u4ie-fsl', '框大小：'));
     t.boxLg = ubtn('▭ 大框', '把點到的彩色標題框換成大框（大字、大內距）', function () { useBoxPreset('lg'); });
@@ -939,7 +1100,41 @@
     fsx.addEventListener('change', function () { setFontSize(fsx.value); });
     rfs.appendChild(fsx);
     t.fsx = fsx;
-    rfs.appendChild(ubtn('↺ 還原大小', '把這個區塊的框與字級還原成網站預設', resetFontSize));
+    rfs.appendChild(ubtn('↺ 還原大小', '把這個區塊的框、字級、行距、字距還原成網站預設', resetFontSize));
+
+    /* ===== 2026-12-02 孝瓏：「可查看文字間距」===== */
+    rfs.appendChild(el('span', 'u4ie-sep'));
+    var lm = el('span', 'u4ie-lsp', '間距 ');
+    t.lhm = el('b', 'u4ie-lhm', '—');
+    t.lhm.title = '行距（文字行與行之間的距離）';
+    lm.appendChild(t.lhm);
+    var lb = el('span', 'u4ie-lsl', ' ／ 字距 ');
+    t.lsm = el('b', 'u4ie-lsm', '0px');
+    t.lsm.title = '字距（字與字之間的距離）';
+    lb.appendChild(t.lsm);
+    lm.appendChild(lb);
+    rfs.appendChild(lm);
+
+    var rsl = document.createElement('input');
+    rsl.type = 'range'; rsl.className = 'u4ie-rsl';
+    rsl.min = '120'; rsl.max = '260'; rsl.step = '5'; rsl.value = '170';
+    rsl.title = '拖曳調整行距';
+    rsl.addEventListener('input', function () {
+      if (EDIT.tools.rslv) EDIT.tools.rslv.textContent = (parseInt(rsl.value, 10) / 100) + '×';
+    });
+    rsl.addEventListener('change', function () { setLineHeight(parseInt(rsl.value, 10) / 100); });
+    rfs.appendChild(rsl);
+    t.rsl = rsl;
+    t.rslv = el('b', 'u4ie-rslv', '1.7×');
+    rfs.appendChild(t.rslv);
+
+    var lsx = document.createElement('input');
+    lsx.type = 'text'; lsx.className = 'u4ie-fsx'; lsx.placeholder = '字距';
+    lsx.title = '字距（px，正數變寬、負數變緊；清空 = 還原）';
+    lsx.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); setLetterSpacing(lsx.value); } });
+    lsx.addEventListener('change', function () { setLetterSpacing(lsx.value); });
+    rfs.appendChild(lsx);
+    t.lsx = lsx;
     t.rw = null; t.rh = null; t.rf = null;
     /* v31：把 r1 的「✏️ / 連結 / 復原 / 重做」併進同一排（r1 移除） */
     (function () {
@@ -959,13 +1154,15 @@
     var r2 = el('div', 'u4ie-row');
     var sp = el('div', 'u4ie-sp');
     var msg = el('span', 'u4ie-msg');
+    /* 2026-12-03 v40 孝瓏：「不要分保存和完成，就直接『完成』按鈕」
+       → 只留兩顆：取消（丟棄）/ 完成（存檔 + 推上線一次做完，成功後自動離開編輯） */
     var cancel = el('button', 'u4ie-cancel', '取消');
-    cancel.type = 'button'; cancel.onclick = function () { exitEditor(true); };
-    var done = el('button', 'u4ie-done', '完成編輯');
-    done.type = 'button'; done.onclick = function () { exitEditor(true); };
-    var save = el('button', 'u4ie-save', '💾 儲存並上線');
-    save.type = 'button'; save.onclick = function () { doSave(save); };
-    sp.appendChild(msg); sp.appendChild(cancel); sp.appendChild(done); sp.appendChild(save);
+    cancel.type = 'button'; cancel.title = '放棄這次的修改，離開編輯';
+    cancel.onclick = function () { exitEditor(true); };
+    var save = el('button', 'u4ie-save', '✅ 完成');
+    save.type = 'button'; save.title = '存檔並推上線（一次完成），完成後自動離開編輯';
+    save.onclick = function () { doSave(save); };
+    sp.appendChild(msg); sp.appendChild(cancel); sp.appendChild(save);
     r2.appendChild(sp);
     bar.appendChild(r2);
 
@@ -1020,10 +1217,14 @@
         (document.head || document.documentElement).appendChild(stEl);
         EDIT.chainStyle = stEl;
       }
-      /* 框線往外張（border-box：padding 讓框線離開文字；負 margin 把多出來的高度收回，版面位移 0）
-         上下各 20px：剛好蓋掉框與框之間的 .blankline（1.7em≈27px）→ 相鄰框線只能差 1px（兩條 2px 線相鄰） */
-      EDIT.chainStyle.textContent = '.u4ie-bxstart{padding-top:12px!important;margin-top:calc(-8px - 12px)!important}'
-        + '.u4ie-bxend{padding-bottom:12px!important;margin-bottom:calc(-8px - 12px)!important}';
+      /* ===== 2026-12-02 v38 孝瓏：「還是有雙橫線，請修正」=====
+         根因：.u4ie-bxstart/.u4ie-bxend 的 padding+負 margin 讓上一個框的底線、下一個框的頂線
+               分別往外張，兩條線之間只剩 0~2px → 肉眼看起來就是「雙橫線」。
+         修法：不要再讓框線外張 —— padding/margin 一律歸零，
+               改成只畫「一條連續框」(見 placeBar 的 overlay)，各段 .u4ie-ubox 自己不再有框線。 */
+      EDIT.chainStyle.textContent = '.u4ie-bxstart{padding-top:0!important;margin-top:0!important}'
+        + '.u4ie-bxend{padding-bottom:0!important;margin-bottom:0!important}'
+        + '.u4ie-gap{background:transparent!important}';
     };
     EDIT.attachBar = function () {
       var barEl = EDIT.bar;
@@ -1053,14 +1254,38 @@
         (document.body || document.documentElement).appendChild(ovL);
       }
       EDIT.overlay = ovL;
-      /* 一條連續藍框：最上段頂端 → 最下段底端（左右取最外） */
-      var L = Infinity, R = -Infinity, T = Infinity, B = -Infinity;
-      for (i = 0; i < rects.length; i++) {
-        L = Math.min(L, rects[i].left); R = Math.max(R, rects[i].right);
-        T = Math.min(T, rects[i].top); B = Math.max(B, rects[i].bottom);
+      /* ===== v34 孝瓏：「要連在一起，但空行的地方不要雙橫線」=====
+         ① 框線：整組只畫「一條連續框」——左/右從最上到最下，上/下只有最外兩條 → 中間永遠不會出現橫線
+         ② 空行：把「框與框之間 >= GAP(18px) 的空白」標成 .u4ie-gap 並給固定高度 → 空行在框內看得見，但不是一條線 */
+      rects.sort(function (a, b) { return (a.top - b.top) || (a.left - b.left); });
+      var GAP = 18, valid = [];
+      for (i = 0; i < rects.length; i++) { if (rects[i].height > 0) valid.push(rects[i]); }
+      if (!valid.length) { ovL.innerHTML = ''; return; }
+      /* 標記空行（框內留白，不是線；稍後微調高度讓整組高度 = 原本頁面高度） */
+      var boxesSorted = valid.slice(0).sort(function (a, b) { return a.top - b.top; });
+      for (i = 1; i < boxesSorted.length; i++) {
+        var gp = boxesSorted[i].top - boxesSorted[i - 1].bottom;
+        if (gp >= GAP) {
+          var hostEl = group[i - 1] || null;
+          if (hostEl && !hostEl.nextElementSibling) continue;
+          var markEl = hostEl ? hostEl.nextElementSibling : null;
+          while (markEl && !markEl.getBoundingClientRect().height) markEl = markEl.nextElementSibling;
+          if (markEl && !(EDIT.gapEls || []).some(function (x) { return x.el === markEl; })) {
+            EDIT.gapEls = EDIT.gapEls || [];
+            EDIT.gapEls.push({ el: markEl, h: markEl.style.height, m: markEl.style.marginTop });
+            markEl.classList.add('u4ie-gap');
+            markEl.style.setProperty('height', Math.max(8, Math.round(markEl.getBoundingClientRect().height)) + 'px', 'important');
+          }
+        }
       }
-      if (!isFinite(L)) { ovL.innerHTML = ''; return; }
-      ovL.innerHTML = '<div style="position:absolute;left:' + (L + sx) + 'px;top:' + (T + sy) + 'px;width:' + (R - L) + 'px;height:' + (B - T) + 'px;border:2px solid #3b8ef0;pointer-events:none"></div>';
+      var L = Infinity, R = -Infinity, T = Infinity, B = -Infinity;
+      for (i = 0; i < valid.length; i++) {
+        L = Math.min(L, valid[i].left); R = Math.max(R, valid[i].right);
+        T = Math.min(T, valid[i].top); B = Math.max(B, valid[i].bottom);
+      }
+      /* 一整條連續框：中間不畫任何橫線 */
+      var html = '<div style="position:absolute;left:' + (L - 6 + sx) + 'px;top:' + (T + sy) + 'px;width:' + (R - L + 12) + 'px;height:' + (B - T) + 'px;border:2px solid #3b8ef0;border-radius:3px;pointer-events:none"></div>';
+      ovL.innerHTML = html;
       /* 工具列緊貼框線正上方（frame top-2 再往上 h → 零間隙） */
       if (T < h + 10 && sy > 40) {
         barEl.classList.add('u4ie-overlay');
@@ -1105,9 +1330,12 @@
         if (t && !x.isContentEditable) cand = t;
       }
       EDIT.lastPick = cand || null;
+      var allH1 = document.querySelectorAll('.u4ie-edit-h1');
+      for (var _i = 0; _i < allH1.length; _i++) allH1[_i].removeAttribute('data-u4ie-cur');
+      if (cand && cand.classList && cand.classList.contains('u4ie-edit-h1')) cand.setAttribute('data-u4ie-cur', '1');
       markSelEl(cand || (EDIT.fsTarget && EDIT.fsTarget.el));
       refreshTools();
-      if (EDIT.placeBar) EDIT.placeBar();
+      if (EDIT.placeBar) EDIT.placeBar(true);
     };
     document.addEventListener('mousedown', EDIT.pickHandler, true);
     document.addEventListener('selectionchange', refreshTools);
@@ -1120,6 +1348,25 @@
     };
     document.addEventListener('keydown', EDIT.keyHandler);
 
+    /* ===== 2026-12-03 v41 孝瓏：「開啟後所有元素都要在原位才對」=====
+       保險機制：進入編輯模式時，只准「文字框取代原本的曲目清單」，其餘元素（標題、作者、影片）位置一律不變。
+       做法：記下編輯前每個要被替換的清單位置 → 進入後逐一比對，
+             若該文字框的上緣偏離原位超過 3px，才把它挪回去（其他元素完全不動）。 */
+    try {
+      var anchors = EDIT._origTops || [];
+      anchors.forEach(function (a) {
+        var bx = a.box;
+        if (!bx || !bx.parentNode) return;
+        var want = a.top + (window.pageYOffset || 0);
+        var now = bx.getBoundingClientRect().top + (window.pageYOffset || 0);
+        var d = now - want;
+        if (Math.abs(d) > 3) {
+          var cur = parseFloat(bx.style.marginTop) || 0;
+          bx.style.marginTop = (cur - d) + 'px';
+        }
+      });
+    } catch (e) {}
+
     snapshot();
     refreshTools();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1127,9 +1374,15 @@
 
   function exitEditor(ask) {
     if (!EDIT) return;
+    (EDIT.gapEls || []).forEach(function (g) {
+      if (!g || !g.el) return;
+      g.el.classList.remove('u4ie-gap');
+      g.el.style.removeProperty('height');
+    });
+    EDIT.gapEls = [];
     if (ask && dirty && !confirm('有還沒存的修改，確定離開？')) return;
     closePop();
-    if (EDIT.h1) { EDIT.h1.removeAttribute('contenteditable'); EDIT.h1.removeAttribute('data-u4ie'); }
+    if (EDIT.h1) { EDIT.h1.removeAttribute('contenteditable'); EDIT.h1.removeAttribute('data-u4ie'); EDIT.h1.classList.remove('u4ie-edit-h1'); EDIT.h1.removeAttribute('data-u4ie-cur'); }
     if (EDIT.artist) { EDIT.artist.removeAttribute('contenteditable'); EDIT.artist.removeAttribute('data-u4ie'); }
     EDIT.blocks.forEach(function (b) {
       var bx = b.box;
@@ -1158,15 +1411,8 @@
     if (EDIT.trackBox) {
       /* 大標題搬回原本位置（不在藍框裡了） */
       var tb = EDIT.trackBox, bb = tb.box;
-      if (bb._h1 && bb._h1wrap && bb._h1wrap.parentNode) {
-        bb._h1wrap.parentNode.removeChild(bb._h1wrap);
-        var hostP = bb._h1parent;
-        var before = (bb._h1origin && bb._h1origin.parentNode === hostP) ? bb._h1origin.nextSibling : null;
-        if (hostP) {
-          try { hostP.insertBefore(bb._h1, before); }
-          catch (e) { hostP.insertBefore(bb._h1, hostP.firstChild); }
-        }
-      }
+      /* v39：h1 從未搬走，只需移除占位 */
+      if (bb._h1slot && bb._h1slot.parentNode) bb._h1slot.parentNode.removeChild(bb._h1slot);
       if (bb.parentNode) bb.parentNode.removeChild(bb);
       tb.ps.forEach(function (p) { p.style.display = ''; });
     }
@@ -1195,9 +1441,12 @@
 
   function doSave(btn) {
     if (!EDIT) return;
+    var editRef = EDIT;
     btn.disabled = true;
     var old = btn.textContent;
-    btn.textContent = '儲存中…';
+    btn.textContent = '完成中…';
+    function restore() { if (btn && btn.parentNode) { btn.disabled = false; btn.textContent = old; } }
+    function alive() { return !!EDIT && EDIT === editRef; }
     var jobs = [];
     if (EDIT.state && EDIT.state !== '{}') {
       try {
@@ -1224,31 +1473,50 @@
         }).filter(Boolean)
       }));
     }
-    if (!jobs.length) { btn.disabled = false; btn.textContent = old; return; }
-    Promise.all(jobs.map(function (p) { return p.then(function (d) { return d; }, function (e) { return { error: e.message }; }); }))
+    /* 沒有要存的東西 → 直接離開編輯即可（新增的段落會帶在 payload 裡，故空 jobs 視為沒改動） */
+    var chain = jobs.length
+      ? Promise.all(jobs.map(function (p) { return p.then(function (d) { return d; }, function (e) { return { error: e.message }; }); }))
+      : Promise.resolve([]);
+    chain
       .then(function (rs) {
         var errs = rs.filter(function (r) { return r && r.error; }).map(function (r) { return r.error; });
-        if (errs.length) {
-          setMsg('部分失敗：' + errs[0], false);
-        } else {
-          dirty = false;
-          setMsg('✅ 已存到你的電腦（' + rs.length + ' 項）', true);
-          if (!document.querySelector('.u4ie-push')) {
-            var pb = el('button', 'u4ie-push', '🚀 推上線');
-            pb.type = 'button';
-            pb.onclick = function () {
-              pb.disabled = true; pb.textContent = '推送中…';
-              fetch(LOCAL_BASE + '/push', { method: 'POST' })
-                .then(function (r) { return r.json(); })
-                .then(function (d) { setMsg(d.ok ? '🚀 ' + (d.message || '已推上線') : '❌ ' + (d.error || d.message || '推不上去'), !!d.ok); })
-                .catch(function () { setMsg('❌ 連不到編輯器', false); })
-                .then(function () { pb.disabled = false; pb.textContent = '🚀 推上線'; });
-            };
-            EDIT.msg.parentNode.insertBefore(pb, EDIT.msg);
-          }
-        }
+        if (errs.length) throw new Error(errs[0]);
+        dirty = false;
+        if (alive()) setMsg('✅ 已存檔，推上線中…', true);
+        return fetch(LOCAL_BASE + '/push', { method: 'POST' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d && d.ok) return d;
+            throw new Error((d && (d.error || d.message)) || '推不上去');
+          }, function () { throw new Error('存檔成功，但連不到編輯器（推上線失敗）'); });
       })
-      .then(function () { btn.disabled = false; btn.textContent = old; });
+      .then(function (d) {
+        /* 成功 → 先顯示結果，再自動離開編輯（回到正常瀏覽畫面） */
+        var txt = '🚀 已上線（1–3 分鐘後官網生效）';
+        try { window.__u4ieToast = txt; } catch (e) {}
+        if (alive()) setMsg(txt, true);
+        setTimeout(function () {
+          if (alive()) exitEditor(false);
+          toast(txt, true);
+        }, 700);
+      }, function (err) {
+        if (alive()) setMsg('❌ ' + (err && err.message ? err.message : '完成失敗'), false);
+        restore();
+      });
+  }
+
+  /* 輕量提示條（離開編輯後仍看得到結果） */
+  function toast(text, ok) {
+    var t = document.querySelector('.u4ie-toast');
+    if (!t) {
+      t = el('div', 'u4ie-toast');
+      document.body.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.toggle('u4ie-toast-bad', !ok);
+    t.classList.add('u4ie-toast-on');
+    clearTimeout(toast._tm);
+    toast._tm = setTimeout(function () { t.classList.remove('u4ie-toast-on'); }, 4200);
   }
 
   /* ---------- ✏️ 按鈕 ---------- */
@@ -1256,7 +1524,7 @@
     if (document.querySelector('.u4ie-btn')) return;
     var b = el('button', 'u4ie-btn', '✏️');
     b.type = 'button';
-    b.title = '直接改這一頁的文字（本機編輯器）';
+    b.title = '直接改這一頁的文字（本機編輯器）｜版本 ' + V;
     b.onclick = function () { if (EDIT) { exitEditor(true); } else { enterEditor(); } };
     document.body.appendChild(b);
   }
@@ -1269,6 +1537,7 @@
   }
 
   try { window.__U4IE_V2_LOADED = V; } catch (e) {}
+  /* v41：把「實際生效的版本」標在 ✏️ 按鈕上，方便確認是否更新到新版（滑鼠移上去看提示） */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   [400, 1500].forEach(function (t) { setTimeout(boot, t); });
