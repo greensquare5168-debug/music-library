@@ -875,7 +875,7 @@ try{
     if(so){ noteTime(item, so.t); if(so.playing) return true; }
     var now=Date.now();
     if(item.tickAt && now-item.tickAt<1600) return true;      // 時間在前進＝真的在播
-    if(item.msgPlayingAt && now-item.msgPlayingAt<4000) return true;
+    if(item.msgPlayingAt && now-item.msgPlayingAt<15000) return true;
     return false;
   }
 
@@ -998,9 +998,13 @@ try{
     return (st===2||st===0||st===5) ? st : null;   /* 2暫停 0結束 5已點播 */
   }
   function looksPlaying(item){
-    if(isPlaying(item)) return true;
+    if(isPlaying(item)) return true;                       /* 時間在前進 / API 說在播 */
     if(item.everPlayed && fullState(item)===null) return true;
-    return false;
+    var st=fullState(item);
+    if(st===2||st===0||st===5) return false;               /* 明確暫停/結束 → 不算在播 */
+    /* 狀態完全讀不到（YouTube 擋 API 時）→ 保守當「可能在播」，
+       由「播放器捲出畫面」這個動作本身當作使用者在聽 */
+    return true;
   }
   function pickTarget(){
     var vh=window.innerHeight||document.documentElement.clientHeight;
