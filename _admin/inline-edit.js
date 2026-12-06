@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206g';
+  var V = '20261206i';
 
   function LOCAL() {
     try {
@@ -96,6 +96,14 @@
     /* 2026-12-01 孝瓏：「編輯模式的每個文字和文字、文字和框的間距要跟平常看到的一樣」
        → 完整複刻 .entries li 的 line-height:1.7 / padding:8px 2px 0，框線用負 margin 外推不擠壓內容 */
     + '.u4ie-mode .u4ie-ubox{border:0;border-radius:0;margin:-8px -16px;background:transparent;box-sizing:border-box}'
+    /* 2026-12-06 孝瓏：「橫線標題在編輯模式開啟後變長了，應該前後都保持不變」
+       ⛔ live 模式（框直接包住原始 <ul.entries>）時，-16px 左右的負外距會讓整條 ul／li 寬度
+          從 914px 變成 946px（多 32px）→ 片頭曲那類橫線標題的線也跟著變長。
+       ✅ live 框不吃負外距，寬度與預覽完全一致。 */
+    + '.u4ie-mode .u4ie-ubox:has(> ul.u4ie-live-ul){margin-left:0!important;margin-right:0!important}'
+    + '.u4ie-mode .u4ie-ubox.u4ie-livebox{margin-left:0!important;margin-right:0!important}'
+    + '.u4ie-mode .u4ie-live-ul{width:100%;box-sizing:border-box}'
+    + '.u4ie-mode .u4ie-live-ul > li.u4ie-li-edit{margin-left:0!important;margin-right:0!important}'
     + '.u4ie-mode .u4ie-urow{padding:0}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-main{padding:0 2px;line-height:27.2px;margin:0}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-urow+.u4ie-urow{padding-top:8px}'
@@ -911,6 +919,10 @@
       makeLiEditable(li0);
       ul.appendChild(li0);
     }
+    box.classList.add('u4ie-livebox');    /* live 模式：不吃負外距，寬度與預覽一致（2026-12-06 橫線標題變長修正） */
+    /* 直接寫 inline style，避免舊瀏覽器不支援 :has() 造成寬度又被 -16px 撐開 */
+    box.style.setProperty('margin-left', '0', 'important');
+    box.style.setProperty('margin-right', '0', 'important');
     box.appendChild(rows);                /* rows 只當「保存時」的暫存容器，畫面上不顯示 */
     rows.style.display = 'none';
     ul.parentNode.insertBefore(box, ul);
