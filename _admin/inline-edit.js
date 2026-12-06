@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206t';
+  var V = '20261206u';
 
   function LOCAL() {
     try {
@@ -987,26 +987,30 @@
 
   /* 把一個 <li> 做成可編輯：<a> 與 .lbl 都變成 contenteditable，其他結構不動 */
   function makeLiEditable(li) {
+    /* ===== 2026-12-06 v55 孝瓏：「每行曲目要麼只能選取曲名-作者，要麼只能選後面的括號和箭頭，兩者不相通」=====
+       ⛔ 舊版把 <a>、<span.lbl> 各自設成 contenteditable → 每個是「獨立編輯區」，
+          選取範圍跨不過邊界（從箭頭往左拖只選到『↗』自己）
+       ✅ 改成「整行只有一個編輯區」：只有 <li> 是 contenteditable，
+          裡面的曲名／括號／箭頭全部維持不可編輯（純內容），整行就能一次全選、自由跨段選取。 */
     var a = li.querySelector('a[href]:not(.same)') || li.querySelector('a[href]');
-    if (a) {
-      ce(a);
+    if (a && !a._u4nClick) {
       /* 編輯模式下不要讓 <a> 被點一下就跳頁 */
-      if (!a._u4nClick) {
-        a._u4nClick = 1;
-        a.addEventListener('click', function (ev) { ev.preventDefault(); });
-      }
+      a._u4nClick = 1;
+      a.addEventListener('click', function (ev) { ev.preventDefault(); });
     }
-    var lbl = li.querySelector('.lbl');
-    if (lbl) ce(lbl);
     /* ===== 2026-12-06 v54 孝瓏：「我刪掉空行後，曲目的箭頭後面無法弄上插入點」=====
        ⛔ 舊版整行 <li> 沒有 contenteditable，行尾「↗」後面是 <a class="same">，其後已無文字節點
           → 游標放不進去，按 Enter 也接不出新行。
        ✅ 讓整行 <li> 本身也當可編輯容器（箭頭本身維持不可編輯，避免改壞連結），
           這樣點箭頭右方空白就能放游標、接出新內容。 */
     if (!li.isContentEditable) ce(li);
-    /* 箭頭（a.same）本身不可編輯，但可被整體忽略焦點 */
+    /* v55：整行只留「一個」編輯區 → 內層（曲名 a／括號 .lbl）全部退出可編輯，
+       否則選取範圍會被切斷（曲名與括號不相通）。 */
+    [].slice.call(li.querySelectorAll('[contenteditable]')).forEach(function (x) {
+      if (x !== li) { x.removeAttribute('contenteditable'); x.removeAttribute('spellcheck'); }
+    });
+    /* 箭頭（a.same）記錄用，不可編輯、點了不跳頁 */
     [].slice.call(li.querySelectorAll('a.same')).forEach(function (x) {
-      x.setAttribute('contenteditable', 'false');
       x.setAttribute('data-u4same', '1');
       if (!x._u4nClick) {
         x._u4nClick = 1;
