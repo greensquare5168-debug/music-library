@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207zm';
+  var V = '20261207zn';
 
   function LOCAL() {
     try {
@@ -808,6 +808,7 @@
     var m = EDIT && EDIT.tools && EDIT.tools.boxMenu;
     if (!m) return;
     m.classList.remove('u4ie-on');
+    m.style.display = 'none';
     var sel0 = EDIT && EDIT.tools && EDIT.tools.boxDrop;
     if (sel0 && sel0.classList) { sel0.classList.remove('u4ie-on'); if (sel0.style) sel0.style.borderColor = '#b9c6d4'; }
     if (EDIT.boxMenuOut) {
@@ -822,6 +823,7 @@
     if (m.classList.contains('u4ie-on')) { hideBoxMenu(); return; }
     var r = b.getBoundingClientRect();
     m.classList.add('u4ie-on');
+    m.style.display = 'block';
     b.classList.add('u4ie-on');
     if (b.style) b.style.borderColor = '#0f7a4a';
     var mw = m.offsetWidth || 170, mh = m.offsetHeight || 160;
@@ -1951,20 +1953,31 @@
     t.boxSelValue = selv;
     drop.appendChild(sel);
     var menu = el('div', 'u4ie-menu');
-    function mi(kind, main, sub) {
+    /* ===== 2026-12-06 v76 孝瓏：「接近了，但是那四個要在展開後的清單裡」
+       → 選單改成「乾淨的清單」：每一列只有名稱（不再有小字說明、不再有綠色粗體前綴），
+         淺色底＋分隔線，像一般下拉選單那樣由上往下排四個選項 */
+    function mi(kind, main) {
       var it = el('div', 'u4ie-mi');
-      it.appendChild(el('b', null, main));
-      if (sub) it.appendChild(el('span', 'u4ie-mis', sub));
+      it.textContent = main;
+      /* inline style：不跟 style.css 比權重（v75 踩過的坑） */
+      it.style.cssText = 'padding:9px 14px;font-size:13px;color:#26303c;cursor:pointer;white-space:nowrap;'
+        + 'border-bottom:1px solid #eef1f5;line-height:1.25';
+      it.onmouseenter = function () { it.style.background = '#eef6f1'; it.style.color = '#0f7a4a'; };
+      it.onmouseleave = function () { it.style.background = '#fff'; it.style.color = '#26303c'; };
       it.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); hideBoxMenu(); useBoxPreset(kind); };
       return it;
     }
     /* ===== 2026-12-06 v68 孝瓏：「標題樣式應該要：一般文字／橫線標題／小標題框／大標題框」
        → 名稱改成她的說法，順序也照她寫的（小標題框在前、大標題框在後） */
-    menu.appendChild(mi('text', '一般文字', '去掉彩色框，留下純文字'));
-    menu.appendChild(mi('hr', '橫線標題', '上方一條細線（片頭曲／廣告後片段）'));
-    menu.appendChild(mi('sm', '小標題框', '小字、小內距'));
-    menu.appendChild(mi('lg', '大標題框', '大字、大內距'));
+    menu.appendChild(mi('text', '一般文字'));
+    menu.appendChild(mi('hr', '橫線標題'));
+    menu.appendChild(mi('sm', '小標題框'));
+    menu.appendChild(mi('lg', '大標題框'));
     drop.appendChild(menu);
+    menu.style.cssText = 'position:fixed;z-index:10060;background:#fff;border:1px solid #cfd8e3;'
+      + 'border-radius:8px;box-shadow:0 10px 28px rgba(20,40,30,.18);padding:0;overflow:hidden;'
+      + 'min-width:132px;display:none';
+    menu.lastChild.style.borderBottom = '0';   /* 最後一列不要分隔線 */
     t.boxMenu = menu;
     rfs.appendChild(drop);
     if (t.boxLg.parentNode) rfs.appendChild(t.boxLg);
