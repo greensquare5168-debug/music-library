@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206n';
+  var V = '20261206p';
 
   function LOCAL() {
     try {
@@ -37,6 +37,17 @@
   /* ---------- 小工具 ---------- */
   function el(t, cls, txt) { var e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function ce(e) { e.setAttribute('contenteditable', 'true'); e.setAttribute('spellcheck', 'false'); e.setAttribute('data-u4ie', '1'); return e; }
+  /* ===== 2026-12-06 v52：空行（.blankline）一律確保可編輯、且裡面有實體字元可放游標 ===== */
+  function markBlanks() {
+    [].slice.call(document.querySelectorAll('.blankline')).forEach(function (d) {
+      if (d.querySelector('iframe, video, .ytframe')) return;      /* 影片空行跳過 */
+      if (!d.isContentEditable) { ce(d); d._u4blank = 1; }
+      /* 沒有可見字元 → 補一個 nbsp，否則點下去雖然有游標卻沒有可寫入的位置 */
+      var hasContent = d.textContent.replace(/[\u00a0\s]/g, '').length > 0 ||
+                       d.querySelector('br,img,svg,iframe,video');
+      if (!hasContent) d.innerHTML = '&nbsp;';
+    });
+  }
   function ubtn(label, title, fn) {
     var b = el('button', 'u4ie-tb', label);
     b.type = 'button'; b.title = title || label;
@@ -1151,12 +1162,24 @@
       [].slice.call(document.querySelectorAll('.unit')).forEach(function (u) {
         if (!u.isContentEditable) { ce(u); u._u4unit = 1; }
       });
-      /* 2026-12-06 v49 孝瓏：「空行處無法出現插入點」→ 空行本身也要可編輯，才有游標可點 */
-      [].slice.call(document.querySelectorAll('.blankline')).forEach(function (d) {
-        if (d.querySelector('iframe, video, .ytframe')) return;   /* 影片空行跳過 */
-        if (!d.isContentEditable) { ce(d); d._u4blank = 1; }
-        if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) d.innerHTML = '&nbsp;';
-      });
+      /* 2026-12-06 v52 孝瓏：「空行雖然可以放插入點，但是無法打字」=====
+         → 原本只在進編輯模式時設一次，若該節點之後被重建（換框／切換／存檔後重繪）就會掉回不可編輯。
+         改成 markBlanks() 常駐，並且在點擊／focus 進來時再保險設一次。 */
+      markBlanks();
+      document.addEventListener('mousedown', function (ev) {
+        var d = ev.target && ev.target.closest ? ev.target.closest('.blankline') : null;
+        if (d && !d.querySelector('iframe, video, .ytframe')) {
+          if (!d.isContentEditable) { ce(d); d._u4blank = 1; }
+          if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) d.innerHTML = '&nbsp;';
+        }
+      }, true);
+      document.addEventListener('focusin', function (ev) {
+        var d = ev.target && ev.target.closest ? ev.target.closest('.blankline') : null;
+        if (d && !d.querySelector('iframe, video, .ytframe') && !d.isContentEditable) { ce(d); d._u4blank = 1; }
+      }, true);
+      /* 每 1.2 秒巡一次（成本極低，只是比對屬性），任何被重建的空行都會被補回可編輯 */
+      clearInterval(EDIT._blankTimer);
+      EDIT._blankTimer = setInterval(markBlanks, 1200);
     } catch (e) {}
 
     var h1x = document.querySelector('.album-card h1') || document.querySelector('h1');
@@ -1552,6 +1575,7 @@
 
   function exitEditor(ask) {
     if (!EDIT) return;
+    try { clearInterval(EDIT._blankTimer); EDIT._blankTimer = null; } catch (e) {}
     (EDIT.gapEls || []).forEach(function (g) {
       if (!g || !g.el) return;
       g.el.classList.remove('u4ie-gap');
