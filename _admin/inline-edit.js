@@ -25,7 +25,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207i';
+  var V = '20261207k';
 
   function LOCAL() {
     try {
@@ -225,6 +225,14 @@
     + '.u4ie-mode li.u4ie-li-edit{background:transparent!important}'
     /* v51：滑鼠移過整行不上底色（孝瓏：不要陰影） */
     + '.u4ie-urlpill{display:none}'
+    /* v60：連結小視窗的「文字 / 連結」兩列（照孝瓏提供的參考圖） */
+    + '.u4ie-pop{min-width:340px}'
+    + '.u4ie-pttl{font-size:11.5px;font-weight:700;color:#5b6776;margin:0 0 6px 0}'
+    + '.u4ie-prow{display:flex;align-items:center;gap:8px;margin:0 0 6px 0}'
+    + '.u4ie-plbl{flex:0 0 32px;font-size:11.5px;color:#7a8798;text-align:right}'
+    + '.u4ie-pval{flex:1;font-size:12.5px;color:#26303c;background:#f2f4f7;border:1px solid #e3e7ec;'
+    + 'border-radius:6px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + '.u4ie-prow .u4ie-line{flex:1;margin:0}'
     /* ===== 2026-12-01 v31：工具列改成「貼在文字框正上方的小白卡」（孝瓏：工具列應該在文字框上，不要蓋住影片） ===== */
     + '.u4ie-bar.u4ie-float{position:fixed;left:0;right:0;top:0}'
     + '.u4ie-bar.u4ie-inbox{position:absolute!important;left:0!important;right:auto!important;'
@@ -455,8 +463,20 @@
     var sel = window.getSelection();
     var rng = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
     var selText = rng && !rng.collapsed ? rng.toString() : '';
-    var existing = cur.tagName === 'A' ? (cur.getAttribute('href') || '') : '';
-    openLinkPop(cur, selText, existing);
+    /* ===== 2026-12-06 v60 孝瓏：「如果文字已經有連結，打字框應該變成網址」=====
+       ⛔ 舊版只看 `cur`（＝可編輯的 <li>）是不是 <a>，但現在整行 <li> 才是編輯容器，
+          <a> 在裡面 → 永遠抓不到既有網址（輸入框空白、垃圾桶還變灰）。
+       ✅ 從選取範圍／游標位置往上找最近的 <a href>，有就帶出它的網址。 */
+    var node = rng ? rng.startContainer : (cur || null);
+    var nodeEl = node && node.nodeType === 1 ? node : (node ? node.parentNode : null);
+    var anc = nodeEl && nodeEl.closest ? nodeEl.closest('a[href]') : null;
+    if (!anc && cur && cur.closest) anc = cur.closest('a[href]');
+    var existing = '';
+    if (anc && anc.getAttribute) existing = anc.getAttribute('href') || '';
+    if (!existing && cur && cur.tagName === 'A') existing = cur.getAttribute('href') || '';
+    /* 沒選到字但有既有連結 → 用連結文字 */
+    if (!selText && anc) selText = (anc.textContent || '').trim();
+    openLinkPop(anc || cur, selText, existing);
   }
 
   function toolUnlink() {
@@ -822,12 +842,27 @@
   function openLinkPop(target, selText, href0) {
     closePop();
     var pop = el('div', 'u4ie-pop');
-    /* 2026-12-01 孝瓏：打字框上面那行文字不要了（標題整條移除） */
+    /* ===== 2026-12-06 v60 孝瓏：「點鉛筆時要出現像這樣」→ 參考圖是「文字 / 連結」兩欄位 =====
+       文字：目前被選取的文字（唯讀顯示）；連結：網址輸入框（已有連結就先把網址填好） */
+    var ttl = el('div', 'u4ie-pttl', '連結設定');
+    pop.appendChild(ttl);
+    if (selText && selText.trim()) {
+      var rowT = el('div', 'u4ie-prow');
+      rowT.appendChild(el('span', 'u4ie-plbl', '文字'));
+      rowT.appendChild(el('span', 'u4ie-pval', selText.length > 42 ? selText.slice(0, 42) + '…' : selText));
+      pop.appendChild(rowT);
+    }
+    var rowL = el('div', 'u4ie-prow');
+    rowL.appendChild(el('span', 'u4ie-plbl', '連結'));
+    pop.appendChild(rowL);
 
     var line = el('div', 'u4ie-line');
+    rowL.appendChild(line);
     var inp = document.createElement('input');
     inp.type = 'text'; inp.value = href0 || '';
     inp.placeholder = '打字搜尋站內頁面，或貼外部網址 https://…';
+    /* v60：文字已有連結 → 直接顯示該網址（她要求），不是空白 */
+    if (href0) { inp.title = '這段文字目前的連結'; }
     line.appendChild(inp);
 
     var ok = el('button', 'u4ie-pok', '✏️');
@@ -897,6 +932,17 @@
     window.addEventListener('resize', rePlace);
     EDIT.popUn = rePlace;
     pop.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+    /* ===== 2026-12-06 v60 孝瓏：「我點其他地方它都不會消失，應該要點其它處就會消失」=====
+       ✅ 全域 mousedown 判斷：點到視窗外面（也不在工具列上）→ 立刻關閉。
+          工具列上的按鈕不關（按「連結」是切換用，交給 toolLink 自己處理）。 */
+    try { if (EDIT && EDIT.popOut) document.removeEventListener('mousedown', EDIT.popOut, true); } catch (e) {}
+    EDIT.popOut = function (ev) {
+      if (!EDIT || EDIT.pop !== pop) return;
+      if (pop.contains(ev.target)) return;
+      if (EDIT.bar && EDIT.bar.contains(ev.target)) return;
+      closePop();
+    };
+    document.addEventListener('mousedown', EDIT.popOut, true);
     inp.addEventListener('focus', function () { setTimeout(rePlace, 0); });
     inp.focus();
 
@@ -983,6 +1029,10 @@
     EDIT.pop = pop;
   }
   function closePop() {
+    if (EDIT && EDIT.popOut) {
+      try { document.removeEventListener('mousedown', EDIT.popOut, true); } catch (e) {}
+      EDIT.popOut = null;
+    }
     if (EDIT && EDIT.popUn) {
       window.removeEventListener('scroll', EDIT.popUn, true);
       window.removeEventListener('resize', EDIT.popUn);
