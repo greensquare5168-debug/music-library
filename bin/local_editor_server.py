@@ -825,12 +825,39 @@ class H(BaseHTTPRequestHandler):
         pass
 
 
+# ===== 2026-12-06 修：APPLY 分派表在 12/1 那次重構（1466a26f）被「移除重複 class H」誤刪 =====
+# 症狀：按「✅ 完成」→ POST /save → do_POST 讀 APPLY 直接 NameError → 連線被切斷（
+#      瀏覽器只看到 net::ERR_EMPTY_RESPONSE）→ 前端一律顯示「連不到你電腦上的編輯器」。
+# 教訓：凡是「模組層級的查表 dict」都要有啟動自檢，不能等使用者按下去才炸。
+APPLY = {
+    "save_title": apply_save_title,
+    "save_usage": apply_save_usage,
+    "save_mark": apply_save_mark,
+    "save_usage_all": apply_save_usage_all,
+    "save_h1": apply_save_h1,
+    "save_sizes": apply_save_sizes,          # 字級／框型（v3.2）
+    "save_artist_full": apply_save_artist_full,
+    "save_use_paras": apply_save_use_paras,
+}
+
+
+def _selftest():
+    """啟動自檢：分派表每個 handler 都要存在且可呼叫（防再被誤刪）"""
+    missing = [k for k, v in APPLY.items() if not callable(v)]
+    if missing:
+        raise SystemExit("APPLY 分派表異常：" + ", ".join(missing))
+    for k in ("save_title", "save_usage_all", "save_h1", "save_sizes"):
+        if k not in APPLY:
+            raise SystemExit("APPLY 缺少必要動作：" + k)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=PORT)
     a = ap.parse_args()
     if not os.path.isdir(LIBDIR):
         raise SystemExit("找不到網站資料夾：%s\n（請確認這個腳本放在 網站demo2/bin/ 裡）" % LIBDIR)
+    _selftest()   # 2026-12-06：分派表自檢（APPLY 曾被誤刪 → 存檔直接炸）
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     print("=" * 56)
     print(" 🎵 網站編輯器已在你的電腦上啟動（只有這台電腦連得到）")
