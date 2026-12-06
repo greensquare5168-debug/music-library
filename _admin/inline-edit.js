@@ -25,7 +25,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261206v';
+  var V = '20261206z';
 
   function LOCAL() {
     try {
@@ -96,6 +96,8 @@
     + 'border-radius:7px;padding:6px 10px;cursor:pointer;white-space:nowrap;line-height:1.2}'
     + '.u4ie-tb:hover{background:#eef6f1;border-color:#9ed3b6;color:#0f7a4a}'
     + '.u4ie-tb.u4ie-off{opacity:.38;cursor:not-allowed;background:#f3f4f6}'
+    /* 2026-12-06 孝瓏：復原／重做只留圖示 → 做成正方形小按鈕，圖示置中 */
+    + '.u4ie-tb.u4ie-iconbtn{padding:6px 8px;min-width:32px;text-align:center;font-size:14px;line-height:1}'
     + '.u4ie-tb.u4ie-on{background:#e7f6ee;border-color:#59b98a;color:#0f7a4a}'
     + '.u4ie-bar .u4ie-save{background:#0f7a4a;color:#fff;border-color:#0f7a4a;font-size:13px;padding:7px 14px}'
     + '.u4ie-bar .u4ie-save:hover{background:#0c6b41;color:#fff}'
@@ -300,12 +302,49 @@
   /* ---------- 編輯狀態 ---------- */
   var EDIT = null, dirty = false, HIST = [], FUT = [];
 
+  /* v57：live 模式（框內直接包原始 <ul>）→ 內容在 b.ul，不在 b.rows（rows 只是存檔暫存、hidden），
+     原本讀 rows.innerHTML 會抓到空殼 → 歷史每筆都一樣 → 復原看起來沒反應。 */
+  function blockHost(b) { return (b && b.live && b.ul) ? b.ul : (b && b.rows); }
+
+  /* 復原/重做把 innerHTML 換掉後，重新把「可編輯 + live 模式 class」補回來 */
+  function reapplyEditable() {
+    if (!EDIT || !EDIT.blocks) return;
+    EDIT.blocks.forEach(function (b) {
+      var h = blockHost(b); if (!h) return;
+      if (b.live && h.tagName === 'UL') {
+        h.classList.add('u4ie-live-ul');
+        [].slice.call(h.children).forEach(function (ch) {
+          if (ch.tagName !== 'LI') return;
+          if (!ch.querySelector('a[href]') && !(ch.textContent || '').trim()) return;
+          ch.classList.add('u4ie-li-edit');
+          makeLiEditable(ch);
+        });
+      }
+    });
+    /* 空行一律恢復可編輯 */
+    [].slice.call(document.querySelectorAll('.blankline')).forEach(function (d) {
+      if (!d.closest('.u4ie-mode')) return;
+      if (d.querySelector('iframe, video, .ytframe')) return;
+      if (!d.isContentEditable) ce(d);
+      if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) d.innerHTML = '&nbsp;';
+    });
+  }
+
   function snapshot() {
     if (!EDIT) return;
-    var s = JSON.stringify(EDIT.blocks.map(function (b) { return b.rows.innerHTML; }).concat(
+    var s = JSON.stringify(EDIT.blocks.map(function (b) {
+      var h = blockHost(b);
+      if (!h) return '';
+      var c = h.cloneNode(true);
+      /* 編輯痕跡（行尾墊片、編輯 class）不進歷史，避免每筆都不同 */
+      c.querySelectorAll('.u4ie-tail').forEach(function (x) { x.remove(); });
+      c.querySelectorAll('.u4ie-li-edit').forEach(function (x) { x.classList.remove('u4ie-li-edit'); });
+      c.querySelectorAll('[contenteditable]').forEach(function (x) { x.removeAttribute('contenteditable'); x.removeAttribute('spellcheck'); x.removeAttribute('data-u4ie'); });
+      return c.innerHTML;
+    }).concat(
       EDIT.h1 ? [EDIT.h1.innerHTML] : [],
       EDIT.artist ? [EDIT.artist.textContent] : [],
-      EDIT.trackBox ? [EDIT.trackBox.rows.innerHTML] : []));
+      EDIT.trackBox ? [blockHost(EDIT.trackBox).innerHTML] : []));
     if (HIST.length && HIST[HIST.length - 1] === s) return;
     HIST.push(s);
     if (HIST.length > 60) HIST.shift();
@@ -315,12 +354,14 @@
 
   function applyState(s) {
     var arr = JSON.parse(s), i = 0;
-    EDIT.blocks.forEach(function (b) { b.rows.innerHTML = arr[i++]; });
+    EDIT.blocks.forEach(function (b) { var h = blockHost(b); if (h) h.innerHTML = arr[i]; i++; });
     if (EDIT.h1) EDIT.h1.innerHTML = arr[i++];
     if (EDIT.artist) EDIT.artist.textContent = arr[i++];
     if (EDIT.trackBox) EDIT.trackBox.rows.innerHTML = arr[i++];
     bindRows();
     markDirty();
+    /* innerHTML 換掉後，編輯用的 class/可編輯狀態會消失 → 重新補回 */
+    try { reapplyEditable(); } catch (e) {}
   }
 
   function undo() {
@@ -331,6 +372,22 @@
   function redo() {
     if (!FUT.length) return;
     var s = FUT.pop(); HIST.push(s); applyState(s);
+  }
+
+  /* ===== 2026-12-06 v57 孝瓏：「復原和重做的按鈕裡只要圖示，不要文字」→ 順手修好復原真的可用 ====
+     ⛔ 原本只有「按工具列按鈕」才會 snapshot()，純打字完全不記歷史 → 按復原沒反應。
+     ✅ 監聽 input，停手 500ms 記一次（打字中不狂存），並在離開焦點時補記。 */
+  var _snapTimer = null;
+  function queueSnapshot() {
+    try { clearTimeout(_snapTimer); } catch (e) {}
+    _snapTimer = setTimeout(function () {
+      _snapTimer = null;
+      try { markDirty(); snapshot(); } catch (e) {}
+    }, 500);
+  }
+  function flushSnapshot() {
+    if (_snapTimer) { try { clearTimeout(_snapTimer); } catch (e) {} _snapTimer = null; }
+    try { snapshot(); } catch (e) {}
   }
 
   function markDirty() {
@@ -1321,8 +1378,13 @@
     t.find = ubtn('🔍 用這行找曲目', '拿這行曲名開啟站內搜尋', toolFindTrack);
     r1.appendChild(t.find);
     r1.appendChild(el('span', 'u4ie-sep'));
-    t.undo = ubtn('↩ 復原', '復原上一步 (Ctrl+Z)', undo);
-    t.redo = ubtn('↪ 重做', '重做 (Ctrl+Y)', redo);
+    /* 2026-12-06 孝瓏：「復原和重做的按鈕裡只要圖示，不要文字」→ 只留箭頭圖示 */
+    t.undo = ubtn('↩', '復原上一步 (Ctrl+Z)', undo);
+    t.redo = ubtn('↪', '重做 (Ctrl+Y)', redo);
+    t.undo.setAttribute('aria-label', '復原');
+    t.redo.setAttribute('aria-label', '重做');
+    t.undo.classList.add('u4ie-iconbtn');
+    t.redo.classList.add('u4ie-iconbtn');
     r1.appendChild(t.undo); r1.appendChild(t.redo);
     bar.appendChild(r1);
 
@@ -1640,6 +1702,18 @@
       }
     };
     document.addEventListener('keydown', EDIT.keyHandler);
+    /* v57：打字也記歷史（停手 500ms 記一次；離焦點再補記一次） */
+    document.addEventListener('input', function (ev) {
+      if (!EDIT) return;
+      var t = ev.target;
+      if (!t || !t.isContentEditable) return;
+      if (EDIT.bar && EDIT.bar.contains(t)) return;
+      queueSnapshot();
+    }, true);
+    document.addEventListener('focusout', function () {
+      if (!EDIT) return;
+      if (_snapTimer) flushSnapshot();
+    }, true);
 
     /* ===== 2026-12-03 v41 孝瓏：「開啟後所有元素都要在原位才對」=====
        保險機制：進入編輯模式時，只准「文字框取代原本的曲目清單」，其餘元素（標題、作者、影片）位置一律不變。
