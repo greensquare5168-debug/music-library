@@ -10,8 +10,22 @@
    安全：後端 safe_page() 限定在罐頭音樂研究所底下的 index.html；只有本機才有寫入權。
 */
 (function () {
-  var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206u';
+  /* ===== 2026-12-06 v56 孝瓏：「完成發生錯誤」（畫面顯示 405 Not Allowed）=====
+     ⛔ 舊版 LOCAL_BASE = 目前網址 → 在 greensquare5168-debug.github.io 按「完成」時，
+        把存檔 POST 到 GitHub Pages（靜態站不支援 POST）→ 405 Not Allowed，改的東西存不進去。
+     ✅ 存檔一律送到「使用者自己電腦上的本機編輯器 127.0.0.1:8899」，
+        由它寫回本機檔案再 push（只有那台機器有寫入權；線上網站永遠不負責寫入）。 */
+  var LOCAL_PORT = 8899;
+  var LOCAL_BASE = (function () {
+    var h = location.hostname;
+    /* 已經在本機編輯器上開頁 → 就用目前 origin */
+    if (location.port === String(LOCAL_PORT) || h === '127.0.0.1' || h === 'localhost') {
+      return location.protocol + '//' + location.host;
+    }
+    /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
+    return 'http://127.0.0.1:' + LOCAL_PORT;
+  })();
+  var V = '20261206v';
 
   function LOCAL() {
     try {
@@ -278,7 +292,8 @@
         return d;
       });
     }, function () {
-      throw new Error('連不到你電腦上的編輯器 —— 請確認那個黑色視窗還開著，然後再按一次儲存');
+      throw new Error('連不到你電腦上的編輯器（127.0.0.1:8899）—— 請確認黑色視窗還開著；'
+        + '若剛開機請先執行「一鍵安裝.bat」啟動編輯器，然後再按一次完成');
     });
   }
 
