@@ -15,8 +15,11 @@
         把存檔 POST 到 GitHub Pages（靜態站不支援 POST）→ 405 Not Allowed，改的東西存不進去。
      ✅ 存檔一律送到「使用者自己電腦上的本機編輯器 127.0.0.1:8899」，
         由它寫回本機檔案再 push（只有那台機器有寫入權；線上網站永遠不負責寫入）。 */
-  /* v61：空行的填充內容＝零寬字 + 一整排 NBSP（純文字，拖曳時整行都可選） */
-  var BLANKFILL = '\u200b' + new Array(41).join('\u00a0');
+  /* v61：空行的填充內容＝零寬字 + 一整排 NBSP（純文字，拖曳時整行都可選）
+     v66（2026-12-06 孝瓏：「空行處只有一小塊」）：預設填充縮到只有一小塊；
+     需要「拖曳整行都能選到」時，才由 JS 把「游標停靠的空行」換成整排填充（caretBlank）。 */
+  var BLANKFILL = '\u200b\u00a0';
+  var BLANKFILL_FULL = BLANKFILL;   /* v66 第二版：不再需要整排填充（改用 padding 撐選取範圍） */
 
   var LOCAL_PORT = 8899;
   var LOCAL_BASE = (function () {
@@ -28,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207y';
+  var V = '20261207z';
 
   function LOCAL() {
     try {
@@ -64,6 +67,121 @@
                        d.querySelector('br,img,svg,iframe,video');
       if (!hasContent) { d.innerHTML = BLANKFILL; d._u4blankFilled = 1; }
     });
+  }
+  /* ===== 2026-12-06 v66 孝瓏：「無法同時選取文字和空行」＋「空行處只有一小塊」（第二次修正）=====
+     ⛔ 舊版空行一律填「一整排 NBSP」→ 選取時整排反白，像一大塊（預覽只有一小塊）。
+     ⛔ 第一版改成「游標所在的空行才補寬」，但用 innerHTML 換內容會讓瀏覽器的選取終點指到
+        **已失效的舊文字節點**，下一次 selectionchange 就把選取退回空行外層 → 選取永遠進不了空行
+        （實測：起點在上一行 ↗、終點卡在空行前，拖到哪裡都一樣）。
+     ✅ 本版：① 空行文字節點**永不重建**，長度只在「短→長」時 append（appendData，選取 offset 不受影響）
+              ② 只有「選取尾端或游標真的停在某個空行（含其外層容器）」才補寬，其餘一律一小塊
+              ③ 絕不主動重寫 window 的 selection（讓使用者的拖曳自己做主） */
+  function pointInside(blank, node, offset) {
+    if (!blank || !node) return false;
+    var e = (node.nodeType === 1) ? node : node.parentElement;
+    if (!e) return false;
+    if (!blank.contains(e) && e !== blank) return false;
+    if (node === blank && offset >= blank.childNodes.length) return false;   /* 停在子節點之後＝還沒進來 */
+    return true;
+  }
+
+  function fillBlank(d, full) {
+    var want = full ? BLANKFILL_FULL : BLANKFILL;
+    if (!d) return;
+    var t = d.firstChild;
+    if (t && t.nodeType === 3 && d.childNodes.length === 1) {
+      var cur = t.nodeValue || '\u200b\u00a0';
+      if (want.length > cur.length) t.appendData(want.slice(cur.length));
+      return;                       /* 不重建節點：長度只增不減，選取 offset 永遠有效 */
+    }
+    d.textContent = want;           /* 非純文字結構（有 <br> 等）才重建 */
+    d._u4blankFilled = 1;
+  }
+
+  /* ===== 2026-12-06 v66（第三版）：空行「一小塊」但整行都能拖曳選取 =====
+     ⛔ 用「塞 40 個 NBSP」把空行撐寬的做法有兩個副作用：
+        ① 選取時反白整排 → 看起來像一大塊（使用者要的是「跟預覽一樣一小塊」）
+        ② 內容一被改寫，瀏覽器的選取終點就指到失效節點 → 拖曳選取永遠進不了空行
+     ✅ 改成：空行內容保持 `\u200b\u00a0`（選取只有一小塊），
+        但給「游標／選取所在的那一行」padding-left/right + 細底線，讓整行都是可拖曳、可選取的區域。 */
+  function pointInside(blank, node, offset) {
+    if (!blank || !node) return false;
+    var e = (node.nodeType === 1) ? node : node.parentElement;
+    if (!e) return false;
+    if (!blank.contains(e) && e !== blank) return false;
+    if (node === blank && offset >= blank.childNodes.length) return false;
+    return true;
+  }
+
+  function fillBlank(d, full) { /* 保留舊介面：v66 第三版不再改內容 */
+    if (!d) return;
+    var want = full ? BLANKFILL_FULL : BLANKFILL;
+    if (d.childNodes.length === 1 && d.firstChild.nodeType === 3) return;
+    d.textContent = want;
+    d._u4blankFilled = 1;
+  }
+
+  function expandTails(actRow) {
+    try {
+      var scope = document.querySelector('.u4ie-mode') || document;
+      var lis = [].slice.call(scope.querySelectorAll('li'));
+      var lastRow = lis.length ? lis[lis.length - 1] : null;
+      [].slice.call(scope.querySelectorAll('span.u4ie-tail')).forEach(function (tt) {
+        var row = tt.closest('li');
+        var want = (row && (row === actRow || row === lastRow)) ? '\u200b\u00a0' : '\u200b';
+        if ((tt.textContent || '') !== want) tt.textContent = want;
+      });
+    } catch (e) {}
+  }
+
+  function caretBlank() {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) { expandTails(null); return; }
+    var rng = sel.getRangeAt(0);
+    var scope = document.querySelector('.u4ie-mode') || document;
+    var all = [].slice.call(scope.querySelectorAll('.blankline'));
+    function blankHost(n) {
+      var e = n && (n.nodeType === 1 ? n : n.parentElement);
+      if (!e || !e.closest) return null;
+      var bl = e.closest('.blankline');
+      if (bl) return bl;
+      if (n === e && e.children && e.children.length === 1 && e.firstElementChild &&
+          e.firstElementChild.classList && e.firstElementChild.classList.contains('blankline')) {
+        return e.firstElementChild;
+      }
+      return null;
+    }
+    var keep = [];
+    if (rng.collapsed) {
+      var a = blankHost(rng.startContainer); if (a) keep.push(a);
+    } else {
+      var s2 = null;
+      /* 終點停在「空行前面的位置」（.album-card / ul.entries 上，offset 指向空行索引）→ 取後面那個兄弟 */
+      var en0 = (rng.endContainer.nodeType === 1) ? rng.endContainer : rng.endContainer.parentElement;
+      if (en0 && rng.endContainer.nodeType === 1 && en0.children && rng.endOffset < en0.children.length) {
+        var nxt = en0.children[rng.endOffset];
+        if (nxt && nxt.classList && nxt.classList.contains('blankline')) s2 = nxt;
+        else if (nxt && nxt.children && nxt.children.length === 1 && nxt.firstElementChild &&
+                 nxt.firstElementChild.classList && nxt.firstElementChild.classList.contains('blankline')) s2 = nxt.firstElementChild;
+      }
+      if (!s2) s2 = blankHost(rng.endContainer);
+      if (s2) keep.push(s2);
+      var s1 = blankHost(rng.startContainer);
+      if (s1 && keep.indexOf(s1) < 0) keep.push(s1);
+    }
+    all.forEach(function (d) {
+      if (keep.indexOf(d) >= 0) return;
+      if (d.classList.contains('u4ie-bcaret')) d.classList.remove('u4ie-bcaret');
+    });
+    keep.forEach(function (d) {
+      if (!d || d.querySelector('iframe, video, .ytframe')) return;
+      if (!d.classList.contains('u4ie-bcaret')) d.classList.add('u4ie-bcaret');
+    });
+    /* 行尾墊片：游標所在的「那一行」、以及「最後一行」（往下/往右拖曳的出入口）補一個 NBSP，
+       其餘只留零寬字（一直放 NBSP 會讓每行行尾多一個空白） */
+    var sn = rng.startContainer;
+    var se = sn && (sn.nodeType === 1 ? sn : sn.parentElement);
+    expandTails(se && se.closest ? se.closest('li') : null);
   }
   function ubtn(label, title, fn) {
     var b = el('button', 'u4ie-tb', label);
@@ -305,6 +423,23 @@
     + '.u4ie-bar .u4ie-sl input[type=range]{width:110px;accent-color:#0f7a4a}'
     + '.u4ie-bar .u4ie-sl b{color:#0f7a4a;font-weight:800;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}'
     + '.u4ie-bar .u4ie-sl.u4ie-off{opacity:.38}'
+    /* ===== 2026-12-06 v66 孝瓏：「大小框改成箭頭展開」=====
+       ▭ 按鈕 → 箭頭 ▾，按下展開選單（一般文字／橫線標題／大框／小框），選了才套用 */
+    + '.u4ie-bar .u4ie-drop{position:relative;display:inline-flex}'
+    + '.u4ie-bar .u4ie-drop>button{padding:6px 8px;min-width:30px}'
+    + '.u4ie-bar .u4ie-menu{position:fixed;z-index:10060;background:#fff;border:1px solid #cfd8e3;border-radius:10px;'
+    + 'box-shadow:0 10px 28px rgba(20,40,30,.18);padding:5px;min-width:150px;display:none}'
+    + '.u4ie-bar .u4ie-menu.u4ie-on{display:block}'
+    + '.u4ie-bar .u4ie-mi{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;cursor:pointer;'
+    + 'font-size:12.5px;color:#26303c;white-space:nowrap}'
+    + '.u4ie-bar .u4ie-mi:hover{background:#eef6f1;color:#0f7a4a}'
+    + '.u4ie-bar .u4ie-mi b{font-weight:800;color:#0f7a4a;min-width:56px}'
+    + '.u4ie-bar .u4ie-mi .u4ie-mis{color:#7b8794;font-size:11.5px}'
+    /* v66：空行「一小塊」→ 游標停靠時才補寬，並顯示細底線提示這一行可以點/可以選 */
+    + '.u4ie-mode .blankline.u4ie-bcaret{padding:0 8px 0 2px!important;position:relative;'
+    + 'box-sizing:border-box!important;min-height:40px!important}'
+    + '.u4ie-mode .blankline.u4ie-bcaret::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:1px;background:#cfe6d8;pointer-events:none}'
+    + '.u4ie-mode .blankline.u4ie-bcaret{white-space:pre-wrap!important}'
     /* ===== 2026-12-06 v48 孝瓏：「不管是大框還是小框，包括直線標題，文字沒有辦法改，點了只會顯示橘框」=====
        橘框是「選取標記」，套在正在打字的元素上（!important＋底線）→ 看起來像不能改。
        ✅ 可編輯元素不吃橘框，改用綠色底色；橘框只留給非可編輯目標。 */
@@ -640,9 +775,86 @@
     markDirty();
   }
 
+  /* v66：一般文字用的文字色＝原本框上的字色；橫線色＝相鄰曲目列的細線色 */
+  function cssColorOf(elm) {
+    var c = '';
+    try { c = getComputedStyle(elm).color || ''; } catch (e) { c = ''; }
+    if (!c || /rgba\(0, 0, 0, 0\)/.test(c)) return '#26303c';
+    return c;
+  }
+  function hrColorOf(elm) {
+    var sib = elm && elm.parentNode ? elm.parentNode.querySelector('li.r-intro div[style*="border-top"], li div[style*="border-top"]') : null;
+    if (sib) {
+      var bc = '';
+      try { bc = getComputedStyle(sib).borderTopColor || ''; } catch (e) { bc = ''; }
+      if (bc && !/rgba\(0, 0, 0, 0\)/.test(bc)) return bc;
+    }
+    return '#26303c';
+  }
+
+  /* ===== 2026-12-06 v66：大小／樣式箭頭選單 ===== */
+  function hideBoxMenu() {
+    var m = EDIT && EDIT.tools && EDIT.tools.boxMenu;
+    if (!m) return;
+    m.classList.remove('u4ie-on');
+    if (EDIT.boxMenuOut) {
+      try { document.removeEventListener('mousedown', EDIT.boxMenuOut, true); } catch (e) {}
+      EDIT.boxMenuOut = null;
+    }
+  }
+  function toggleBoxMenu() {
+    var m = EDIT && EDIT.tools && EDIT.tools.boxMenu;
+    var b = EDIT && EDIT.tools && EDIT.tools.boxDrop;
+    if (!m || !b) return;
+    if (m.classList.contains('u4ie-on')) { hideBoxMenu(); return; }
+    var r = b.getBoundingClientRect();
+    m.classList.add('u4ie-on');
+    var mw = m.offsetWidth || 170, mh = m.offsetHeight || 160;
+    var left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.left));
+    var top = r.bottom + 6;
+    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+    m.style.left = left + 'px';
+    m.style.top = top + 'px';
+    EDIT.boxMenuOut = function (ev) {
+      if (m.contains(ev.target) || b.contains(ev.target)) return;
+      hideBoxMenu();
+    };
+    setTimeout(function () { if (EDIT) document.addEventListener('mousedown', EDIT.boxMenuOut, true); }, 0);
+  }
+
   function useBoxPreset(kind) {
+    hideBoxMenu();
     var t0 = ensureTarget();
     if (!t0) return;
+    /* v66：一般文字 / 橫線標題 */
+    if (kind === 'text' || kind === 'hr') {
+      if (!t0.el || !t0.el.classList || !t0.el.classList.contains('unit')) {
+        setMsg('這個選項只用在彩色標題框上（例如「哥哥姐姐」）', false);
+        return;
+      }
+      var st0 = {}; try { st0 = JSON.parse(EDIT.state) || {}; } catch (e) { st0 = {}; }
+      var clr = {};
+      if (kind === 'text') {
+        /* 一般文字：拿掉色塊與框線，只留文字（字級延用目前大小） */
+        clr = { background: '', 'background-color': '', 'border-radius': '', padding: '', color: cssColorOf(t0.el) };
+        if (st0[t0.sel]) { delete st0[t0.sel]['background']; delete st0[t0.sel]['background-color']; delete st0[t0.sel]['border-radius']; }
+      } else {
+        /* 橫線標題：上方一條細線，其餘像一般文字 */
+        clr = { background: '', 'background-color': '', 'border-radius': '', padding: '0', 'border-top': '1px solid ' + (hrColorOf(t0.el)) };
+        if (st0[t0.sel]) { delete st0[t0.sel]['background']; delete st0[t0.sel]['background-color']; delete st0[t0.sel]['border-radius']; delete st0[t0.sel].padding; st0[t0.sel]['border-top'] = '1px solid ' + (hrColorOf(t0.el)); }
+      }
+      EDIT.state = JSON.stringify(st0);
+      /* 直接改元素本身（背景色寫在 inline style 上，要真的清掉） */
+      t0.el.style.removeProperty('background');
+      t0.el.style.removeProperty('background-color');
+      t0.el.style.removeProperty('border-radius');
+      if (kind === 'text') { t0.el.style.removeProperty('padding'); t0.el.style.removeProperty('border-top'); }
+      else { t0.el.style.padding = '0'; t0.el.style.borderTop = '1px solid ' + (hrColorOf(t0.el)); }
+      markDirty();
+      setMsg('已改成「' + (kind === 'text' ? '一般文字' : '橫線標題') + '」→ ' + t0.name + '（記得按儲存）', true);
+      measureSpacing();
+      return;
+    }
     if (!t0.el || !t0.el.classList || !t0.el.classList.contains('unit')) {
       setMsg('「大框／小框」只用在彩色標題框上（例如「哥哥姐姐」）', false);
       return;
@@ -1052,8 +1264,10 @@
     function choose(i) {
       var it = items[i]; if (!it) return;
       var u = it.url;
+      EDIT._applying = 1;      /* v66：套用網址期間不要被 autoLinkPop 重彈 */
       closePop();
       applyLink(target, selText, u);
+      setTimeout(function () { if (EDIT) EDIT._applying = 0; }, 450);
     }
 
     function q() {
@@ -1104,6 +1318,7 @@
 
   function autoLinkPop() {
     if (!EDIT || !EDIT.bar) return;
+    if (EDIT._applying) return;                                          /* v66：正在套用網址 */
     if (EDIT.popCloseAt && Date.now() - EDIT.popCloseAt < 350) return;   /* 剛關掉，先不彈 */
     if (document.querySelector('.u4ie-pop')) return;                     /* 已經開著 */
     var bn = EDIT.barNode;
@@ -1324,6 +1539,8 @@
       if (last && last.tagName === 'A' && last.classList.contains('same')) {
         var tail = document.createElement('span');
         tail.className = 'u4ie-tail';
+        /* v66：尾部墊片預設只有零寬字；當游標／選取停在這一行時，才補一個 NBSP 讓選取能往外拉
+           （一直放 NBSP 會讓行尾多出一個空白，行距看起來變鬆） */
         tail.appendChild(document.createTextNode('\u200b'));
         li.appendChild(tail);
       }
@@ -1532,6 +1749,12 @@
       /* 每 1.2 秒巡一次（成本極低，只是比對屬性），任何被重建的空行都會被補回可編輯 */
       clearInterval(EDIT._blankTimer);
       EDIT._blankTimer = setInterval(markBlanks, 1200);
+    /* v66：往下拖曳選取時「最後一行」要能往外拉 → 滾動/滑鼠移動時先補好行尾墊片 */
+    if (!EDIT._tailHooks) {
+      EDIT._tailHooks = 1;
+      document.addEventListener('wheel', function () { try { caretBlank(); } catch (e) {} }, { passive: true, capture: true });
+      document.addEventListener('mousemove', function () { if (EDIT && !EDIT._mvT) { EDIT._mvT = setTimeout(function () { EDIT._mvT = 0; try { caretBlank(); } catch (e) {} }, 120); } }, { passive: true, capture: true });
+    }
     } catch (e) {}
 
     var h1x = document.querySelector('.album-card h1') || document.querySelector('h1');
@@ -1635,10 +1858,33 @@
        原本寬高滑桿、A−/A＋、套用 px、說明、第二排提示字太佔空間（三排 → 卡片高 123px，蓋住影片）
        → 只留：大框／小框、字級數字、連結、復原、重做；取消／✅ 完成。 */
     var rfs = el('div', 'u4ie-row u4ie-fs');
-    rfs.appendChild(el('span', 'u4ie-fsl', '框大小：'));
-    t.boxLg = ubtn('▭ 大框', '把點到的彩色標題框換成大框（大字、大內距）', function () { useBoxPreset('lg'); });
-    t.boxSm = ubtn('▬ 小框', '把點到的彩色標題框換成小框（小字、小內距）', function () { useBoxPreset('sm'); });
-    rfs.appendChild(t.boxLg); rfs.appendChild(t.boxSm);
+    /* ===== 2026-12-06 v66 孝瓏：「框大小：不要了，大小框改成箭頭展開，還要有一般文字、橫線標題」=====
+       ▭ → 變成箭頭 ▾；按下展開選單：一般文字／橫線標題／大框／小框 */
+    t.boxLg = ubtn('▭', '大框（彩色標題框放大字、大內距）', function () { useBoxPreset('lg'); });
+    t.boxSm = ubtn('▬', '小框（彩色標題框縮小字、小內距）', function () { useBoxPreset('sm'); });
+    t.boxLg.style.display = 'none'; t.boxSm.style.display = 'none';   /* 由選單呼叫，實體按鈕隱藏 */
+    var drop = el('span', 'u4ie-drop');
+    var dz = ubtn('▾', '大小／文字樣式：一般文字、橫線標題、大框、小框', function () { toggleBoxMenu(); });
+    dz.setAttribute('aria-label', '大小與樣式');
+    t.boxDrop = dz;
+    drop.appendChild(dz);
+    var menu = el('div', 'u4ie-menu');
+    function mi(kind, main, sub) {
+      var it = el('div', 'u4ie-mi');
+      it.appendChild(el('b', null, main));
+      if (sub) it.appendChild(el('span', 'u4ie-mis', sub));
+      it.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); hideBoxMenu(); useBoxPreset(kind); };
+      return it;
+    }
+    menu.appendChild(mi('text', '一般文字', '去掉彩色框，留下純文字'));
+    menu.appendChild(mi('hr', '橫線標題', '上方一條細線（片頭曲／廣告後片段）'));
+    menu.appendChild(mi('lg', '大框', '大字、大內距'));
+    menu.appendChild(mi('sm', '小框', '小字、小內距'));
+    drop.appendChild(menu);
+    t.boxMenu = menu;
+    rfs.appendChild(drop);
+    if (t.boxLg.parentNode) rfs.appendChild(t.boxLg);
+    if (t.boxSm.parentNode) rfs.appendChild(t.boxSm);
 
     rfs.appendChild(el('span', 'u4ie-sep'));
     /* 字級：只留數字框（改數字就套用） */
@@ -2030,6 +2276,8 @@
     document.addEventListener('selectionchange', function () {
       if (!EDIT) return;
       syncFontSizeBox();
+      /* 2026-12-06 v66：空行只在「游標所在那一行」補成整排，其餘恢復一小塊 */
+      try { caretBlank(); } catch (e) {}
       /* 2026-12-06 v65 孝瓏：「插入點在有連結的文字上，應該也要出現連結編輯框」 */
       if (typeof autoLinkPop === 'function') autoLinkPop();
     });
