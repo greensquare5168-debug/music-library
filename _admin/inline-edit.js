@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206j';
+  var V = '20261206k';
 
   function LOCAL() {
     try {
@@ -120,8 +120,16 @@
     /* 2026-12-06 v46 孝瓏：「空行的地方不見了，所有元素要保持不動又整整齊齊」
        ⛔ 舊版把 .blankline 壓成高度 0 → 段落間距全消失、整頁擠成一團
        ✅ 改成保留原高度（量到的 40px 留白照留），只清掉內部佔位內容 */
-    + '.u4ie-mode .blankline{margin:0!important;min-height:40px!important;height:auto!important;line-height:0!important;font-size:0!important;padding:0!important}'
-    + '.u4ie-mode .blankline > *{display:none!important}'
+    /* ===== 2026-12-06 v49 孝瓏：「空行處無法出現插入點」=====
+       ⛔ 舊版 .blankline 給 line-height:0／font-size:0 → 裡面的 &nbsp; 高度變 0，滑鼠點不到、生不出游標
+       ✅ 改成「空行本身就當一個可編輯行」：保留正常字級與行高（高度仍維持原本 40px 留白），
+          點下去就能出現插入點、直接打字；不影響其他元素位置。 */
+    + '.u4ie-mode .blankline{margin:0!important;min-height:40px!important;height:auto!important;'
+    + 'line-height:40px!important;font-size:16px!important;padding:0!important;caret-color:#0f7a4a!important}'
+    + '.u4ie-mode .blankline[contenteditable="true"]:hover{background:rgba(55,168,110,.06)!important}'
+    + '.u4ie-mode .blankline[contenteditable="true"]:focus{background:rgba(55,168,110,.10)!important;outline:1px dashed rgba(55,168,110,.4)!important;outline-offset:-2px}'
+    /* 只隱藏「非空行本身」的佔位子元素（影片/播放器除外，見下方 revert） */
+    + '.u4ie-mode .blankline > *:not(iframe):not(video):not(.ytframe){display:none!important}'
     /* 2026-12-04 v42 孝瓏：「編輯時 yt 窗口不見了」→ .blankline 內若有影片/播放器，一律不准隱藏 */
     + '.u4ie-mode .blankline:has(iframe) > *,.u4ie-mode .blankline:has(video) > *,.u4ie-mode .blankline:has(.ytframe) > *,'
     + '.u4ie-mode .ytframe,.u4ie-mode .ytframe *{display:revert!important}'
@@ -1139,6 +1147,12 @@
     try {
       [].slice.call(document.querySelectorAll('.unit')).forEach(function (u) {
         if (!u.isContentEditable) { ce(u); u._u4unit = 1; }
+      });
+      /* 2026-12-06 v49 孝瓏：「空行處無法出現插入點」→ 空行本身也要可編輯，才有游標可點 */
+      [].slice.call(document.querySelectorAll('.blankline')).forEach(function (d) {
+        if (d.querySelector('iframe, video, .ytframe')) return;   /* 影片空行跳過 */
+        if (!d.isContentEditable) { ce(d); d._u4blank = 1; }
+        if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) d.innerHTML = '&nbsp;';
       });
     } catch (e) {}
 
