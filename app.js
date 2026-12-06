@@ -794,7 +794,7 @@ function openWin(u){
      ④ 整段包 try/catch，前面任何錯誤都不會讓迷你播放器失效。 */
 try{
   var YTAPI_SRC='https://www.youtube.com/iframe_api';
-  var ytReady=false, pending=[], apiLoading=false, players=[], current=null, mini=null, miniSlot=null;
+  var ytReady=false, pending=[], apiLoading=false, players=[], current=null, mini=null, miniSlot=null, cooldownUntil=0;
   var lastMoveAt=0, isDragging=false;
 
   function loadApi(cb){
@@ -939,7 +939,10 @@ try{
     if(mini) mini.classList.remove('show');
     try{ if(window.fitSrc) window.fitSrc(); }catch(e){}
     lastMoveAt=Date.now();
-    setTimeout(maybe, 300);
+    /* ⚠️ 不要在這裡再呼叫 maybe()：剛放回頁面的那一瞬間版面還沒重排，
+       iframe 位置可能仍在畫面外 → 會立刻又被縮回去，造成來回彈跳。
+       把「最短停留」延後，之後只由 tick/scroll 決定。 */
+    cooldownUntil=Date.now()+1500;
   }
 
   function bind(ifr){
@@ -1004,15 +1007,15 @@ try{
     if(item.msgPlayingAt && now-item.msgPlayingAt<15000) return true;
     return false;
   }
+  /* 判斷「這支是不是使用者正在聽」：
+     ① 有在播的實證（時間前進 / 同源 <video> 在播）→ 算
+     ② 明確 2暫停 / 0結束 → 不算
+     ③ 其他（API 讀不到、-1 未開始、3 緩衝）→ 算「可能在播」
+        （只有「播放器被捲出畫面」才會縮，所以不會亂跳） */
   function looksPlaying(item){
     if(isPlaying(item)) return true;
-    var st=fullState(item);
-    if(st===2||st===0||st===5) return false;                   /* 明確暫停/結束 */
-    if(item.everPlayed && st===null && recentPlay(item)) return true;
-    /* 狀態讀不到、也沒有明確暫停 → 保守當「可能在播」，
-       由「使用者把播放器捲出畫面」這個動作本身當作他正在聽 */
-    if(st===null) return true;
-    return false;
+    if(fullState(item)!==null) return false;
+    return true;
   }
   function pickTarget(){
     var vh=window.innerHeight||document.documentElement.clientHeight;
@@ -1033,6 +1036,8 @@ try{
 
   function maybe(){
     if(isDragging) return;
+    if(ticking && !tickTimer) return;        /* 由 tick 自己呼叫時才放行 */
+    if(cooldownUntil && Date.now()<cooldownUntil) return;
     var target=pickTarget();
     if(target){ if(current!==target) toMini(target); return; }
     if(current){
@@ -1046,9 +1051,10 @@ try{
   }
 
   /* 800ms 巡邏（原本 400ms 太密，行動裝置每個 touchmove 都觸發 maybe 會拖慢） */
-  var ticking=false;
+  var ticking=false, tickTimer=false;
   function tick(){
-    ticking=false;
+    tickTimer=false;
+    ticking=true;          /* tick 執行期間 maybe() 不准再搬動（避免同輪又縮又還原） */
     try{
       for(var i=0;i<players.length;i++){
         var it=players[i];
@@ -1059,10 +1065,16 @@ try{
       }
       maybe();
     }catch(e){}
-    setTimeout(function(){ if(!ticking){ ticking=true; tick(); } }, 800);
+    ticking=false;
+    /* 只保留一個排程計時器（原本每次 kick 都可能多排一個 → 多個 tick 互相打架） */
+    if(!tickTimer){ tickTimer=true; setTimeout(tick, 800); }
   }
 
-  function kick(){ if(!ticking){ ticking=true; setTimeout(tick,0); } }
+  function kick(){
+    if(tickTimer) return;
+    tickTimer=true;
+    setTimeout(tick, 0);
+  }
   window.addEventListener('scroll',maybe,{passive:true});
   window.addEventListener('wheel',maybe,{passive:true});
   window.addEventListener('touchmove',maybe,{passive:true});
