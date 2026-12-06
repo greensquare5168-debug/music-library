@@ -28,7 +28,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207w';
+  var V = '20261207x';
 
   function LOCAL() {
     try {
@@ -1559,7 +1559,9 @@
     r1.appendChild(el('span', 'u4ie-title', '✏️'));
     var t = EDIT.tools;
     EDIT.state = '{}';
-    t.link = ubtn('🔗 連結', '為選取的文字加連結 (Ctrl+K)；站內可打字搜尋', toolLink);
+    /* v64 孝瓏：「連結按鈕也要改成只有圖示」→ 只留 🔗，說明放在 title */
+    t.link = ubtn('🔗', '連結：為選取的文字加連結 (Ctrl+K)；站內可打字搜尋', toolLink);
+    if (t.link) t.link.classList.add('u4ie-iconbtn');
     r1.appendChild(t.link);
     r1.appendChild(el('span', 'u4ie-sep'));
     t.above = ubtn('＋ 上方新增一行', '在游標那一行前面新增一行', function () { toolAddRow('before'); });
