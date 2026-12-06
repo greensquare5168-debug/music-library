@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206e';
+  var V = '20261206f';
 
   function LOCAL() {
     try {
@@ -105,7 +105,8 @@
          有顏色的標題框（inline background/border）整體保留原樣，不覆蓋背景與邊框 */
     + '.u4ie-mode .u4ie-ubox > .unit{display:block;margin:0!important}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows > .u4ie-main+.u4ie-main{padding-top:8px}'
-    + '.u4ie-ubox > .unit:not([style]){border:none!important;box-shadow:none!important;margin:0!important;padding:0!important}'
+    /* 2026-12-06 v45：只有「一點樣式都沒有」的純文字標題才拿掉框；有 background 的一律保留原色塊 */
+    + '.u4ie-ubox > .unit:not([style*="background"]){border:none!important;box-shadow:none!important}'
     + '.u4ie-mode .blankline{margin:0!important;height:auto!important;line-height:0!important;font-size:0!important;padding:0!important;min-height:0!important}'
     + '.u4ie-mode .blankline > *{display:none!important}'
     /* 2026-12-04 v42 孝瓏：「編輯時 yt 窗口不見了」→ .blankline 內若有影片/播放器，一律不准隱藏 */
@@ -114,7 +115,11 @@
     + '.u4ie-mode li:has(> .ytframe),.u4ie-mode li:has(> iframe){display:list-item!important}'
     + '.u4ie-mode .u4ie-ubox .unit.ad{border-top:0!important}'
     + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:not(.unit):not(.unit *){background:transparent!important;outline:0!important;box-shadow:none!important}'
-    + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:focus{background:rgba(55,168,110,.08)!important}'
+    + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:focus{outline:2px solid rgba(55,168,110,.55)!important;outline-offset:1px}'
+    /* 2026-12-06 v45：可編輯的彩色標題框（.unit 有 inline background）→ 背景色絕不能被覆蓋掉 */
+    + '.u4ie-mode .u4ie-ubox .unit[style*="background"],.u4ie-mode .u4ie-ubox .unit[style*="background"]:focus'
+    + '{background-color:inherit!important}'
+    + '.u4ie-mode .u4ie-ubox .unit[style*="background"]:focus{outline:2px solid rgba(255,255,255,.85)!important;outline-offset:-3px}'
     /* ===== 2026-12-04 v43 孝瓏：「打開編輯器時，標題還是跑到底部了，所有元素都要在原位」=====
        ⛔ 舊 bug 根因（兩個疊在一起）：① 框內插了「標題隱形占位」→ 多出一行、整頁往下推；
           ② 編輯框吃 auto 上下外距 → 卡片只剩框可見時變成「垂直置中」，標題被頂到卡片底部。
@@ -136,6 +141,12 @@
     + '.u4ie-edit-h1{outline:0!important}'
     + '.u4ie-edit-h1[data-u4ie-cur="1"]{background:#eafaf1!important;border-radius:6px!important}'
     + '.u4ie-mode a[contenteditable="true"]{cursor:text}'
+    /* 2026-12-06 v45：工具列固定在最上方 → 頁面內容整體下移工具列高度，元素位置不被遮住 */
+    + 'body.u4ie-hasbar{padding-top:var(--u4bar-h,92px)!important}'
+    + 'body.u4ie-hasbar .site-head{top:0!important}'
+    /* v45：就地編輯的 <li> 保持原樣，只加淡底提示，不改字重與框線 */
+    + '.u4ie-mode li.u4ie-li-edit{background:transparent!important}'
+    + '.u4ie-mode li.u4ie-li-edit:hover{background:rgba(55,168,110,.07)!important}'
     + '.u4ie-urlpill{display:none}'
     /* ===== 2026-12-01 v31：工具列改成「貼在文字框正上方的小白卡」（孝瓏：工具列應該在文字框上，不要蓋住影片） ===== */
     + '.u4ie-bar.u4ie-float{position:fixed;left:0;right:0;top:0}'
@@ -859,24 +870,68 @@
   function buildUsageBlock(ul) {
     var box = el('div', 'u4ie-ubox');
     var rows = el('div', 'u4ie-rows');
-    [].slice.call(ul.querySelectorAll(':scope > li')).forEach(function (li) {
-      if (li.querySelector('a[href]')) rows.appendChild(liToRow(li));
-    });
-    /* ===== 2026-12-04 v42 孝瓏：「進入編輯模式時 yt 窗口不見了」=====
-       曲目頁的 <ul class="entries"> 只裝一個 YouTube iframe，沒有 <a> 可編輯：
-       舊版會把它當「空清單」→ 塞一行空白可編輯行並把整個 <ul> display:none
-       → 影片跟著消失。影片清單一律跳過，不隱藏、不加空白行。 */
+    /* ===== 2026-12-06 v45 孝瓏：「編輯的時候所有元素不動，曲目頁的 yt 窗口和標題都要在」
+       ⛔ 舊做法：把 <li> 複製進新框，然後把整個 <ul> display:none。
+          但曲目頁的 <ul class="entries"> 裡面「同時裝了 ytframe 影片」→ 隱藏 ul ＝ 影片跟著消失（高度 0）。
+       ✅ 新做法：框「包住」原本的 ul，不複製、不隱藏任何東西：
+          box.innerHTML 直接接管 ul 的內容 → 每個 <li> 就地變成 contenteditable，
+          .ytframe 原封不動留在原位（iframe 不重載、不中斷）。
+          要存檔時再從「同一個 ul」讀回內容，所以位置與畫面完全一致。 */
     var hasFrame = !!(ul.querySelector('iframe, video, .ytframe'));
-    if (hasFrame && !rows.children.length) return { box: null, ul: ul, rows: rows };
-    if (!rows.children.length) rows.appendChild(liToRow(el('li', null, '')));
-    box.appendChild(rows);
-    ul.style.display = 'none';
+    var hasA = !!ul.querySelector('li a[href]');
+    if (hasFrame && !hasA) return { box: null, ul: ul, rows: rows };   /* 純影片清單：不包框 */
+    ul.classList.add('u4ie-live-ul');
+    /* 只把 <li> 變成可編輯行，其餘節點（ytframe 等）留在原位不動 */
+    [].slice.call(ul.children).forEach(function (ch) {
+      if (ch.tagName !== 'LI') return;
+      if (!ch.querySelector('a[href]') && !(ch.textContent || '').trim()) return;
+      ch.classList.add('u4ie-li-edit');
+      makeLiEditable(ch);
+    });
+    if (!ul.querySelector('li')) {
+      var li0 = el('li', 'u4ie-li-edit');
+      makeLiEditable(li0);
+      ul.appendChild(li0);
+    }
+    box.appendChild(rows);                /* rows 只當「保存時」的暫存容器，畫面上不顯示 */
+    rows.style.display = 'none';
     ul.parentNode.insertBefore(box, ul);
-    return { box: box, ul: ul, rows: rows };
+    box.appendChild(ul);                  /* ★ 把整個 ul 搬進框裡（連影片一起） */
+    return { box: box, ul: ul, rows: rows, live: true };
+  }
+
+  /* 把一個 <li> 做成可編輯：<a> 與 .lbl 都變成 contenteditable，其他結構不動 */
+  function makeLiEditable(li) {
+    var a = li.querySelector('a[href]');
+    if (a) {
+      ce(a);
+      /* 編輯模式下不要讓 <a> 被點一下就跳頁 */
+      if (!a._u4nClick) {
+        a._u4nClick = 1;
+        a.addEventListener('click', function (ev) { ev.preventDefault(); });
+      }
+    }
+    var lbl = li.querySelector('.lbl');
+    if (lbl) ce(lbl);
+    if (!a && !lbl) ce(li);
+    /* 編輯輔助線（只加在編輯時，存檔會濾掉 class） */
+    li.setAttribute('data-u4ie', '1');
   }
 
   function blockToHtml(b) {
     var out = [];
+    /* ===== 2026-12-06 v45：live 模式（框內直接包住原始 <ul>）→ 原樣序列化，
+       影片 ytframe、順序、結構全部保留（只清掉編輯用的 class / 屬性） */
+    if (b && b.live && b.ul) {
+      var ulClone = b.ul.cloneNode(true);
+      ulClone.querySelectorAll('.u4ie-li-edit').forEach(function (x) { x.classList.remove('u4ie-li-edit'); });
+      ulClone.querySelectorAll('[contenteditable]').forEach(function (x) {
+        x.removeAttribute('contenteditable'); x.removeAttribute('spellcheck'); x.removeAttribute('data-u4ie');
+      });
+      try { ulClone.removeAttribute('class'); ulClone.setAttribute('class', 'entries'); } catch (e) {}
+      if (!ulClone.getAttribute('class')) ulClone.setAttribute('class', 'entries');
+      return ulClone.outerHTML;
+    }
     var rowOfMain = function (main) {
       var n = main;
       while (n && n !== b.box && !(n.classList && n.classList.contains('u4ie-urow'))) n = n.parentNode;
@@ -1258,7 +1313,7 @@
                改成只畫「一條連續框」(見 placeBar 的 overlay)，各段 .u4ie-ubox 自己不再有框線。 */
       EDIT.chainStyle.textContent = '.u4ie-bxstart{padding-top:0!important;margin-top:0!important}'
         + '.u4ie-bxend{padding-bottom:0!important;margin-bottom:0!important}'
-        + '.u4ie-gap{background:transparent!important}';
+        + '.u4ie-gap:not(.unit){background:transparent!important}';   /* v45：不要把彩色標題框也清成透明 */
     };
     EDIT.attachBar = function () {
       var barEl = EDIT.bar;
@@ -1320,22 +1375,32 @@
       /* 一整條連續框：中間不畫任何橫線 */
       var html = '<div style="position:absolute;left:' + (L - 6 + sx) + 'px;top:' + (T + sy) + 'px;width:' + (R - L + 12) + 'px;height:' + (B - T) + 'px;border:2px solid #3b8ef0;border-radius:3px;pointer-events:none"></div>';
       ovL.innerHTML = html;
-      /* 工具列緊貼框線正上方（frame top-2 再往上 h → 零間隙） */
-      if (T < h + 10 && sy > 40) {
+      /* ===== 2026-12-06 v45 孝瓏：「編輯的時候所有元素不動」
+         ⛔ 舊版把工具列 absolute 貼在框上方 → 直接蓋住頁面原本的標題／作者（Hickory Dickory Dock / David Snell）
+         ✅ 改成一律 fixed 貼在視窗頂端（不佔版面、不蓋內容），框往上捲時仍看得到工具列 */
+      if (true) {
         barEl.classList.add('u4ie-overlay');
         barEl.style.setProperty('position', 'fixed', 'important');
         barEl.style.setProperty('left', Math.max(8, Math.min(L, Math.max(8, window.innerWidth - (barEl.offsetWidth || 360) - 8))) + 'px', 'important');
         barEl.style.setProperty('top', '6px', 'important');
       } else {
+        /* 不會走到（保留以防回退） */
         barEl.classList.remove('u4ie-overlay');
-        barEl.style.setProperty('position', 'absolute', 'important');
-        barEl.style.setProperty('left', (L + sx) + 'px', 'important');
-        barEl.style.setProperty('top', (T + sy - h - 2) + 'px', 'important');
+        barEl.style.setProperty('position', 'fixed', 'important');
+        barEl.style.setProperty('left', '8px', 'important');
+        barEl.style.setProperty('top', '6px', 'important');
       }
       barEl.style.setProperty('bottom', 'auto', 'important');
     };
     window.addEventListener('scroll', EDIT.placeBar, true);
     window.addEventListener('resize', EDIT.placeBar);
+    /* 2026-12-06 v45：工具列改成 fixed 後，讓頁首往下讓出工具列高度，避免工具列蓋住標題 */
+    document.body.classList.add('u4ie-hasbar');
+    /* 量工具列實際高度 → 只讓出那麼多（不亂抓 92px） */
+    try {
+      var bh = bar.getBoundingClientRect().height || 0;
+      if (bh > 20) document.body.style.setProperty('--u4bar-h', Math.round(bh + 8) + 'px');
+    } catch (e) {}
     EDIT.markEnds();
     EDIT.placeBar();
 
