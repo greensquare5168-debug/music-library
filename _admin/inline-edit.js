@@ -28,7 +28,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207x';
+  var V = '20261207y';
 
   function LOCAL() {
     try {
@@ -488,6 +488,17 @@
     var nodeEl = node && node.nodeType === 1 ? node : (node ? node.parentNode : null);
     var anc = nodeEl && nodeEl.closest ? nodeEl.closest('a[href]') : null;
     if (!anc && cur && cur.closest) anc = cur.closest('a[href]');
+    /* ===== 2026-12-06 v65 孝瓏：「插入點在有連結的文字上，應該也要出現連結編輯框」=====
+       ⛔ 舊版只看「插入點／選取起點」→ 瀏覽器把 caret 放在外層文字節點（span/li），
+          往上 closest('a[href]') 找不到 → 沒選字時按 Ctrl+K 會被擋成「先點一下要加連結的文字」。
+       ✅ 補一層：插入點所在「文字節點」的父層，若它就是一或多個 <a href> 的容器
+          （例：整段都在同一個連結裡），也算「這是有連結的文字」。 */
+    if (!anc && nodeEl && nodeEl.querySelector) {
+      var inner = nodeEl.querySelectorAll('a[href]');
+      if (inner.length === 1 && (nodeEl.textContent || '').replace(/\s/g, '') === (inner[0].textContent || '').replace(/\s/g, '')) {
+        anc = inner[0];
+      }
+    }
     var existing = '';
     if (anc && anc.getAttribute) existing = anc.getAttribute('href') || '';
     if (!existing && cur && cur.tagName === 'A') existing = cur.getAttribute('href') || '';
@@ -895,6 +906,7 @@
   }
   function openLinkPop(target, selText, href0) {
     closePop();
+    EDIT.popLinkA = target || null;   /* v65：記住這個框是為哪個連結開的 */
     var pop = el('div', 'u4ie-pop');
     /* ===== 2026-12-06 v60 孝瓏：「點鉛筆時要出現像這樣」→ 參考圖是「文字 / 連結」兩欄位 =====
        文字：目前被選取的文字（唯讀顯示）；連結：網址輸入框（已有連結就先把網址填好） */
@@ -1082,6 +1094,36 @@
 
     EDIT.pop = pop;
   }
+  /* ===== 2026-12-06 v65：自動打開連結設定框 =====
+     插入點（游標）停在「已有連結的文字」上 → 立刻顯示連結編輯框，並帶出該網址。
+     - 只在「游標收合（沒反白）」時自動開；正在反白選字不干擾
+     - 使用者剛關掉（✕／點別處）→ 記住那一個 <a>，游標還在同一個連結上就不重開（避免一直彈） */
+  function breakLink() {
+    EDIT.linkPopOff = null;
+  }
+
+  function autoLinkPop() {
+    if (!EDIT || !EDIT.bar) return;
+    if (EDIT.popCloseAt && Date.now() - EDIT.popCloseAt < 350) return;   /* 剛關掉，先不彈 */
+    if (document.querySelector('.u4ie-pop')) return;                     /* 已經開著 */
+    var bn = EDIT.barNode;
+    if (bn && bn.contains(document.activeElement)) return;               /* 焦點在工具列 */
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) { EDIT.linkPopOff = null; return; }
+    var rng = sel.getRangeAt(0);
+    if (!rng.collapsed) return;                                          /* 有反白 → 交給使用者按 🔗 */
+    var n = rng.startContainer;
+    if (!n) return;
+    var e = (n.nodeType === 1) ? n : n.parentElement;
+    if (!e) return;
+    if (e.closest && e.closest('.u4ie-pop')) return;
+    var a = e.closest ? e.closest('a[href]') : null;
+    if (!a || !(a.textContent || '').trim()) { EDIT.linkPopOff = null; return; }
+    if (EDIT.linkPopOff === a) return;                                   /* 使用者已關掉這個連結的框 */
+    openLinkPop(a, (a.textContent || '').trim(), a.getAttribute('href') || '');
+    EDIT.popCloseAt = 0;
+  }
+
   function closePop() {
     if (EDIT && EDIT.popOut) {
       try { document.removeEventListener('mousedown', EDIT.popOut, true); } catch (e) {}
@@ -1092,7 +1134,13 @@
       window.removeEventListener('resize', EDIT.popUn);
       EDIT.popUn = null;
     }
-    if (EDIT && EDIT.pop) { EDIT.pop.remove(); EDIT.pop = null; }
+    /* 2026-12-06 v65：記住「使用者主動關掉」，游標還停在同一個連結上就不要一直重彈 */
+    if (EDIT && EDIT.pop) {
+      var ta = EDIT.popLinkA;
+      EDIT.pop.remove(); EDIT.pop = null;
+      EDIT.popCloseAt = Date.now();
+      EDIT.linkPopOff = ta || null;
+    }
   }
 
   function applyLink(target, selText, url) {
@@ -1670,7 +1718,7 @@
 
     bar.classList.add('u4ie-float');
     document.body.appendChild(bar);
-    EDIT.msg = msg; EDIT.bar = bar;
+    EDIT.msg = msg; EDIT.bar = bar; EDIT.barNode = bar;
 
     /* ===== 2026-12-01 v31 孝瓏：「工具列應該在文字框上」=====
        → 把「正在編輯的第一個文字框」外包一層 .u4ie-anchorbox，
@@ -1982,6 +2030,8 @@
     document.addEventListener('selectionchange', function () {
       if (!EDIT) return;
       syncFontSizeBox();
+      /* 2026-12-06 v65 孝瓏：「插入點在有連結的文字上，應該也要出現連結編輯框」 */
+      if (typeof autoLinkPop === 'function') autoLinkPop();
     });
 
     /* ===== 2026-12-03 v41 孝瓏：「開啟後所有元素都要在原位才對」=====
