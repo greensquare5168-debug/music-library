@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207z';
+  var V = '20261207za';
 
   function LOCAL() {
     try {
@@ -1898,31 +1898,17 @@
     t.fsx = fsx;
     /* ===== 2026-12-06 v50 孝瓏：「↺ 還原大小的按鈕不用了」→ 移除按鈕（函式 resetFontSize 保留備用） */
 
-    /* ===== 2026-12-02 孝瓏：「可查看文字間距」===== */
+    /* ===== 2026-12-06 v67 孝瓏：「字距的部分，保留字距框，拉軸不要了」=====
+       ⛔ 舊版：「間距 —／字距 0px」顯示＋行距滑桿(120–260)＋1.7× 倍率＋字距框
+       ✅ 新版：只留「字距」數字輸入框（直接打 px）；行距顯示、滑桿、1.7× 全部移除
+       （setLineHeight / resetFontSize 保留在程式裡備用，不再掛 UI） */
     rfs.appendChild(el('span', 'u4ie-sep'));
-    var lm = el('span', 'u4ie-lsp', '間距 ');
+    /* 隱藏節點：維持 t.lhm / t.lsm / t.rsl / t.rslv 的存在，避免其他地方讀到 undefined */
     t.lhm = el('b', 'u4ie-lhm', '—');
-    t.lhm.title = '行距（文字行與行之間的距離）';
-    lm.appendChild(t.lhm);
-    var lb = el('span', 'u4ie-lsl', ' ／ 字距 ');
     t.lsm = el('b', 'u4ie-lsm', '0px');
-    t.lsm.title = '字距（字與字之間的距離）';
-    lb.appendChild(t.lsm);
-    lm.appendChild(lb);
-    rfs.appendChild(lm);
-
-    var rsl = document.createElement('input');
-    rsl.type = 'range'; rsl.className = 'u4ie-rsl';
-    rsl.min = '120'; rsl.max = '260'; rsl.step = '5'; rsl.value = '170';
-    rsl.title = '拖曳調整行距';
-    rsl.addEventListener('input', function () {
-      if (EDIT.tools.rslv) EDIT.tools.rslv.textContent = (parseInt(rsl.value, 10) / 100) + '×';
-    });
-    rsl.addEventListener('change', function () { setLineHeight(parseInt(rsl.value, 10) / 100); });
-    rfs.appendChild(rsl);
-    t.rsl = rsl;
+    t.rsl = document.createElement('input');
     t.rslv = el('b', 'u4ie-rslv', '1.7×');
-    rfs.appendChild(t.rslv);
+    [t.lhm, t.lsm, t.rsl, t.rslv].forEach(function (n) { n.style.display = 'none'; });
 
     var lsx = document.createElement('input');
     lsx.type = 'text'; lsx.className = 'u4ie-fsx'; lsx.placeholder = '字距';
