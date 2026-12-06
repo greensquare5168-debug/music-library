@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206m';
+  var V = '20261206n';
 
   function LOCAL() {
     try {
@@ -90,9 +90,11 @@
     + 'background:#fff;color:#2b8a58;font-size:20px;cursor:pointer;box-shadow:0 6px 18px rgba(20,60,40,.25)}'
     /* 編輯區樣式 */
     + '.u4ie-mode [contenteditable="true"]{outline:0;border-radius:4px;min-height:1.3em;cursor:text}'
-    + '.u4ie-mode [contenteditable="true"]:hover{background:#effaf4}'
-    + '.u4ie-mode [contenteditable="true"]:focus{background:#fff}'
-    + '.u4ie-mode [contenteditable="true"][data-u4ie-cur="1"]{background:#eafaf1}'
+    /* ===== 2026-12-06 v51 孝瓏：「游標靠近每行時不要出現陰影或虛線框」=====
+       → 編輯狀態外觀要跟平常一模一樣：hover／focus／選取 一律不上底色、不畫框 */
+    + '.u4ie-mode [contenteditable="true"]:hover{background:transparent}'
+    + '.u4ie-mode [contenteditable="true"]:focus{background:transparent}'
+    + '.u4ie-mode [contenteditable="true"][data-u4ie-cur="1"]{background:transparent}'
     /* 2026-12-01 孝瓏：「編輯模式的每個文字和文字、文字和框的間距要跟平常看到的一樣」
        → 完整複刻 .entries li 的 line-height:1.7 / padding:8px 2px 0，框線用負 margin 外推不擠壓內容 */
     + '.u4ie-mode .u4ie-ubox{border:0;border-radius:0;margin:-8px -16px;background:transparent;box-sizing:border-box}'
@@ -126,8 +128,7 @@
           點下去就能出現插入點、直接打字；不影響其他元素位置。 */
     + '.u4ie-mode .blankline{margin:0!important;min-height:40px!important;height:auto!important;'
     + 'line-height:40px!important;font-size:16px!important;padding:0!important;caret-color:#0f7a4a!important}'
-    + '.u4ie-mode .blankline[contenteditable="true"]:hover{background:rgba(55,168,110,.06)!important}'
-    + '.u4ie-mode .blankline[contenteditable="true"]:focus{background:rgba(55,168,110,.10)!important;outline:1px dashed rgba(55,168,110,.4)!important;outline-offset:-2px}'
+    /* v51：空行也不要 hover 底色／focus 虛線框（只要游標能出現就好） */
     /* 只隱藏「非空行本身」的佔位子元素（影片/播放器除外，見下方 revert） */
     + '.u4ie-mode .blankline > *:not(iframe):not(video):not(.ytframe){display:none!important}'
     /* 2026-12-04 v42 孝瓏：「編輯時 yt 窗口不見了」→ .blankline 內若有影片/播放器，一律不准隱藏 */
@@ -136,11 +137,12 @@
     + '.u4ie-mode li:has(> .ytframe),.u4ie-mode li:has(> iframe){display:list-item!important}'
     + '.u4ie-mode .u4ie-ubox .unit.ad{border-top:0!important}'
     + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:not(.unit):not(.unit *){background:transparent!important;outline:0!important;box-shadow:none!important}'
-    + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:focus{outline:2px solid rgba(55,168,110,.55)!important;outline-offset:1px}'
+    /* v51：打字中的文字不畫實線框 */
+    + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:focus{outline:0!important}'
     /* 2026-12-06 v45：可編輯的彩色標題框（.unit 有 inline background）→ 背景色絕不能被覆蓋掉 */
     + '.u4ie-mode .u4ie-ubox .unit[style*="background"],.u4ie-mode .u4ie-ubox .unit[style*="background"]:focus'
     + '{background-color:inherit!important}'
-    + '.u4ie-mode .u4ie-ubox .unit[style*="background"]:focus{outline:2px solid rgba(255,255,255,.85)!important;outline-offset:-3px}'
+    + '.u4ie-mode .u4ie-ubox .unit[style*="background"]:focus{outline:0!important}'
     /* ===== 2026-12-04 v43 孝瓏：「打開編輯器時，標題還是跑到底部了，所有元素都要在原位」=====
        ⛔ 舊 bug 根因（兩個疊在一起）：① 框內插了「標題隱形占位」→ 多出一行、整頁往下推；
           ② 編輯框吃 auto 上下外距 → 卡片只剩框可見時變成「垂直置中」，標題被頂到卡片底部。
@@ -167,7 +169,7 @@
     + 'body.u4ie-hasbar .site-head{top:0!important}'
     /* v45：就地編輯的 <li> 保持原樣，只加淡底提示，不改字重與框線 */
     + '.u4ie-mode li.u4ie-li-edit{background:transparent!important}'
-    + '.u4ie-mode li.u4ie-li-edit:hover{background:rgba(55,168,110,.07)!important}'
+    /* v51：滑鼠移過整行不上底色（孝瓏：不要陰影） */
     + '.u4ie-urlpill{display:none}'
     /* ===== 2026-12-01 v31：工具列改成「貼在文字框正上方的小白卡」（孝瓏：工具列應該在文字框上，不要蓋住影片） ===== */
     + '.u4ie-bar.u4ie-float{position:fixed;left:0;right:0;top:0}'
@@ -229,8 +231,9 @@
        ✅ 可編輯元素不吃橘框，改用綠色底色；橘框只留給非可編輯目標。 */
     + '[data-u4ie-sel="1"]{outline:2px solid #f0a020 !important;outline-offset:3px}'
     + '[data-u4ie-sel="1"]:not([contenteditable="true"]){background:#fffbf0 !important}'
-    + '.u4ie-mode [contenteditable="true"][data-u4ie-sel="1"]{outline:1px dashed rgba(55,168,110,.45) !important;outline-offset:2px;background:transparent !important}'
-    + '.u4ie-mode [contenteditable="true"][data-u4ie-sel="1"]:focus{outline:2px solid rgba(55,168,110,.6) !important;background:rgba(55,168,110,.07) !important}';
+    /* v51 孝瓏：選取時也不要虛線框／陰影（外觀與平常一致） */
+    + '.u4ie-mode [contenteditable="true"][data-u4ie-sel="1"]{outline:0 !important;background:transparent !important}'
+    + '.u4ie-mode [contenteditable="true"][data-u4ie-sel="1"]:focus{outline:0 !important;background:transparent !important}';
 
   function injectCSS() {
     try {
