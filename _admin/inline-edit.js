@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207zb';
+  var V = '20261207zj';
 
   function LOCAL() {
     try {
@@ -1554,6 +1554,55 @@
     /* ===== 2026-12-06 v45：live 模式（框內直接包住原始 <ul>）→ 原樣序列化，
        影片 ytframe、順序、結構全部保留（只清掉編輯用的 class / 屬性） */
     if (b && b.live && b.ul) {
+      /* ===== 2026-12-06 v69 孝瓏：「我本來加了個空行，可是刷新後又不見了」＝真正根因 =====
+         存檔 payload 一看就知道：她新增的空行（跟 Tiny Tots 同一框）完全沒被送出。
+         原因：live 模式直接 clone 原始 <ul>，但編輯中的行是「被搬到 .u4ie-ubox 的 rows 裡」，
+         原始 <ul> 一直維持存檔前的舊狀態 → 存檔等於把舊內容寫回去。
+         修：live 序列化時用「顯示中的行（rows 內）」為準。
+           ① 未被隱藏的原始 <ul> → 照舊 clone
+           ② 被隱藏（搬家）的 <ul> → 略過，改成在它的位置放一份 rows 的逐行快照
+           ③ 手機/舊路徑（有 .u4ie-main）→ 仍走原邏輯，不受影響 */
+      /* ===== 2026-12-07 v71（最終版）孝瓏：「加了空行，刷新後又不見了」=====
+         ⛔ 根因（實測 payload 抓到）：live 模式（框內就是原始 ul）時，舊程式 clone 的是
+            「進編輯前的原始 ul 快照」→ 使用者新增/刪除的列都不在裡面，存檔等於把舊內容寫回。
+         ✅ 本版：live 模式直接 serialize「畫面上那份 ul（b.ul）」——
+            ① clone b.ul（此時它就是被就地編輯的 DOM）
+            ② 清掉編輯殘留（.u4ie-tail 墊片、contenteditable、data-u4ie、u4ie-li-edit）
+            ③ 該列只剩「空白段落」（<div></div> / <div><br></div>）→ 轉成真正的 <li class="blankline">
+            ④ 空行一律乾淨的 &nbsp;（不留零寬字）
+         v73（12/07 03:0x）：確認 live 模式一定會走 b.ul（b.ul 在，就是畫面那份 ul） */
+      if (b.ul) {
+        var ulOut = b.ul.cloneNode(true);
+        ulOut.querySelectorAll('.u4ie-tail').forEach(function (x) { x.remove(); });
+        ulOut.removeAttribute('data-u4ie');
+        ulOut.querySelectorAll('[contenteditable],[spellcheck],[data-u4ie],[data-u4same]').forEach(function (x) {
+          x.removeAttribute('contenteditable'); x.removeAttribute('spellcheck');
+          x.removeAttribute('data-u4ie'); x.removeAttribute('data-u4same');
+        });
+        ulOut.querySelectorAll('li.u4ie-li-edit').forEach(function (x) { x.classList.remove('u4ie-li-edit'); });
+        var changed = 0;
+        [].slice.call(ulOut.querySelectorAll(':scope > li')).forEach(function (li) {
+          /* 只剩空白 div/br → 這個 li 就是一條空行 */
+          var hasLinkOrText = !!li.querySelector('a[href]') || !!(li.textContent || '').replace(/[\u200b\u00a0\s]/g, '');
+          var onlyBlank = /^((<div>)?(<br\/?>)?(<\/div>)?)+$/i.test(
+            li.innerHTML.replace(/[\u200b\u00a0\s]/g, '')
+          );
+          /* v72：<div></div> 在字串化後會變成 <div><\/div>（有反斜線），比對前先清掉 */
+          var _probe = li.innerHTML.replace(/[\u200b\u00a0\s]/g, '').replace(/<\\\//g, '</');
+          var onlyBlank2 = /^((<div>)?(<br\/?>)?(<\/div>)?)+$/i.test(_probe);
+          if (!hasLinkOrText && onlyBlank2) {
+            li.className = 'blankline';
+            li.innerHTML = '&nbsp;';
+            changed++;
+            return;
+          }
+          if (li.classList.contains('blankline')) {
+            if (!(li.textContent || '').replace(/[\u200b\u00a0\s]/g, '')) { li.innerHTML = '&nbsp;'; }
+          }
+        });
+        ulOut.setAttribute('class', 'entries');
+        return ulOut.outerHTML;
+      }
       var ulClone = b.ul.cloneNode(true);
       ulClone.querySelectorAll('.u4ie-li-edit').forEach(function (x) { x.classList.remove('u4ie-li-edit'); });
       stripEditArtifacts(ulClone);   /* v54/v59：行尾墊片 + 空行零寬字都不寫進內容 */
@@ -2416,7 +2465,34 @@
           }, function () { throw new Error('存檔成功，但連不到編輯器（推上線失敗）'); });
       })
       .then(function (d) {
-        /* 成功 → 先顯示結果，再自動離開編輯（回到正常瀏覽畫面） */
+        /* ===== 2026-12-07 孝瓏：「我覺得應該要完全推上線才顯示完成」=====
+           不再無條件顯示「已上線」：先向本機服務查 /state（dirty／unpushed 都要是 0），
+           確認真的進了 git 且已推上去，才說「已上線」；否則明確說「已存檔但沒推上去」。
+           ／state 查不到（舊版服務）→ 沿用 /push 的回應（它 ok 才算成功）。 */
+        return fetch(LOCAL_BASE + '/state', { method: 'POST' })
+          .then(function (r) { return r.json(); })
+          .then(function (st) { return { st: st || {}, d: d }; },
+                function () { return { st: null, d: d }; });
+      })
+      .then(function (pack) {
+        var st = pack.st, d = pack.d;
+        var really = true, why = '';
+        if (st && st.ok) {
+          if (!st.saved) {
+            really = false;
+            why = '（還有 ' + (st.dirty || 0) + ' 個檔案沒進 git、' + (st.unpushed || 0) + ' 個 commit 沒推上去）';
+          }
+        }
+        if (!really) {
+          /* 檔案已存、但沒推上去 → 直接再打一次 /push（使用者不必再按一次），
+             第二次才失敗就明確告訴她「已存檔、未上線」並保留按鈕可重試。 */
+          return fetch(LOCAL_BASE + '/push', { method: 'POST' })
+            .then(function (r) { return r.json(); })
+            .then(function (d2) {
+              if (d2 && d2.ok) { really = true; return; }
+              throw new Error('已存檔，但推不上線' + why + '（' + ((d2 && d2.message) || '') + '）');
+            });
+        }
         var txt = '🚀 已上線（1–3 分鐘後官網生效）';
         try { window.__u4ieToast = txt; } catch (e) {}
         if (alive()) setMsg(txt, true);

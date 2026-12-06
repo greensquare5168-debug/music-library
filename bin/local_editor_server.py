@@ -31,6 +31,7 @@ LIBDIR = os.path.join(ROOT, "罐頭音樂研究所")
 BACKUP_ROOT = os.path.join(ROOT, ".editor-backups")
 PORT = 8899
 ALLOWED_ORIGIN_HOSTS = ("greensquare5168-debug.github.io", "localhost", "127.0.0.1")
+SERVER_BUILD = "2026-12-07-fix6"   # 版號：/status 可確認她機器上是不是新版
 
 
 # ---------------- 共用 ----------------
@@ -797,6 +798,20 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) or b"{}")
         except Exception:
             return self._json(400, {"ok": False, "error": "請求格式錯誤"})
+
+        if path == "/state":
+            # 2026-12-07：前端「完成中…」卡住時可查真實狀態（存檔有沒有進 git、能不能推）
+            try:
+                st = git("status", "--porcelain").stdout.strip()
+                rb = git("rev-list", "--count", "origin/master..HEAD").stdout.strip()
+                head = git("rev-parse", "--short", "HEAD").stdout.strip()
+                dirty = len([x for x in st.splitlines() if x.strip()])
+                return self._json(200, {"ok": True, "head": head, "dirty": dirty,
+                                        "unpushed": int(rb or 0),
+                                        "saved": dirty == 0 and int(rb or 0) == 0,
+                                        "build": SERVER_BUILD})
+            except Exception as e:
+                return self._json(500, {"ok": False, "error": str(e)})
 
         if path == "/push":
             ok, msg = git_push()
