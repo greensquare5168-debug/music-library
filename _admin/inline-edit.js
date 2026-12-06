@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207zj';
+  var V = '20261207zm';
 
   function LOCAL() {
     try {
@@ -426,7 +426,18 @@
     /* ===== 2026-12-06 v66 孝瓏：「大小框改成箭頭展開」=====
        ▭ 按鈕 → 箭頭 ▾，按下展開選單（一般文字／橫線標題／大框／小框），選了才套用 */
     + '.u4ie-bar .u4ie-drop{position:relative;display:inline-flex}'
-    + '.u4ie-bar .u4ie-drop>button{padding:6px 8px;min-width:30px}'
+    /* 2026-12-07 v74 孝瓏：「要有一個框，展開箭頭在框右邊」
+       → 左邊是一個「框」顯示目前樣式名稱，右邊是 ▾ 箭頭；整個當一個按鈕按下去展開 */
+    + '.u4ie-bar.u4ie-bar .u4ie-select{display:inline-flex!important;align-items:stretch!important;'
+    + 'border:1.5px solid #b9c6d4!important;border-radius:8px!important;background:#fff!important;'
+    + 'overflow:hidden!important;cursor:pointer;height:26px}'
+    + '.u4ie-bar.u4ie-bar .u4ie-select:hover{border-color:#5fae84!important}'
+    + '.u4ie-bar.u4ie-bar .u4ie-select .u4ie-selv{padding:0 10px!important;font-size:12.5px;color:#26303c;'
+    + 'line-height:23px!important;min-width:78px;white-space:nowrap;display:inline-block}'
+    + '.u4ie-bar.u4ie-bar .u4ie-select .u4ie-caret{padding:0 8px!important;border-left:1px solid #dbe3ec!important;'
+    + 'color:#5c6675;font-size:11px;display:inline-flex;align-items:center;line-height:23px!important}'
+    + '.u4ie-bar.u4ie-bar .u4ie-select.u4ie-on{border-color:#0f7a4a!important}'
+    + '.u4ie-bar.u4ie-bar .u4ie-select.u4ie-on .u4ie-caret{background:#eef6f1!important;color:#0f7a4a!important}'
     + '.u4ie-bar .u4ie-menu{position:fixed;z-index:10060;background:#fff;border:1px solid #cfd8e3;border-radius:10px;'
     + 'box-shadow:0 10px 28px rgba(20,40,30,.18);padding:5px;min-width:150px;display:none}'
     + '.u4ie-bar .u4ie-menu.u4ie-on{display:block}'
@@ -797,6 +808,8 @@
     var m = EDIT && EDIT.tools && EDIT.tools.boxMenu;
     if (!m) return;
     m.classList.remove('u4ie-on');
+    var sel0 = EDIT && EDIT.tools && EDIT.tools.boxDrop;
+    if (sel0 && sel0.classList) { sel0.classList.remove('u4ie-on'); if (sel0.style) sel0.style.borderColor = '#b9c6d4'; }
     if (EDIT.boxMenuOut) {
       try { document.removeEventListener('mousedown', EDIT.boxMenuOut, true); } catch (e) {}
       EDIT.boxMenuOut = null;
@@ -809,6 +822,8 @@
     if (m.classList.contains('u4ie-on')) { hideBoxMenu(); return; }
     var r = b.getBoundingClientRect();
     m.classList.add('u4ie-on');
+    b.classList.add('u4ie-on');
+    if (b.style) b.style.borderColor = '#0f7a4a';
     var mw = m.offsetWidth || 170, mh = m.offsetHeight || 160;
     var left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.left));
     var top = r.bottom + 6;
@@ -827,6 +842,9 @@
     var t0 = ensureTarget();
     if (!t0) return;
     /* v66：一般文字 / 橫線標題 */
+    if (EDIT.tools && EDIT.tools.boxSelValue) {
+      EDIT.tools.boxSelValue.textContent = ({ text: '一般文字', hr: '橫線標題', sm: '小標題框', lg: '大標題框' })[kind] || '標題樣式';
+    }
     if (kind === 'text' || kind === 'hr') {
       if (!t0.el || !t0.el.classList || !t0.el.classList.contains('unit')) {
         setMsg('這個選項只用在彩色標題框上（例如「哥哥姐姐」）', false);
@@ -1913,10 +1931,25 @@
     t.boxSm = ubtn('▬', '小框（彩色標題框縮小字、小內距）', function () { useBoxPreset('sm'); });
     t.boxLg.style.display = 'none'; t.boxSm.style.display = 'none';   /* 由選單呼叫，實體按鈕隱藏 */
     var drop = el('span', 'u4ie-drop');
-    var dz = ubtn('▾', '大小／文字樣式：一般文字、橫線標題、大框、小框', function () { toggleBoxMenu(); });
-    dz.setAttribute('aria-label', '大小與樣式');
-    t.boxDrop = dz;
-    drop.appendChild(dz);
+    /* v74：一個框（顯示目前樣式）＋右邊展開箭頭；整塊可點 */
+    var sel = el('span', 'u4ie-select');
+    sel.title = '標題樣式：一般文字／橫線標題／小標題框／大標題框';
+    sel.setAttribute('aria-label', '標題樣式');
+    var selv = el('span', 'u4ie-selv', '標題樣式');
+    var caret = el('span', 'u4ie-caret', '▾');
+    sel.appendChild(selv); sel.appendChild(caret);
+    /* v75：孝瓏「要有一個框，展開箭頭在框右邊」→ 外觀用 inline style（CSS 規則在 style.css 之後
+       被同名權重蓋掉過，inline 最保險，且不依賴 !important 順序） */
+    sel.style.cssText = 'display:inline-flex;align-items:stretch;border:1.5px solid #b9c6d4;border-radius:8px;' +
+      'background:#fff;overflow:hidden;cursor:pointer;height:26px;box-sizing:border-box';
+    selv.style.cssText = 'padding:0 10px;font-size:12.5px;color:#26303c;line-height:23px;min-width:78px;white-space:nowrap;display:inline-block';
+    caret.style.cssText = 'padding:0 8px;border-left:1px solid #dbe3ec;color:#5c6675;font-size:11px;display:inline-flex;align-items:center;line-height:23px';
+    sel.onmouseenter = function () { sel.style.borderColor = '#5fae84'; };
+    sel.onmouseleave = function () { sel.style.borderColor = sel.classList.contains('u4ie-on') ? '#0f7a4a' : '#b9c6d4'; };
+    sel.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); toggleBoxMenu(); };
+    t.boxDrop = sel;            /* 選單定位基準＝這整塊 */
+    t.boxSelValue = selv;
+    drop.appendChild(sel);
     var menu = el('div', 'u4ie-menu');
     function mi(kind, main, sub) {
       var it = el('div', 'u4ie-mi');
