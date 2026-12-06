@@ -997,14 +997,22 @@ try{
     var st=apiState(item);
     return (st===2||st===0||st===5) ? st : null;   /* 2暫停 0結束 5已點播 */
   }
+  /* 有「最近」的播放跡象才算在播（暫停後跡象會自己過期，不會卡住） */
+  function recentPlay(item){
+    var now=Date.now();
+    if(item.tickAt && now-item.tickAt<6000) return true;       /* 播放時間在前進 */
+    if(item.msgPlayingAt && now-item.msgPlayingAt<15000) return true;
+    return false;
+  }
   function looksPlaying(item){
-    if(isPlaying(item)) return true;                       /* 時間在前進 / API 說在播 */
-    if(item.everPlayed && fullState(item)===null) return true;
+    if(isPlaying(item)) return true;
     var st=fullState(item);
-    if(st===2||st===0||st===5) return false;               /* 明確暫停/結束 → 不算在播 */
-    /* 狀態完全讀不到（YouTube 擋 API 時）→ 保守當「可能在播」，
-       由「播放器捲出畫面」這個動作本身當作使用者在聽 */
-    return true;
+    if(st===2||st===0||st===5) return false;                   /* 明確暫停/結束 */
+    if(item.everPlayed && st===null && recentPlay(item)) return true;
+    /* 狀態讀不到、也沒有明確暫停 → 保守當「可能在播」，
+       由「使用者把播放器捲出畫面」這個動作本身當作他正在聽 */
+    if(st===null) return true;
+    return false;
   }
   function pickTarget(){
     var vh=window.innerHeight||document.documentElement.clientHeight;
