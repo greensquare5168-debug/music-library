@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207zn';
+  var V = '20261207zq';
 
   function LOCAL() {
     try {
@@ -752,8 +752,23 @@
   }
 
   function ensureTarget() {
+    /* ===== 2026-12-07 v77 修 =====
+       ⛔ 她按字距/字級輸入框的 Enter 時，焦點已經在「工具列的 input」上 →
+          curEditable() 回空、pickSel() 回空 → 只剩 EDIT.fsTarget 這條後路；
+          若 fsTarget 為空就整個 return null（訊息「先用滑鼠點一下要改的那個標題框」）
+          → 看起來像「按了沒反應」。
+       ✅ 後路補強：fsTarget 沒有時，改用「選取範圍起點所在的元素」當對象。 */
     var cur = curEditable();
     var p = pickSel(cur) || EDIT.fsTarget;
+    if (!p) {
+      var n = caretTextNode();
+      var el2 = n && n.node ? ((n.node.nodeType === 3) ? n.node.parentElement : n.node) : null;
+      if (el2) {
+        var p2 = pickSel(el2);
+        if (p2) { p = p2; }
+        else { p = { sel: '', el: el2, name: '這段文字' }; }
+      }
+    }
     if (!p) return null;
     var t = p.el || resolveEl(p.sel);
     EDIT.fsTarget = { sel: p.sel, el: t, name: p.name, note: p.note };
@@ -822,6 +837,8 @@
     if (!m || !b) return;
     if (m.classList.contains('u4ie-on')) { hideBoxMenu(); return; }
     var r = b.getBoundingClientRect();
+    /* v77：選單開之前先量高（用 inline display 控制，不能用 offsetHeight＝0） */
+    m.style.display = 'block'; m.style.visibility = 'hidden';
     m.classList.add('u4ie-on');
     m.style.display = 'block';
     b.classList.add('u4ie-on');
@@ -832,6 +849,7 @@
     if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
     m.style.left = left + 'px';
     m.style.top = top + 'px';
+    m.style.visibility = '';
     EDIT.boxMenuOut = function (ev) {
       if (m.contains(ev.target) || b.contains(ev.target)) return;
       hideBoxMenu();
@@ -1097,6 +1115,38 @@
     box.value = fs ? String(Math.round(fs)) : '';
   }
 
+  /* ===== 2026-12-07 v77 孝瓏：「字距也要顯示目前字距，插入點在文字的時候」=====
+     跟字級同一個規格：
+       - 有插入點（或反白選取）→ 顯示「插入點那段文字」實際的 letter-spacing
+       - 沒有插入點 → 清空（只留 placeholder「字距」），不留上一次的殘值
+     實測常見情況：網站沒有特別寫 letter-spacing → computed 是 "normal" → 顯示 0（＝目前沒有加字距） */
+  function letterSpacingAtCaret(elx) {
+    var el = null;
+    var info = caretTextNode();
+    if (info && info.node) {
+      el = (info.node.nodeType === 3) ? info.node.parentElement : info.node;
+    }
+    /* 跟字級一樣：優先用「滑鼠點到的那個元素」，最貼近眼睛看到的字 */
+    if (EDIT && EDIT.lastHitEl && EDIT.lastHitEl.isConnected) el = EDIT.lastHitEl;
+    if (!el) el = elx;
+    if (!el) return null;
+    var v = '';
+    try { v = getComputedStyle(el).letterSpacing || ''; } catch (e) { v = ''; }
+    if (!v || v === 'normal') return 0;
+    var px = parseFloat(v);
+    return isNaN(px) ? 0 : Math.round(px * 10) / 10;
+  }
+
+  function syncLetterSpacingBox() {
+    if (!EDIT || !EDIT.tools || !EDIT.tools.lsx) return;
+    var box = EDIT.tools.lsx;
+    if (document.activeElement === box) return;      /* 她正在打字 → 不要蓋掉 */
+    var elx = liveCaretEl();
+    if (!elx) { box.value = ''; return; }            /* 沒有插入點 → 不顯示 */
+    var px = letterSpacingAtCaret(elx);
+    box.value = (px === null) ? '' : String(px);
+  }
+
   function syncSliders(t) {
     if (!EDIT || !EDIT.tools || !t || !t.style) return;
     var w = parseInt(t.style.width || '0', 10) || Math.round(t.getBoundingClientRect().width);
@@ -1107,6 +1157,7 @@
     var fsz = Math.round(parseFloat(getComputedStyle(t).fontSize) || 16);
     if (EDIT.tools.rf) { EDIT.tools.rf.value = Math.min(60, Math.max(10, fsz)); EDIT.tools.rfv.textContent = fsz + 'px'; }
     syncFontSizeBox();      /* v58：只顯示插入點所在文字的字級；沒有插入點就清空 */
+    syncLetterSpacingBox(); /* v77：字距也顯示插入點那段文字的實際字距 */
     measureSpacing();
   }
 
@@ -1752,6 +1803,9 @@
   function setOff(btn, off) { if (!btn) return; btn.classList.toggle('u4ie-off', !!off); }
   function refreshTools() {
     if (!EDIT || !EDIT.tools) return;
+    /* v77：每次游標移動／打字重整工具列時，字距框也同步成「插入點那段文字的實際字距」
+       （不依賴 measureSpacing，因為它需要 fsTarget 才有值） */
+    try { if (typeof syncLetterSpacingBox === 'function') syncLetterSpacingBox(); } catch (e) {}
     var cur = curEditable();
     var row = rowOf(cur);
     var inProg = !!(cur && blockOf(cur));
