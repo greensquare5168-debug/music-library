@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206s';
+  var V = '20261206t';
 
   function LOCAL() {
     try {
@@ -987,7 +987,7 @@
 
   /* 把一個 <li> 做成可編輯：<a> 與 .lbl 都變成 contenteditable，其他結構不動 */
   function makeLiEditable(li) {
-    var a = li.querySelector('a[href]');
+    var a = li.querySelector('a[href]:not(.same)') || li.querySelector('a[href]');
     if (a) {
       ce(a);
       /* 編輯模式下不要讓 <a> 被點一下就跳頁 */
@@ -998,7 +998,32 @@
     }
     var lbl = li.querySelector('.lbl');
     if (lbl) ce(lbl);
-    if (!a && !lbl) ce(li);
+    /* ===== 2026-12-06 v54 孝瓏：「我刪掉空行後，曲目的箭頭後面無法弄上插入點」=====
+       ⛔ 舊版整行 <li> 沒有 contenteditable，行尾「↗」後面是 <a class="same">，其後已無文字節點
+          → 游標放不進去，按 Enter 也接不出新行。
+       ✅ 讓整行 <li> 本身也當可編輯容器（箭頭本身維持不可編輯，避免改壞連結），
+          這樣點箭頭右方空白就能放游標、接出新內容。 */
+    if (!li.isContentEditable) ce(li);
+    /* 箭頭（a.same）本身不可編輯，但可被整體忽略焦點 */
+    [].slice.call(li.querySelectorAll('a.same')).forEach(function (x) {
+      x.setAttribute('contenteditable', 'false');
+      x.setAttribute('data-u4same', '1');
+      if (!x._u4nClick) {
+        x._u4nClick = 1;
+        x.addEventListener('click', function (ev) { ev.preventDefault(); });
+      }
+    });
+    /* 行尾若沒有任何可放游標的空白，補一個（存檔時會被清掉） */
+    if (!li._u4tail) {
+      li._u4tail = 1;
+      var last = li.lastElementChild;
+      if (last && last.tagName === 'A' && last.classList.contains('same')) {
+        var tail = document.createElement('span');
+        tail.className = 'u4ie-tail';
+        tail.appendChild(document.createTextNode('\u200b'));
+        li.appendChild(tail);
+      }
+    }
     /* 編輯輔助線（只加在編輯時，存檔會濾掉 class） */
     li.setAttribute('data-u4ie', '1');
   }
@@ -1010,6 +1035,8 @@
     if (b && b.live && b.ul) {
       var ulClone = b.ul.cloneNode(true);
       ulClone.querySelectorAll('.u4ie-li-edit').forEach(function (x) { x.classList.remove('u4ie-li-edit'); });
+      ulClone.querySelectorAll('.u4ie-tail').forEach(function (x) { x.remove(); });   /* v54：行尾游標墊片不寫進內容 */
+      ulClone.querySelectorAll('a[data-u4same]').forEach(function (x) { x.removeAttribute('contenteditable'); x.removeAttribute('data-u4same'); });
       ulClone.querySelectorAll('[contenteditable]').forEach(function (x) {
         x.removeAttribute('contenteditable'); x.removeAttribute('spellcheck'); x.removeAttribute('data-u4ie');
       });
