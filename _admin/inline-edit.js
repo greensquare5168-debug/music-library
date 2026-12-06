@@ -25,7 +25,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261206z';
+  var V = '20261207d';
 
   function LOCAL() {
     try {
@@ -546,9 +546,14 @@
     var t = p.el || resolveEl(p.sel);
     EDIT.fsTarget = { sel: p.sel, el: t, name: p.name, note: p.note };
     markSelEl(t);
-    if (typeof measureSpacing === 'function') measureSpacing();
+    /* ===== 2026-12-06 v58 修 stack overflow =====
+       ⛔ 原本這裡直接呼叫 measureSpacing()，但 measureSpacing() 開頭又呼叫 ensureTarget()
+          → 無限遞迴（Maximum call stack size exceeded）→ setFontSize 整個爆掉、字級根本沒套上去。
+       ✅ 用旗標擋住：量間距時不可再回頭呼叫 ensureTarget。 */
+    if (typeof measureSpacing === 'function' && !_inMeasure) measureSpacing();
     return EDIT.fsTarget;
   }
+  var _inMeasure = false;
 
   function applyStyles(sel, styles, label) {
     var st = {}; try { st = JSON.parse(EDIT.state) || {}; } catch (e) { st = {}; }
@@ -628,8 +633,15 @@
   function _isMe(x) { return x && x.closest && x.closest('.u4ie-bar'); }
 
   function measureSpacing() {
-    var t0 = ensureTarget();
+    /* v58：不要在量間距時再呼叫 ensureTarget（會無限遞迴） */
+    var t0 = EDIT && EDIT.fsTarget ? EDIT.fsTarget : null;
     if (!t0 || !t0.el) return;
+    if (_inMeasure) return;
+    _inMeasure = true;
+    try { _measureSpacingBody(t0); } finally { _inMeasure = false; }
+  }
+
+  function _measureSpacingBody(t0) {
     var el0 = t0.el;
     var cs = getComputedStyle(el0);
     var fs = parseFloat(cs.fontSize) || 16;
@@ -704,6 +716,52 @@
     measureSpacing();
   }
 
+  /* ===== 2026-12-06 v58 孝瓏：「字級的部分應該要顯示插入點所在文字的字級數字，沒有插入點時不顯示數字」=====
+     - 有插入點（或剛點選的文字區塊）→ 顯示該元素的實際字級（computed font-size，四捨五入）
+     - 沒有插入點 → 清空（只留 placeholder「字級」），不要留上一次的殘值 */
+  function liveCaretEl() {
+    var bar = EDIT && EDIT.bar;
+    /* ① 焦點真的落在可編輯元素上 ＝ 有插入點（最可靠的判斷） */
+    var a = document.activeElement;
+    if (a && a.isContentEditable && bar && !bar.contains(a)) return a;
+    /* ② 有「反白選取」也算有對象（使用者正在選一段字，準備改它） */
+    var sel = window.getSelection();
+    if (sel && sel.rangeCount && !sel.isCollapsed && String(sel).trim()) {
+      var n = sel.getRangeAt(0).startContainer;
+      var e = (n && n.nodeType === 1) ? n : (n ? n.parentNode : null);
+      while (e && e !== document.body && e !== document.documentElement) {
+        if (e.nodeType === 1 && (e.isContentEditable || e.getAttribute('data-u4ie') === '1')) return e;
+        e = e.parentNode;
+      }
+    }
+    /* ③ 只是「游標殘留」在別處（焦點已跑到 body／工具列，沒有實際插入點）→ 回空值
+          2026-12-06 v58：焦點離開後 Selection 仍會停在原文字上，不能拿它當「有插入點」。 */
+    return null;
+  }
+
+  function syncFontSizeBox() {
+    if (!EDIT || !EDIT.tools || !EDIT.tools.fsx) return;
+    var box = EDIT.tools.fsx;
+    /* 使用者正在輸入 → 不要蓋掉他打的字 */
+    if (document.activeElement === box) return;
+    var elx = liveCaretEl();
+    if (!elx) { box.value = ''; return; }
+    var fs = 0;
+    try { fs = parseFloat(getComputedStyle(elx).fontSize) || 0; } catch (e) { fs = 0; }
+    /* 區塊容器（清單 li / 行容器）本身字級可能繼承不到 → 往內找第一個有文字的子元素 */
+    if (fs && elx.querySelector) {
+      var kid = elx.querySelector('a, span, b, em, strong');
+      if (kid) {
+        try {
+          var kf = parseFloat(getComputedStyle(kid).fontSize) || 0;
+          /* 只有子元素字級「更明確」時才採用（避免 h1>span 例外情況亂跳） */
+          if (kf && Math.abs(kf - fs) > 0.5 && elx.tagName === 'LI') fs = kf;
+        } catch (e) {}
+      }
+    }
+    box.value = fs ? String(Math.round(fs)) : '';
+  }
+
   function syncSliders(t) {
     if (!EDIT || !EDIT.tools || !t || !t.style) return;
     var w = parseInt(t.style.width || '0', 10) || Math.round(t.getBoundingClientRect().width);
@@ -713,7 +771,7 @@
     if (rh) { rh.value = Math.min(200, Math.max(16, h)); EDIT.tools.rhv.textContent = rh.value + 'px'; }
     var fsz = Math.round(parseFloat(getComputedStyle(t).fontSize) || 16);
     if (EDIT.tools.rf) { EDIT.tools.rf.value = Math.min(60, Math.max(10, fsz)); EDIT.tools.rfv.textContent = fsz + 'px'; }
-    if (EDIT.tools.fsx) EDIT.tools.fsx.value = fsz;
+    syncFontSizeBox();      /* v58：只顯示插入點所在文字的字級；沒有插入點就清空 */
     measureSpacing();
   }
 
@@ -1713,7 +1771,17 @@
     document.addEventListener('focusout', function () {
       if (!EDIT) return;
       if (_snapTimer) flushSnapshot();
+      /* 焦點離開文字（例如點到空白處）→ 稍後重算字級顯示（真的沒插入點就清空） */
+      setTimeout(function () { if (EDIT) syncFontSizeBox(); }, 60);
     }, true);
+    document.addEventListener('focusin', function () {
+      if (!EDIT) return;
+      setTimeout(function () { if (EDIT) syncFontSizeBox(); }, 0);
+    }, true);
+    document.addEventListener('selectionchange', function () {
+      if (!EDIT) return;
+      syncFontSizeBox();
+    });
 
     /* ===== 2026-12-03 v41 孝瓏：「開啟後所有元素都要在原位才對」=====
        保險機制：進入編輯模式時，只准「文字框取代原本的曲目清單」，其餘元素（標題、作者、影片）位置一律不變。
