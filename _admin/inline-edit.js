@@ -28,7 +28,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207s';
+  var V = '20261207w';
 
   function LOCAL() {
     try {
@@ -794,25 +794,62 @@
     return null;
   }
 
+  /* ===== 2026-12-06 v63 孝瓏：「字級要顯示插入點所在文字的字級數字，沒有插入點時不顯示」
+     ⛔ 舊版：拿 liveCaretEl() 的「容器」（常常是整行 <li> 或 .unit）去量字級，
+        再加一條「LI 就往內找第一個 a/span」的猜測規則
+        → 點到行內 15px 的 ↗ 連結，顯示的卻是整行的 16px（不是插入點所在文字）
+     ✅ 新版：直接量「插入點所在的那個文字節點」的字級（Range 定位 + 逐層往上找最精確的）
+        1) 有反白選取 → 取選取起點的文字節點
+        2) 有插入點 → 用 caretRangeFromPoint / 目前的 Range.startContainer
+        3) 都沒有 → 清空（不顯示數字） */
+  function caretTextNode() {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    var rng = sel.getRangeAt(0);
+    var n = rng.startContainer;
+    if (!n) return null;
+    if (n.nodeType === 3) return { node: n, offset: rng.startOffset };
+    /* 元素節點（空的 li / 空行）→ 沒有文字節點，回傳元素本身 */
+    return { node: n, offset: 0, isEl: true };
+  }
+
+  function fontSizeAtCaret() {
+    var info = caretTextNode();
+    if (!info || !info.node) return 0;
+    var el = null;
+    /* ① 先用「滑鼠點到的元素」的實際字級（最貼近使用者眼睛看到的字）
+       2026-12-06 v63：點行內的 ↗（15px）時，瀏覽器把 caret 放到外層 span（16px）
+       → 用 lastHitEl 補正，顯示的才是插入點那附近實際的字級 */
+    if (EDIT && EDIT.lastHitEl && EDIT.lastHitEl.isConnected) {
+      var hf = 0;
+      try { hf = parseFloat(getComputedStyle(EDIT.lastHitEl).fontSize) || 0; } catch (e) { hf = 0; }
+      if (hf) return hf;
+    }
+    if (info.node.nodeType === 3) {
+      /* 文字節點 → 直接量它的 parentElement（這就是「插入點所在文字」最精確的容器） */
+      el = info.node.parentElement;
+      /* 若父層是「包整行」的容器（li/.unit）而實際字級寫在行內 span/a 上，
+         量到的仍是父層 → 但文字節點自己的 computed font-size 就是父層算出來的實際值，
+         所以這裡已經是正確的「這段文字實際顯示的字級」 */
+    } else {
+      el = info.node;
+    }
+    if (!el) return 0;
+    var fs = 0;
+    try { fs = parseFloat(getComputedStyle(el).fontSize) || 0; } catch (e) { fs = 0; }
+    return fs;
+  }
+
   function syncFontSizeBox() {
     if (!EDIT || !EDIT.tools || !EDIT.tools.fsx) return;
     var box = EDIT.tools.fsx;
     /* 使用者正在輸入 → 不要蓋掉他打的字 */
     if (document.activeElement === box) return;
     var elx = liveCaretEl();
-    if (!elx) { box.value = ''; return; }
-    var fs = 0;
-    try { fs = parseFloat(getComputedStyle(elx).fontSize) || 0; } catch (e) { fs = 0; }
-    /* 區塊容器（清單 li / 行容器）本身字級可能繼承不到 → 往內找第一個有文字的子元素 */
-    if (fs && elx.querySelector) {
-      var kid = elx.querySelector('a, span, b, em, strong');
-      if (kid) {
-        try {
-          var kf = parseFloat(getComputedStyle(kid).fontSize) || 0;
-          /* 只有子元素字級「更明確」時才採用（避免 h1>span 例外情況亂跳） */
-          if (kf && Math.abs(kf - fs) > 0.5 && elx.tagName === 'LI') fs = kf;
-        } catch (e) {}
-      }
+    if (!elx) { box.value = ''; return; }         /* 沒有插入點 → 不顯示數字 */
+    var fs = fontSizeAtCaret();
+    if (!fs) {
+      try { fs = parseFloat(getComputedStyle(elx).fontSize) || 0; } catch (e) { fs = 0; }
     }
     box.value = fs ? String(Math.round(fs)) : '';
   }
@@ -1816,6 +1853,15 @@
       if (EDIT.placeBar) EDIT.placeBar(true);
     };
     document.addEventListener('mousedown', EDIT.pickHandler, true);
+    /* v63：記錄「使用者實際點到的元素」→ 用來顯示插入點所在文字的字級
+       （瀏覽器會把 caret 放到外層容器，但使用者眼睛看的是那個小字） */
+    document.addEventListener('pointerdown', function (ev) {
+      if (!EDIT) return;
+      if (EDIT.bar && EDIT.bar.contains(ev.target)) return;
+      var t = ev.target;
+      EDIT.lastHitEl = (t && t.nodeType === 1) ? t : (t ? t.parentElement : null);
+    }, true);
+
     document.addEventListener('selectionchange', refreshTools);
     document.addEventListener('focusin', refreshTools);
     EDIT.keyHandler = function (ev) {
@@ -2022,6 +2068,7 @@
     if (EDIT.fitPad) window.removeEventListener('resize', EDIT.fitPad);
     if (EDIT.pickHandler) document.removeEventListener('mousedown', EDIT.pickHandler, true);
     document.removeEventListener('selectionchange', refreshTools);
+    if (EDIT) EDIT.lastHitEl = null;
     document.removeEventListener('focusin', refreshTools);
     document.body.classList.remove('u4ie-mode');
     EDIT = null; dirty = false; HIST = []; FUT = [];
