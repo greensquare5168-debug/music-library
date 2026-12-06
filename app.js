@@ -875,7 +875,7 @@ try{
     if(so){ noteTime(item, so.t); if(so.playing) return true; }
     var now=Date.now();
     if(item.tickAt && now-item.tickAt<1600) return true;      // 時間在前進＝真的在播
-    if(item.msgPlayingAt && now-item.msgPlayingAt<15000) return true;
+    if(item.msgPlayingAt && now-item.msgPlayingAt<6000) return true;
     return false;
   }
 
@@ -918,6 +918,9 @@ try{
     m.classList.add('show');
     current=item;
     lastMoveAt=Date.now();
+    /* 搬進小視窗後重新驗證「還在播」：殘留的舊證據一律清除，
+       下一輪必須有新的時間前進/playing 回報，才繼續留在小視窗 */
+    item.tickAt=0; item.msgPlayingAt=0;
   }
   function restore(userAsked){
     if(!current) return;
@@ -1006,18 +1009,17 @@ try{
   function recentPlay(item){
     var now=Date.now();
     if(item.tickAt && now-item.tickAt<6000) return true;       /* 播放時間在前進 */
-    if(item.msgPlayingAt && now-item.msgPlayingAt<15000) return true;
+    if(item.msgPlayingAt && now-item.msgPlayingAt<6000) return true;
     return false;
   }
   /* 判斷「這支是不是使用者正在聽」：
-     ① 有在播的實證（時間前進 / 同源 <video> 在播）→ 算
-     ② 明確 2暫停 / 0結束 → 不算
-     ③ 其他（API 讀不到、-1 未開始、3 緩衝）→ 算「可能在播」
-        （只有「播放器被捲出畫面」才會縮，所以不會亂跳） */
+     2026-12-06 孝瓏：「迷你播放器不應該一直在，只有 yt 正在播放、而且往下滑到看不到
+     yt 窗口時才出現」→ 判定一律採「正面證據」，讀不到狀態就當作沒在播（不縮）：
+     ① 有在播的實證（時間在前進 / 同源 <video> 在播 / postMessage 回報 playing）→ 算在播
+     ② 明確 2暫停 / 0結束 / 5已點播未播 → 不算
+     ③ 完全讀不到狀態（API 未就緒、-1 未開始、3 緩衝）→ 不算（寧可不縮，也不要亂浮出來） */
   function looksPlaying(item){
-    if(isPlaying(item)) return true;
-    if(fullState(item)!==null) return false;
-    return true;
+    return isPlaying(item);
   }
   function pickTarget(){
     var vh=window.innerHeight||document.documentElement.clientHeight;
@@ -1055,8 +1057,8 @@ try{
       var r=cur.ifr.getBoundingClientRect();
       var vh=window.innerHeight||document.documentElement.clientHeight;
       var frac=(r.height>0)? (Math.min(r.bottom,vh)-Math.max(r.top,0))/r.height : 0;
-      /* 捲回頁面看得到、或已經被暫停/結束 → 放回原位 */
-      if(frac>=0.55 || fullState(cur)===2 || fullState(cur)===0) restore();
+      /* 捲回頁面看得到、或已經被暫停/結束/沒在播 → 放回原位 */
+      if(frac>=0.55 || fullState(cur)===2 || fullState(cur)===0 || fullState(cur)===5) restore();
     }
   }
 
@@ -1071,9 +1073,16 @@ try{
         if(!it.ifr.isConnected) continue;
         var so=readSameOrigin(it.ifr);
         if(so) noteTime(it, so.t);
-        if(it===current || so) { if(so) postProbe(it.ifr); } else postProbe(it.ifr);
+        /* 每一支都持續探測（包含正在小視窗裡的那支）：
+           否則搬進小視窗後證據會過期 6 秒 → 被判成沒在播 → 被收回頁面 */
+        if(!so) postProbe(it.ifr);
       }
       maybe();
+      /* 2026-12-06 孝瓏：「只有 yt 播放時才出現」→ 播完/暫停就自動收回去 */
+      if(current){
+        var ps=fullState(current);
+        if(ps===2 || ps===0 || ps===5) restore();
+      }
     }catch(e){}
     ticking=false;
     /* 只保留一個排程計時器（原本每次 kick 都可能多排一個 → 多個 tick 互相打架） */
