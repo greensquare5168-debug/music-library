@@ -15,6 +15,9 @@
         把存檔 POST 到 GitHub Pages（靜態站不支援 POST）→ 405 Not Allowed，改的東西存不進去。
      ✅ 存檔一律送到「使用者自己電腦上的本機編輯器 127.0.0.1:8899」，
         由它寫回本機檔案再 push（只有那台機器有寫入權；線上網站永遠不負責寫入）。 */
+  /* v61：空行的填充內容＝零寬字 + 一整排 NBSP（純文字，拖曳時整行都可選） */
+  var BLANKFILL = '\u200b' + new Array(41).join('\u00a0');
+
   var LOCAL_PORT = 8899;
   var LOCAL_BASE = (function () {
     var h = location.hostname;
@@ -25,7 +28,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207k';
+  var V = '20261207r';
 
   function LOCAL() {
     try {
@@ -59,7 +62,7 @@
       /* 沒有可見字元 → 補一個 nbsp，否則點下去雖然有游標卻沒有可寫入的位置 */
       var hasContent = d.textContent.replace(/[\u00a0\s]/g, '').length > 0 ||
                        d.querySelector('br,img,svg,iframe,video');
-      if (!hasContent) d.innerHTML = '\u200b\u00a0';
+      if (!hasContent) { d.innerHTML = BLANKFILL; d._u4blankFilled = 1; }
     });
   }
   function ubtn(label, title, fn) {
@@ -72,11 +75,16 @@
   function stripEditArtifacts(root) {
     try {
       [].slice.call(root.querySelectorAll('.u4ie-tail')).forEach(function (x) { x.remove(); });
+      [].slice.call(root.querySelectorAll('.u4ie-blankfill')).forEach(function (x) { x.remove(); });
       var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
       var n;
       while ((n = walker.nextNode())) {
         if (n.nodeValue.indexOf('\u200b') >= 0) n.nodeValue = n.nodeValue.replace(/\u200b/g, '');
       }
+      /* v61：空行整排 NBSP 填充也不寫進網站（存檔時把「全空白」的 blankline 還原成乾淨的 &nbsp;） */
+      [].slice.call(root.querySelectorAll('.blankline')).forEach(function (d) {
+        if (!(d.textContent || '').replace(/[\u200b\u00a0\s]/g, '')) d.innerHTML = '&nbsp;';
+      });
     } catch (e) {}
     return root;
   }
@@ -177,7 +185,13 @@
     /* ===== 2026-12-06 v59 孝瓏：「空行無法被選取」=====
        ⛔ 空行內容只有一個 &nbsp;，瀏覽器把「只有空白」的節點視為不可選 → 三擊／拖曳都選不到
        ✅ user-select:text（可被選取）＋ 選取時給淡綠底（看得到「我選到空行了」） */
-    + 'user-select:text!important;-webkit-user-select:text!important}'
+    + 'user-select:text!important;-webkit-user-select:text!important;'
+    /* ===== 2026-12-06 v61 孝瓏：「空行無法被選取」=====
+       ⛔ 空行只有 `\u200b&nbsp;` 兩個字元，文字節點實際寬度只有 4px
+          → 三擊選得到（點得到那 4px），但**拖曳**幾乎一定落空（選取範圍拉不出來）
+       ✅ 空行內容改填「一整排 NBSP」（純文字節點、可自動換行撐滿整行）
+          → 拖曳任何位置都在同一段文字裡，選取範圍拉得出來。打字時會自動清掉。 */
+    + '.u4ie-mode .blankline{min-width:100%!important}'
     + '.u4ie-mode .blankline::selection,.u4ie-mode .blankline *::selection{background:#b7e6cd!important;color:inherit!important}'
     /* v51：空行也不要 hover 底色／focus 虛線框（只要游標能出現就好） */
     /* v53：不要再隱藏空行內的子元素 —— 舊版把 Enter 產生的 <div><br></div> 也藏掉了，
@@ -352,7 +366,7 @@
       if (!d.closest('.u4ie-mode')) return;
       if (d.querySelector('iframe, video, .ytframe')) return;
       if (!d.isContentEditable) ce(d);
-      if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) d.innerHTML = '\u200b\u00a0';
+      if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) { d.innerHTML = BLANKFILL; d._u4blankFilled = 1; }
     });
   }
 
@@ -1409,7 +1423,7 @@
         var d = ev.target && ev.target.closest ? ev.target.closest('.blankline') : null;
         if (d && !d.querySelector('iframe, video, .ytframe')) {
           if (!d.isContentEditable) { ce(d); d._u4blank = 1; }
-          if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) d.innerHTML = '\u200b\u00a0';
+          if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) { d.innerHTML = BLANKFILL; d._u4blankFilled = 1; }
         }
       }, true);
       document.addEventListener('focusin', function (ev) {
@@ -1824,10 +1838,11 @@
         var before = rng.cloneRange();
         before.selectNodeContents(bl);
         before.setEnd(rng.startContainer, rng.startOffset);
-        var isEmptyBefore = before.toString().replace(/[\u00a0\s]/g, '') === '';
+        var isEmptyBefore = before.toString().replace(/[\u200b\u00a0\s]/g, '') === '';
         if (!isEmptyBefore) return;                                  /* 前面還有字 → 正常刪字 */
-        var txt = bl.textContent.replace(/[\u00a0\s]/g, '');
+        var txt = bl.textContent.replace(/[\u200b\u00a0\s]/g, '');
         if (txt !== '') return;                                      /* 還有字 → 正常刪字 */
+        /* v61：空行只是「整排 NBSP 填充」→ 視同空行，可以刪掉 */
         var all = document.querySelectorAll('.blankline');
         if (all.length <= 1) return;                                 /* 至少留一個 */
         ev.preventDefault();
@@ -1844,11 +1859,52 @@
     };
     document.addEventListener('keydown', EDIT.keyHandler);
     /* v57：打字也記歷史（停手 500ms 記一次；離焦點再補記一次） */
+    /* v61：空行在「使用者開始打字前」先把整排 NBSP 填充清空（beforeinput 最可靠） */
+    document.addEventListener('beforeinput', function (ev) {
+      if (!EDIT) return;
+      var t = ev.target;
+      if (!t || !t.isContentEditable || !t.classList || !t.classList.contains('blankline')) return;
+      if (!t._u4blankFilled) return;
+      var ins = ev.inputType || '';
+      if (!/^(insertText|insertCompositionText|insertFromPaste)$/.test(ins)) return;
+      t.textContent = '\u200b\u00a0';
+      t._u4blankFilled = 0;
+      /* 游標移到結尾（填充之後對應位置） */
+      try {
+        var rng = document.createRange();
+        rng.selectNodeContents(t);
+        rng.collapse(false);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rng);
+      } catch (e) {}
+    }, true);
+
     document.addEventListener('input', function (ev) {
       if (!EDIT) return;
       var t = ev.target;
       if (!t || !t.isContentEditable) return;
       if (EDIT.bar && EDIT.bar.contains(t)) return;
+      /* v61：空行一開始都是一整排 NBSP 填充 → 使用者一打字就整段換掉，不留空白噪音 */
+      if (t.classList && t.classList.contains('blankline') && t._u4blank){
+        var txt = (t.textContent || '').replace(/[\u200b\u00a0]/g, '');
+        if (txt && t._u4blankFilled) {
+          var caretAt = undefined;
+          try {
+            var sel = window.getSelection();
+            if (sel && sel.rangeCount) caretAt = sel.getRangeAt(0).startOffset;
+          } catch (e) {}
+          if (caretAt !== undefined) {
+            /* 只把「填充的 nbsp」去掉：保留使用者打進來的字 */
+            var walker = document.createTreeWalker(t, NodeFilter.SHOW_TEXT, null), n;
+            while ((n = walker.nextNode())) {
+              if (n.nodeValue && /^[\u200b\u00a0]+$/.test(n.nodeValue)) {
+                /* 整段都是填充 → 只留一個 nbsp 當起點，其餘清掉 */
+                n.nodeValue = '\u00a0';
+              }
+            }
+            t._u4blankFilled = 0;
+          }
+        }
+      }
       queueSnapshot();
     }, true);
     document.addEventListener('focusout', function () {
