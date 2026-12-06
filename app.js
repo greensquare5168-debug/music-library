@@ -888,7 +888,8 @@ try{
     var b1=document.createElement('button');
     b1.type='button'; b1.textContent='⤢ 回頁面'; b1.title='放回頁面上';
     var b2=document.createElement('button');
-    b2.type='button'; b2.textContent='✕'; b2.title='關閉小視窗（回頁面）';
+    b2.type='button'; b2.className='yt-mini-close'; b2.textContent='✕'; b2.title='關閉小視窗（回頁面）';
+    b2.setAttribute('aria-label','關閉小視窗');
     function back(e){ e.preventDefault(); e.stopPropagation(); restore(true); }
     b1.addEventListener('click',back);
     b2.addEventListener('click',back);
@@ -901,6 +902,7 @@ try{
   function toMini(item){
     if(current===item) return;
     if(current) restore();
+    if(inEditMode()) return;            /* 編輯模式不縮小，避免擋住編輯按鈕 */
     var m=ensureMini();
     var par=item.ifr.parentNode;
     if(!par) return;
@@ -911,8 +913,8 @@ try{
     par.insertBefore(miniSlot,item.ifr);
     item.ifr.style.width='100%'; item.ifr.style.height='100%';
     item.ifr.style.position=''; item.ifr.style.inset='';
-    m.style.display='block';
     m.appendChild(item.ifr);
+    m.style.display='block';
     m.classList.add('show');
     current=item;
     lastMoveAt=Date.now();
@@ -936,7 +938,7 @@ try{
     }
     miniSlot=null;
     item.ifr.style.width=''; item.ifr.style.height='';
-    if(mini) mini.classList.remove('show');
+    if(mini){ mini.classList.remove('show'); mini.style.display='none'; }
     try{ if(window.fitSrc) window.fitSrc(); }catch(e){}
     lastMoveAt=Date.now();
     /* ⚠️ 不要在這裡再呼叫 maybe()：剛放回頁面的那一瞬間版面還沒重排，
@@ -1019,7 +1021,7 @@ try{
   }
   function pickTarget(){
     var vh=window.innerHeight||document.documentElement.clientHeight;
-    var best=null, bestScore=-1;
+    var best=null, bestScore=-1e9;   /* 2026-12-06 修：原始值 -1 會讓「完全捲出畫面」的負比重永遠選不中 → 迷你視窗不出現 */
     for(var i=0;i<players.length;i++){
       var it=players[i];
       if(it===current) continue;
@@ -1034,8 +1036,16 @@ try{
     return best;
   }
 
+  /* 2026-12-06 孝瓏：「yt 迷你窗口…擋住了編輯按鈕」
+     → 就地編輯模式（body.u4ie-mode）期間，一律不准進迷你視窗；
+       若已經在迷你狀態才開編輯器，先放回頁面再繼續編輯。 */
+  function inEditMode(){
+    try{ return document.body.classList.contains('u4ie-mode'); }catch(e){ return false; }
+  }
+
   function maybe(){
     if(isDragging) return;
+    if(inEditMode()){ if(current) restore(true); return; }
     if(ticking && !tickTimer) return;        /* 由 tick 自己呼叫時才放行 */
     if(cooldownUntil && Date.now()<cooldownUntil) return;
     var target=pickTarget();
@@ -1124,5 +1134,9 @@ try{
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
   window.addEventListener('load',init);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) maybe(); });
-  window.u4YtMini={restore:function(){ restore(true); }, players:players};
+  window.u4YtMini={restore:function(){ restore(true); }, players:players, tick:tick,
+                   maybe:maybe,
+                   debug:function(){ return {current:!!current, edit:inEditMode(),
+                     targets:players.map(function(it){var r=it.ifr.getBoundingClientRect();
+                       return {top:Math.round(r.top), playing:looksPlaying(it)};})};}};
 }catch(e){ try{ console.warn('u4ytmini:',e); }catch(_){} }

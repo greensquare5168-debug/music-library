@@ -1814,24 +1814,45 @@ main{padding-top:24px}
    播放時往下捲就把同一個播放器搬進右下角懸浮框（不重載、不中斷播放）。 */
 .yt-mini{
   position:fixed;right:20px;bottom:20px;width:360px;height:203px;
-  background:#000;border-radius:12px;overflow:hidden;z-index:2147483000;
-  box-shadow:0 12px 32px rgba(16,24,40,.34);display:none;
+  background:#000;border-radius:12px;overflow:hidden;z-index:9000;
+  box-shadow:0 12px 32px rgba(16,24,40,.34);display:none;pointer-events:auto;
 }
-.yt-mini.show{display:block}
+/* ⚠️ .show 一定要用 display:block，且權重要壓得過上面的 display:none */
+.yt-mini.show,.yt-mini--show{display:block!important}
 .yt-mini iframe{width:100%;height:100%;border:0;display:block}
+/* 2026-12-06 孝瓏：「yt 迷你窗口按叉按不掉，還擋住了編輯按鈕」
+   ⛔ 舊版兩個問題：
+      ① 標題列整條 30px 且 pointer-events:none，只有按鈕本身可點；iframe 佔滿整個
+         小視窗，按鈕一旦沒壓在最上層（或事件被 iframe 吃掉）→ 叉叉按不掉。
+      ② z-index 2147483000 蓋住綠色 ✏️ 編輯鈕（9999）與編輯工具列（10002）
+         → 迷你視窗一浮出，編輯按鈕就被擋住。
+   ✅ 改法：
+      ① 標題列雖然透明，但按鈕獨立成「右上角可點區」，內層 z-index 最高、實心底色，
+         確保一定點得到（叉叉關閉＝放回頁面）。
+      ② 迷你視窗只在「非編輯模式」出現；編輯模式一律先放回頁面並隱藏，
+         編輯中也永不浮出 → 不擋編輯按鈕、不擋工具列。
+      ③ z-index 降到 9000（低於 ✏️ 9999／工具列 10002），任何情況都不會蓋到編輯介面。 */
 .yt-mini-bar{
-  position:absolute;top:0;left:0;right:0;height:30px;display:flex;align-items:center;
-  justify-content:flex-end;gap:6px;padding:0 6px;
-  background:linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,0));pointer-events:none;
+  position:absolute;top:0;left:0;right:0;height:36px;
+  display:flex;align-items:flex-start;justify-content:flex-end;gap:6px;padding:5px 5px 0;
+  background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0));
+  pointer-events:none;z-index:3;
 }
 .yt-mini-bar button{
-  pointer-events:auto;border:0;border-radius:6px;background:rgba(0,0,0,.5);color:#fff;
-  font-size:13px;line-height:1;padding:6px 8px;cursor:pointer;
+  pointer-events:auto;position:relative;z-index:4;
+  border:0;border-radius:6px;background:rgba(0,0,0,.66);color:#fff;
+  font-size:13px;line-height:1;padding:7px 9px;cursor:pointer;
+  box-shadow:0 1px 4px rgba(0,0,0,.45);
 }
-.yt-mini-bar button:hover{background:rgba(0,0,0,.78)}
+.yt-mini-bar button:hover{background:rgba(0,0,0,.86)}
+.yt-mini-bar button.yt-mini-close{font-size:15px;font-weight:700;padding:6px 11px}
 .yt-mini-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+/* 就地編輯模式 → 迷你小視窗一律不出現（避免擋住 ✏️ 與工具列） */
+body.u4ie-mode .yt-mini{display:none!important}
 @media(max-width:640px){
   .yt-mini{width:200px;height:113px;right:10px;bottom:10px}
+  .yt-mini-bar{height:30px;padding:4px 4px 0}
+  .yt-mini-bar button{font-size:12px;padding:6px 7px}
 }
 
 /* ===== 2026-12-01 孝瓏：頁首「音樂圖書館／使用公司」一律不要（左側浮動按鈕已有） =====
