@@ -939,6 +939,7 @@ try{
     if(mini) mini.classList.remove('show');
     try{ if(window.fitSrc) window.fitSrc(); }catch(e){}
     lastMoveAt=Date.now();
+    setTimeout(maybe, 300);
   }
 
   function bind(ifr){
@@ -948,25 +949,59 @@ try{
     var item={ifr:ifr,slot:slot,id:id,lastT:undefined,tickAt:0,everPlayed:false,homeParent:null,homeNext:null};
     players.push(item);
     var mk=function(){
-      try{
-        item.p=new YT.Player(ifr,{
-          events:{
-            onReady:function(){ try{ item.p.unMute = item.p.unMute; }catch(e){} },
-            onStateChange:function(e){
-              var S=window.YT&&window.YT.PlayerState;
-              if(S && e.data===S.PLAYING) item.msgPlayingAt=Date.now();
-              if(S && (e.data===S.PAUSED||e.data===S.ENDED||e.data===S.UNSTARTED)) item.tickAt=0;
-              maybe();
+      /* 🔧 2026-12-06 修正：把「掛事件」跟「強制接管」分開。
+         若直接 new YT.Player(iframe)，YouTube 會重建播放器 → 每次載入都中斷播放；
+         只在第一次（尚未播放）掛事件，播放中絕不重建。 */
+      if(!item.p && !item.everPlayed){
+        try{
+          item.p=new YT.Player(ifr,{
+            events:{
+              onStateChange:function(e){
+                item.hasApi=true;
+                var S=window.YT&&window.YT.PlayerState;
+                if(S && e.data===S.PLAYING) item.msgPlayingAt=Date.now();
+                if(S && (e.data===S.PAUSED||e.data===S.ENDED||e.data===S.UNSTARTED)) item.tickAt=0;
+                maybe();
+              }
             }
-          }
-        });
-      }catch(err){}
+          });
+        }catch(err){}
+      }else{
+        /* 已經播放過 → 絕不重建播放器（重建＝中斷播放）；改用 postMessage + 時間前進偵測 */
+        try{ ifr.contentWindow.postMessage(JSON.stringify({event:'listening',id:'u4l'+item.id,channel:'widget'}),'*'); }catch(err){}
+      }
+      /* 保險：狀態一直讀不到（跟「有沒有在播」無關）→ 補一次重建，只在確定沒在播時做 */
+      setTimeout(function(){
+        if(item.p) return;
+        if(item.tickAt && Date.now()-item.tickAt<4000) return;
+        try{
+          if(!item.p) item.p=new YT.Player(ifr,{events:{onStateChange:function(e){
+            var S=window.YT&&window.YT.PlayerState;
+            if(S && e.data===S.PLAYING) item.msgPlayingAt=Date.now();
+            maybe();
+          }}});
+        }catch(err){}
+      }, 3000);
     };
     if(ytReady) mk(); else loadApi(mk);
     return item;
   }
 
-  /* 目前哪一個「有在播、且幾乎看不到」→ 應該縮到右下 */
+  /* ===== 2026-12-06 重寫：迷你播放器 =====
+     ① 有一支在播放 → 它的一舉一動都算「使用者正在聽」：
+        播放器被捲出畫面（露出 < 55%）就縮到右下，捲回來看得到就放回頁面。
+     ② 「在播」判定放寬：只要曾經播過且沒被暫停/結束，就算在播（狀態讀不到時
+        用這條，避免 YouTube 擋狀態就完全不縮）。
+     ③ 一定用滑動位置直接算，不靠 scroll 事件（手機常常只發 touchmove）。 */
+  function fullState(item){
+    var st=apiState(item);
+    return (st===2||st===0||st===5) ? st : null;   /* 2暫停 0結束 5已點播 */
+  }
+  function looksPlaying(item){
+    if(isPlaying(item)) return true;
+    if(item.everPlayed && fullState(item)===null) return true;
+    return false;
+  }
   function pickTarget(){
     var vh=window.innerHeight||document.documentElement.clientHeight;
     var best=null, bestScore=-1;
@@ -974,35 +1009,27 @@ try{
       var it=players[i];
       if(it===current) continue;
       if(!it.ifr.isConnected) continue;
-      if(!isPlaying(it)) continue;
+      if(!looksPlaying(it)) continue;
       var r=it.ifr.getBoundingClientRect();
       var visible=Math.min(r.bottom,vh)-Math.max(r.top,0);
       var frac=(r.height>0)? visible/r.height : 0;
-      /* 露出一半以上、且整塊在畫面內 → 不需要小視窗 */
-      var fullyVisible = r.top>=0 && r.bottom<=vh;
-      if(fullyVisible && frac>=0.6) continue;
+      if(frac>=0.55) continue;          /* 還看得到一半以上 → 不需要小視窗 */
       if(frac>bestScore){ bestScore=frac; best=it; }
     }
-    /* 🔧 2026-12-06：一定要「畫面往下捲出可視範圍」才縮小；
-       行動裝置沒有 scroll 事件（只發 touchmove），以前一滑就整塊不見 → 播放就斷。
-       現在要求：有 scrollY > 40 才啟動迷你視窗。 */
-    var sy=window.pageYOffset||document.documentElement.scrollTop||0;
-    if(best && sy<=40){ return null; }
     return best;
   }
 
   function maybe(){
     if(isDragging) return;
     var target=pickTarget();
-    if(target){ if(current!==target) toMini(target); }
-    else if(current){
-      /* 捲回去看得到、或是被暫停/結束 → 放回頁面 */
-      var cur=current; current=null;
+    if(target){ if(current!==target) toMini(target); return; }
+    if(current){
+      var cur=current;
       var r=cur.ifr.getBoundingClientRect();
       var vh=window.innerHeight||document.documentElement.clientHeight;
       var frac=(r.height>0)? (Math.min(r.bottom,vh)-Math.max(r.top,0))/r.height : 0;
-      current=cur;
-      if(!isPlaying(cur) || frac>=0.6) restore();
+      /* 捲回頁面看得到、或已經被暫停/結束 → 放回原位 */
+      if(frac>=0.55 || fullState(cur)===2 || fullState(cur)===0) restore();
     }
   }
 
