@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206i';
+  var V = '20261206j';
 
   function LOCAL() {
     try {
@@ -216,7 +216,13 @@
     + '.u4ie-bar .u4ie-sl input[type=range]{width:110px;accent-color:#0f7a4a}'
     + '.u4ie-bar .u4ie-sl b{color:#0f7a4a;font-weight:800;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}'
     + '.u4ie-bar .u4ie-sl.u4ie-off{opacity:.38}'
-    + '[data-u4ie-sel="1"]{outline:2px solid #f0a020 !important;outline-offset:3px;background:#fffbf0 !important}';
+    /* ===== 2026-12-06 v48 孝瓏：「不管是大框還是小框，包括直線標題，文字沒有辦法改，點了只會顯示橘框」=====
+       橘框是「選取標記」，套在正在打字的元素上（!important＋底線）→ 看起來像不能改。
+       ✅ 可編輯元素不吃橘框，改用綠色底色；橘框只留給非可編輯目標。 */
+    + '[data-u4ie-sel="1"]{outline:2px solid #f0a020 !important;outline-offset:3px}'
+    + '[data-u4ie-sel="1"]:not([contenteditable="true"]){background:#fffbf0 !important}'
+    + '.u4ie-mode [contenteditable="true"][data-u4ie-sel="1"]{outline:1px dashed rgba(55,168,110,.45) !important;outline-offset:2px;background:transparent !important}'
+    + '.u4ie-mode [contenteditable="true"][data-u4ie-sel="1"]:focus{outline:2px solid rgba(55,168,110,.6) !important;background:rgba(55,168,110,.07) !important}';
 
   function injectCSS() {
     try {
@@ -842,6 +848,18 @@
     var a = li.querySelector('a[href]:not(.same)') || li.querySelector('a');
     var lbl = li.querySelector('.lbl');
     var same = li.querySelector('a.same');
+    /* ===== 2026-12-06 v48 孝瓏：「每行文字開啟後都往左移動」=====
+       站上 `<li><span class="role">標題</span><a>…</a></li>` 這種前置角色標籤，
+       舊版只搬 <a> 進編輯框 → role 被丟掉，該行少 40px 縮排。
+       片尾曲那條 `<div style="border-top…;margin:2px -2px">` 也一樣（右移 56px）。
+       ✅ 兩者都原樣保留在 <a> 前面，版面才能跟非編輯狀態一致。 */
+    var roleEl = null, ruleEl = null;
+    [].slice.call(li.children).forEach(function (c) {
+      if (c === a || c === lbl || c === same) return;
+      if (a && a.contains(c)) return;
+      if (c.classList && (c.classList.contains('role') || c.classList.contains('tag'))) { if (!roleEl) roleEl = c; return; }
+      if (c.tagName === 'DIV' && !ruleEl) ruleEl = c;
+    });
     if (a) {
       if (lbl && a.contains(lbl)) {
         var aclone = a.cloneNode(true);
@@ -855,13 +873,19 @@
         if (a.getAttribute('target')) a2.setAttribute('target', a.getAttribute('target'));
         if (a.getAttribute('rel')) a2.setAttribute('rel', a.getAttribute('rel'));
         a2.textContent = nameTxt;
+        if (roleEl) main.appendChild(ce(roleEl.cloneNode(true)));
+        if (ruleEl) main.appendChild(ruleEl.cloneNode(true));
         main.appendChild(ce(a2));
         main.appendChild(el('span', 'lbl', (lbl.textContent || '').trim()));
       } else {
+        if (roleEl) main.appendChild(ce(roleEl.cloneNode(true)));
+        if (ruleEl) main.appendChild(ruleEl.cloneNode(true));
         main.appendChild(ce(a.cloneNode(true)));
         if (lbl) main.appendChild(el('span', 'lbl', (lbl.textContent || '').trim()));
       }
     } else {
+      if (roleEl) main.appendChild(ce(roleEl.cloneNode(true)));
+      if (ruleEl) main.appendChild(ruleEl.cloneNode(true));
       main.appendChild(ce(el('span', null, (li.textContent || '').trim())));
     }
     ce(main);
@@ -1109,6 +1133,14 @@
     } catch (e) {}
     EDIT = { msg: null, blocks: [], trackBox: null, h1: null, artist: null, bar: null, pop: null, tools: {} };
     document.body.classList.add('u4ie-mode');
+    /* ===== 2026-12-06 v48 孝瓏：「包括直線標題，文字沒有辦法改」=====
+       ⛔ 橫線標題（.unit）沒有 contenteditable → 點下去 activeElement 變 BODY，完全打不了字
+       ✅ 進編輯模式最前面就把所有 .unit 設成可編輯（後面 enterEditor 有提早 return，放後面會被跳過） */
+    try {
+      [].slice.call(document.querySelectorAll('.unit')).forEach(function (u) {
+        if (!u.isContentEditable) { ce(u); u._u4unit = 1; }
+      });
+    } catch (e) {}
 
     var h1x = document.querySelector('.album-card h1') || document.querySelector('h1');
     if (h1x) { ce(h1x); EDIT.h1 = h1x; h1x.classList.add('u4ie-edit-h1'); }
