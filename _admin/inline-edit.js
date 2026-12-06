@@ -2010,27 +2010,36 @@
     /* ===== 2026-12-06 v76 孝瓏：「接近了，但是那四個要在展開後的清單裡」
        → 選單改成「乾淨的清單」：每一列只有名稱（不再有小字說明、不再有綠色粗體前綴），
          淺色底＋分隔線，像一般下拉選單那樣由上往下排四個選項 */
-    function mi(kind, main) {
+    /* ===== 2026-12-06 v78 孝瓏：「這是目前的樣子，應該要在展開的清單裡，而不是寫在框下」=====
+       → 四項說明改成選單內每一列「名稱＋下面一行小字」，選單關著時下方不再有清單
+       ⛔ 禁止再加「選單外的說明區塊」：說明只活在展開清單裡面 */
+    function mi(kind, main, note) {
       var it = el('div', 'u4ie-mi');
-      it.textContent = main;
-      /* inline style：不跟 style.css 比權重（v75 踩過的坑） */
-      it.style.cssText = 'padding:9px 14px;font-size:13px;color:#26303c;cursor:pointer;white-space:nowrap;'
+      it.style.cssText = 'padding:8px 14px;cursor:pointer;white-space:nowrap;'
         + 'border-bottom:1px solid #eef1f5;line-height:1.25';
-      it.onmouseenter = function () { it.style.background = '#eef6f1'; it.style.color = '#0f7a4a'; };
-      it.onmouseleave = function () { it.style.background = '#fff'; it.style.color = '#26303c'; };
+      var nm = el('span', '', main);
+      nm.style.cssText = 'display:block;font-size:13px;color:#26303c;font-weight:600';
+      it.appendChild(nm);
+      if (note) {
+        var nt = el('span', '', note);
+        nt.style.cssText = 'display:block;font-size:11px;color:#78838f;margin-top:2px;font-weight:400';
+        it.appendChild(nt);
+      }
+      it.onmouseenter = function () { it.style.background = '#eef6f1'; nm.style.color = '#0f7a4a'; };
+      it.onmouseleave = function () { it.style.background = '#fff'; nm.style.color = '#26303c'; };
       it.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); hideBoxMenu(); useBoxPreset(kind); };
       return it;
     }
     /* ===== 2026-12-06 v68 孝瓏：「標題樣式應該要：一般文字／橫線標題／小標題框／大標題框」
        → 名稱改成她的說法，順序也照她寫的（小標題框在前、大標題框在後） */
-    menu.appendChild(mi('text', '一般文字'));
-    menu.appendChild(mi('hr', '橫線標題'));
-    menu.appendChild(mi('sm', '小標題框'));
-    menu.appendChild(mi('lg', '大標題框'));
+    menu.appendChild(mi('text', '一般文字', '去掉彩色框，留下純文字'));
+    menu.appendChild(mi('hr', '橫線標題', '上方一條細線（片頭曲／廣告後片段）'));
+    menu.appendChild(mi('sm', '小標題框', '小字、小內距'));
+    menu.appendChild(mi('lg', '大標題框', '大字、大內距'));
     drop.appendChild(menu);
     menu.style.cssText = 'position:fixed;z-index:10060;background:#fff;border:1px solid #cfd8e3;'
       + 'border-radius:8px;box-shadow:0 10px 28px rgba(20,40,30,.18);padding:0;overflow:hidden;'
-      + 'min-width:132px;display:none';
+      + 'min-width:190px;display:none';
     menu.lastChild.style.borderBottom = '0';   /* 最後一列不要分隔線 */
     t.boxMenu = menu;
     rfs.appendChild(drop);
