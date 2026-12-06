@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206f';
+  var V = '20261206g';
 
   function LOCAL() {
     try {
@@ -99,6 +99,8 @@
     + '.u4ie-mode .u4ie-urow{padding:0}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-main{padding:0 2px;line-height:27.2px;margin:0}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-urow+.u4ie-urow{padding-top:8px}'
+    /* v46：live 模式（框內是原始 ul.entries）→ 完全沿用原站樣式，不要加任何額外間距 */
+    + '.u4ie-mode .u4ie-live-ul .u4ie-li-edit{position:relative}'
     /* 框內第一行緊接在標題下；標題外框的線不要壓到文字（原本 .unit 的樣式在框內會被放寬） */
     /* v35 孝瓏：「編輯模式時，標題框要跟預覽模式一樣顯示顏色」
        → 只有「純文字標題（.unit 沒有任何 inline 樣式）」在編輯時去掉底線；
@@ -107,7 +109,10 @@
     + '.u4ie-mode .u4ie-ubox .u4ie-rows > .u4ie-main+.u4ie-main{padding-top:8px}'
     /* 2026-12-06 v45：只有「一點樣式都沒有」的純文字標題才拿掉框；有 background 的一律保留原色塊 */
     + '.u4ie-ubox > .unit:not([style*="background"]){border:none!important;box-shadow:none!important}'
-    + '.u4ie-mode .blankline{margin:0!important;height:auto!important;line-height:0!important;font-size:0!important;padding:0!important;min-height:0!important}'
+    /* 2026-12-06 v46 孝瓏：「空行的地方不見了，所有元素要保持不動又整整齊齊」
+       ⛔ 舊版把 .blankline 壓成高度 0 → 段落間距全消失、整頁擠成一團
+       ✅ 改成保留原高度（量到的 40px 留白照留），只清掉內部佔位內容 */
+    + '.u4ie-mode .blankline{margin:0!important;min-height:40px!important;height:auto!important;line-height:0!important;font-size:0!important;padding:0!important}'
     + '.u4ie-mode .blankline > *{display:none!important}'
     /* 2026-12-04 v42 孝瓏：「編輯時 yt 窗口不見了」→ .blankline 內若有影片/播放器，一律不准隱藏 */
     + '.u4ie-mode .blankline:has(iframe) > *,.u4ie-mode .blankline:has(video) > *,.u4ie-mode .blankline:has(.ytframe) > *,'
@@ -870,6 +875,19 @@
   function buildUsageBlock(ul) {
     var box = el('div', 'u4ie-ubox');
     var rows = el('div', 'u4ie-rows');
+    /* v46.1：記住每個 <li> 原本的 padding（編輯用的 .u4ie-mode 規則會動到它） */
+    [].slice.call(ul.querySelectorAll(':scope > li')).forEach(function (li) {
+      if (li._u4pad !== undefined) return;
+      var cs = getComputedStyle(li);
+      li._u4pad = cs.paddingTop + ' ' + cs.paddingRight + ' ' + cs.paddingBottom + ' ' + cs.paddingLeft;
+      li.style.setProperty('padding', li._u4pad, 'important');
+      li.style.setProperty('margin', '0', 'important');
+    });
+    /* v46：先量每個 .blankline 的原高度，記在元素上（CSS 的 min-height 只是保險） */
+    [].slice.call(ul.querySelectorAll('.blankline')).forEach(function (bl) {
+      if (bl._u4h == null) bl._u4h = Math.round(bl.getBoundingClientRect().height) || 40;
+      bl.style.setProperty('min-height', bl._u4h + 'px', 'important');
+    });
     /* ===== 2026-12-06 v45 孝瓏：「編輯的時候所有元素不動，曲目頁的 yt 窗口和標題都要在」
        ⛔ 舊做法：把 <li> 複製進新框，然後把整個 <ul> display:none。
           但曲目頁的 <ul class="entries"> 裡面「同時裝了 ytframe 影片」→ 隱藏 ul ＝ 影片跟著消失（高度 0）。
