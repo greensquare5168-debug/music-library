@@ -1257,9 +1257,28 @@
       }
       var left, top;
       if (r && (r.width || r.height)) {
-        /* 水平：對齊選取文字的開頭，超出畫面就往左收回 */
-        left = Math.min(r.left, vw - pw - 12);
-        if (left < 12) left = 12;
+        /* ===== 2026-12-07 v79 孝瓏：「連結設定應該在該文字下面，而不是角落」=====
+           舊 bug：文字框選取區 rect 寬度可能連到整個容器的右緣（＜螢幕寬）→
+                   left = r.left、但 pop 寬 460 放不下時被 Math.max 推成 12 → 跑到畫面左邊角落。
+           ✅ 改成：以「實際文字範圍」為主（Range 逐字 rect ＋ 目標元素文字 rect 取交集），
+                   並用「不越界」的方式夾在文字下方。 */
+        var aL = r.left, aR = r.right;
+        try {
+          var rg = window.getSelection && window.getSelection().rangeCount ? window.getSelection().getRangeAt(0) : null;
+          if (rg && !rg.collapsed) {
+            var rects = rg.getClientRects();
+            if (rects && rects.length) {
+              var t0r = rects[0], t1r = rects[rects.length - 1];
+              aL = Math.min(aL, t0r.left); aR = Math.min(aR, t0r.right);
+              r = { left: t0r.left, right: t0r.right, top: t1r.top, bottom: t1r.bottom, width: t0r.width, height: t1r.height };
+            }
+          }
+        } catch (e2) {}
+        /* 夾在「這行文字」的左右之間，但不超出視窗；放不下才往左擴 */
+        var want = Math.min(r.left, vw - pw - 12);
+        if (want < 12) want = Math.max(12, Math.min(r.right - 24, vw - pw - 12));
+        if (want < 12) want = 12;
+        left = want;
         top = r.bottom + 6;                       /* 選取文字的下面 */
         /* 下面空間不夠 → 才翻到上面 */
         if (top + ph > vh - 12) {
@@ -1268,8 +1287,11 @@
         }
         if (top < barH + 6) top = barH + 6;
       } else {
-        left = Math.max(12, Math.min(vw - pw - 12, (vw - pw) / 2));
-        top = barH + 8;
+        /* 真的量不到位置（選取已消失）→ 至少靠文字框中心，不要跑到角落 */
+        var bx = (EDIT.trackBox && EDIT.trackBox.box && EDIT.trackBox.box.getBoundingClientRect)
+          ? EDIT.trackBox.box.getBoundingClientRect() : null;
+        left = bx ? Math.max(12, Math.min(vw - pw - 12, bx.left + 24)) : Math.max(12, (vw - pw) / 2);
+        top = bx ? Math.min(vh - ph - 12, bx.top + 48) : barH + 8;
       }
       pop.style.left = left + 'px';
       pop.style.top = top + 'px';
