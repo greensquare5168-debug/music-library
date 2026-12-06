@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207za';
+  var V = '20261207zb';
 
   function LOCAL() {
     try {
@@ -1876,10 +1876,12 @@
       it.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); hideBoxMenu(); useBoxPreset(kind); };
       return it;
     }
+    /* ===== 2026-12-06 v68 孝瓏：「標題樣式應該要：一般文字／橫線標題／小標題框／大標題框」
+       → 名稱改成她的說法，順序也照她寫的（小標題框在前、大標題框在後） */
     menu.appendChild(mi('text', '一般文字', '去掉彩色框，留下純文字'));
     menu.appendChild(mi('hr', '橫線標題', '上方一條細線（片頭曲／廣告後片段）'));
-    menu.appendChild(mi('lg', '大框', '大字、大內距'));
-    menu.appendChild(mi('sm', '小框', '小字、小內距'));
+    menu.appendChild(mi('sm', '小標題框', '小字、小內距'));
+    menu.appendChild(mi('lg', '大標題框', '大字、大內距'));
     drop.appendChild(menu);
     t.boxMenu = menu;
     rfs.appendChild(drop);
