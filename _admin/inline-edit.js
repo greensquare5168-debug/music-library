@@ -25,7 +25,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207d';
+  var V = '20261207i';
 
   function LOCAL() {
     try {
@@ -59,7 +59,7 @@
       /* 沒有可見字元 → 補一個 nbsp，否則點下去雖然有游標卻沒有可寫入的位置 */
       var hasContent = d.textContent.replace(/[\u00a0\s]/g, '').length > 0 ||
                        d.querySelector('br,img,svg,iframe,video');
-      if (!hasContent) d.innerHTML = '&nbsp;';
+      if (!hasContent) d.innerHTML = '\u200b\u00a0';
     });
   }
   function ubtn(label, title, fn) {
@@ -68,8 +68,21 @@
     b.onclick = function (ev) { ev.preventDefault(); if (b.classList.contains('u4ie-off')) return; fn(b); };
     return b;
   }
+  /* v59：清掉編輯用的墊片（行尾 .u4ie-tail、空行裡的零寬字 \u200b），不寫進網站內容 */
+  function stripEditArtifacts(root) {
+    try {
+      [].slice.call(root.querySelectorAll('.u4ie-tail')).forEach(function (x) { x.remove(); });
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      var n;
+      while ((n = walker.nextNode())) {
+        if (n.nodeValue.indexOf('\u200b') >= 0) n.nodeValue = n.nodeValue.replace(/\u200b/g, '');
+      }
+    } catch (e) {}
+    return root;
+  }
+
   function htmlOf(e) {
-    var c = e.cloneNode(true);
+    var c = stripEditArtifacts(e.cloneNode(true));
     c.querySelectorAll('.u4ie-urlpill').forEach(function (x) { x.remove(); });
     c.querySelectorAll('[contenteditable]').forEach(function (x) {
       x.removeAttribute('contenteditable'); x.removeAttribute('spellcheck'); x.removeAttribute('data-u4ie');
@@ -160,7 +173,12 @@
           內容變多時自然變高 → Enter 真的多一行、Backspace 真的能刪。 */
     + '.u4ie-mode .blankline{margin:0!important;min-height:40px!important;height:auto!important;'
     + 'line-height:1.9!important;font-size:16px!important;padding:0!important;caret-color:#0f7a4a!important;'
-    + 'white-space:normal!important;word-break:break-word!important}'
+    + 'white-space:normal!important;word-break:break-word!important;'
+    /* ===== 2026-12-06 v59 孝瓏：「空行無法被選取」=====
+       ⛔ 空行內容只有一個 &nbsp;，瀏覽器把「只有空白」的節點視為不可選 → 三擊／拖曳都選不到
+       ✅ user-select:text（可被選取）＋ 選取時給淡綠底（看得到「我選到空行了」） */
+    + 'user-select:text!important;-webkit-user-select:text!important}'
+    + '.u4ie-mode .blankline::selection,.u4ie-mode .blankline *::selection{background:#b7e6cd!important;color:inherit!important}'
     /* v51：空行也不要 hover 底色／focus 虛線框（只要游標能出現就好） */
     /* v53：不要再隱藏空行內的子元素 —— 舊版把 Enter 產生的 <div><br></div> 也藏掉了，
        所以「按 Enter 沒反應」。只隱藏站上原本用來佔位的 empty <p>/<br> 以外的一律保留。 */
@@ -326,7 +344,7 @@
       if (!d.closest('.u4ie-mode')) return;
       if (d.querySelector('iframe, video, .ytframe')) return;
       if (!d.isContentEditable) ce(d);
-      if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) d.innerHTML = '&nbsp;';
+      if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) d.innerHTML = '\u200b\u00a0';
     });
   }
 
@@ -1169,7 +1187,7 @@
     if (b && b.live && b.ul) {
       var ulClone = b.ul.cloneNode(true);
       ulClone.querySelectorAll('.u4ie-li-edit').forEach(function (x) { x.classList.remove('u4ie-li-edit'); });
-      ulClone.querySelectorAll('.u4ie-tail').forEach(function (x) { x.remove(); });   /* v54：行尾游標墊片不寫進內容 */
+      stripEditArtifacts(ulClone);   /* v54/v59：行尾墊片 + 空行零寬字都不寫進內容 */
       ulClone.querySelectorAll('a[data-u4same]').forEach(function (x) { x.removeAttribute('contenteditable'); x.removeAttribute('data-u4same'); });
       ulClone.querySelectorAll('[contenteditable]').forEach(function (x) {
         x.removeAttribute('contenteditable'); x.removeAttribute('spellcheck'); x.removeAttribute('data-u4ie');
@@ -1232,7 +1250,8 @@
       html += '</li>';
       out.push(html);
     }
-    return out.length ? '<ul class="entries">' + out.join('') + '</ul>' : '';
+    var _o = out.length ? '<ul class="entries">' + out.join('') + '</ul>' : '';
+    return _o.replace(/\u200b/g, '');   /* v59：零寬墊片不寫進內容 */
   }
 
   /* ---------- 曲目頁：使用作品段落 ---------- */
@@ -1340,7 +1359,7 @@
         var d = ev.target && ev.target.closest ? ev.target.closest('.blankline') : null;
         if (d && !d.querySelector('iframe, video, .ytframe')) {
           if (!d.isContentEditable) { ce(d); d._u4blank = 1; }
-          if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) d.innerHTML = '&nbsp;';
+          if (!d.textContent.trim() && !d.querySelector('br,img,iframe,video')) d.innerHTML = '\u200b\u00a0';
         }
       }, true);
       document.addEventListener('focusin', function (ev) {
@@ -1726,6 +1745,20 @@
       if (meta && ev.key.toLowerCase() === 'k') { ev.preventDefault(); toolLink(); }
       else if (meta && ev.key.toLowerCase() === 'z' && !ev.shiftKey) { ev.preventDefault(); undo(); }
       else if (meta && (ev.key.toLowerCase() === 'y' || (ev.key.toLowerCase() === 'z' && ev.shiftKey))) { ev.preventDefault(); redo(); }
+      /* ===== 2026-12-06 v59 孝瓏：「空行無法被選取」======
+         在 contenteditable 的空行內按 Ctrl+A，瀏覽器只會選「那一條空行」（2 個字元），不是整頁。
+         規則：編輯模式下 Ctrl+A = 全選整頁內容（跟一般網頁一致），讓後續「字級／連結／刪除」可以整批套用。 */
+      else if (meta && ev.key.toLowerCase() === 'a') {
+        var ae = document.activeElement;
+        var host = document.querySelector('.content') || document.querySelector('.album-card') || document.body;
+        if (EDIT && ae && ae.isContentEditable && host && !EDIT.bar.contains(ae)) {
+          ev.preventDefault();
+          var rg = document.createRange();
+          rg.selectNodeContents(host);
+          var s2 = window.getSelection(); s2.removeAllRanges(); s2.addRange(rg);
+          syncFontSizeBox();
+        }
+      }
       /* ===== 2026-12-06 v53 孝瓏：「按 backspace 也沒刪掉空行」=====
          空行本身是一個固定留白，游標在開頭按 Backspace 時瀏覽器不會動它。
          規則：游標在空行最前面按 Backspace → 若內容是空的，直接把這個空行移除；
