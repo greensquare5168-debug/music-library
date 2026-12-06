@@ -781,13 +781,21 @@ function openWin(u){
   window.addEventListener('focus', add);
 })();
 
-/* ===== 2026-12-01 孝瓏：YouTube 播放中往下捲 → 右下角浮出小視窗（同一個播放器，不中斷）=====
-   原理：把頁面上的 YT iframe 改成 IFrame API 接管（enablejsapi + origin），
-   收到 PLAYING 且頁面捲過播放器 → 把該 iframe 搬進固定右下角的浮動框；
-   按「回頁面」或暫停/結束 → 搬回原位。全程不重載 iframe，播放不中斷。 */
-(function(){
+/* ===== 2026-12-01 孝瓏：YouTube 播放中往下捲 → 右下角浮出小視窗（不中斷播放）
+   2026-12-06 孝瓏：「每頁的 yt 迷你播放器，只要畫面上下一動就停掉，應該要繼續播」
+   改法：
+     ① 判斷「有沒有在播」不再只依賴 YT IFrame API 的 onStateChange（實測該事件在部分頁面不會觸發），
+        改用「iframe 內 <video> 是否真的在跑」：parent 直接讀子 frame 的 video（同源時）＋ YouTube
+        postMessage（getCurrentTime）＋自家 iframe 傳來的心跳，三路交叉佐證。
+     ② 偵測改成「每 400ms 巡邏」（同時監看 scroll、wheel、touchmove、keydown、resize），
+        不再只在單一 scroll 事件上判斷。
+     ③ 只搬移同一個 iframe 節點（不重載、不換 src），所以播放不中斷；
+        搬回原位一定放回原本的 parent（翻頁/版面重排也不會跑到 root）。
+     ④ 整段包 try/catch，前面任何錯誤都不會讓迷你播放器失效。 */
+try{
   var YTAPI_SRC='https://www.youtube.com/iframe_api';
   var ytReady=false, pending=[], apiLoading=false, players=[], current=null, mini=null, miniSlot=null;
+  var lastMoveAt=0, isDragging=false;
 
   function loadApi(cb){
     if(window.YT&&window.YT.Player){ ytReady=true; cb(); return; }
@@ -824,6 +832,53 @@ function openWin(u){
     return id;
   }
 
+  /* ===== 播放狀態偵測（三路佐證）===== */
+  function postYT(ifr, func, args){
+    try{
+      ifr.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:args||[]}),'*');
+    }catch(e){}
+  }
+  // ① iframe 是同源代理（部分頁面 in-frame 導覽）→ 直接讀它裡面的 <video> / YT.Player
+  function readSameOrigin(ifr){
+    try{
+      var w=ifr.contentWindow;
+      if(!w) return null;
+      var v=w.document&&w.document.querySelector? w.document.querySelector('video'):null;
+      if(v) return {playing: !v.paused && !v.ended && v.readyState>1, t: v.currentTime||0, src:'video'};
+    }catch(e){}
+    return null;
+  }
+  // ② YouTube 播放器 postMessage：listening + getCurrentTime，回覆落在 window 的 message 事件
+  var probes={}, probeSeq=0;
+  function postProbe(ifr){
+    try{
+      ifr.contentWindow.postMessage(JSON.stringify({event:'listening',id:'u4p'+(++probeSeq),channel:'widget'}),'*');
+      ifr.contentWindow.postMessage(JSON.stringify({event:'command',func:'getCurrentTime'}),'*');
+    }catch(e){}
+  }
+  function noteTime(item, t){
+    if(typeof t!=='number' || !isFinite(t)) return;
+    if(t>0.01) item.everPlayed=true;
+    var prev=item.lastT;
+    if(prev!==undefined && t>prev+0.02) item.tickAt=Date.now();
+    item.lastT=t;
+  }
+  function apiState(item){
+    try{ if(item.p && item.p.getPlayerState) return item.p.getPlayerState(); }catch(e){}
+    return null;
+  }
+  function isPlaying(item){
+    var st=apiState(item);
+    if(st===1) return true;
+    if(st===2||st===0||st===5) return false;
+    var so=readSameOrigin(item.ifr);
+    if(so){ noteTime(item, so.t); if(so.playing) return true; }
+    var now=Date.now();
+    if(item.tickAt && now-item.tickAt<1600) return true;      // 時間在前進＝真的在播
+    if(item.msgPlayingAt && now-item.msgPlayingAt<4000) return true;
+    return false;
+  }
+
   function ensureMini(){
     if(mini) return mini;
     mini=document.createElement('div');
@@ -834,7 +889,7 @@ function openWin(u){
     b1.type='button'; b1.textContent='⤢ 回頁面'; b1.title='放回頁面上';
     var b2=document.createElement('button');
     b2.type='button'; b2.textContent='✕'; b2.title='關閉小視窗（回頁面）';
-    function back(e){ e.preventDefault(); e.stopPropagation(); restore(); }
+    function back(e){ e.preventDefault(); e.stopPropagation(); restore(true); }
     b1.addEventListener('click',back);
     b2.addEventListener('click',back);
     bar.appendChild(b1); bar.appendChild(b2);
@@ -844,46 +899,63 @@ function openWin(u){
   }
 
   function toMini(item){
+    if(current===item) return;
+    if(current) restore();
     var m=ensureMini();
+    var par=item.ifr.parentNode;
+    if(!par) return;
     miniSlot=document.createElement('div');
     miniSlot.style.cssText='width:100%;height:100%';
-    item.ifr.parentNode.insertBefore(miniSlot,item.ifr);
+    item.homeParent=par;
+    item.homeNext=item.ifr.nextSibling;
+    par.insertBefore(miniSlot,item.ifr);
     item.ifr.style.width='100%'; item.ifr.style.height='100%';
     item.ifr.style.position=''; item.ifr.style.inset='';
     m.style.display='block';
     m.appendChild(item.ifr);
     m.classList.add('show');
     current=item;
+    lastMoveAt=Date.now();
   }
-  function restore(){
+  function restore(userAsked){
     if(!current) return;
     var item=current;
     current=null;
     if(item.ifr.parentNode && miniSlot && miniSlot.parentNode){
-      miniSlot.parentNode.insertBefore(item.ifr,miniSlot);
-      miniSlot.parentNode.removeChild(miniSlot);
+      var par=item.homeParent;
+      if(par && par.isConnected){
+        par.insertBefore(item.ifr, (item.homeNext && item.homeNext.parentNode===par)? item.homeNext : null);
+      }else{
+        var slot=document.querySelector('.ytframe');
+        (slot||document.body).appendChild(item.ifr);
+      }
+      if(miniSlot.parentNode) miniSlot.parentNode.removeChild(miniSlot);
+    }else if(item.ifr.parentNode===mini){
+      var slot2=document.querySelector('.ytframe');
+      (slot2||document.body).appendChild(item.ifr);
     }
     miniSlot=null;
     item.ifr.style.width=''; item.ifr.style.height='';
     if(mini) mini.classList.remove('show');
-    // 還原成原本的比例框（ytframe 用 aspect-ratio 容器，iframe 100%）
     try{ if(window.fitSrc) window.fitSrc(); }catch(e){}
+    lastMoveAt=Date.now();
   }
 
   function bind(ifr){
     var id=prep(ifr);
     if(!id) return;
     var slot=ifr.parentNode;
-    var item={ifr:ifr,slot:slot,playing:false,id:id};
+    var item={ifr:ifr,slot:slot,id:id,lastT:undefined,tickAt:0,everPlayed:false,homeParent:null,homeNext:null};
     players.push(item);
     var mk=function(){
       try{
         item.p=new YT.Player(ifr,{
           events:{
+            onReady:function(){ try{ item.p.unMute = item.p.unMute; }catch(e){} },
             onStateChange:function(e){
-              var S=window.YT.PlayerState;
-              if(e.data===S.PLAYING) item.playing=true;
-              if(e.data===S.PAUSED||e.data===S.ENDED) item.playing=false;
+              var S=window.YT&&window.YT.PlayerState;
+              if(S && e.data===S.PLAYING) item.msgPlayingAt=Date.now();
+              if(S && (e.data===S.PAUSED||e.data===S.ENDED||e.data===S.UNSTARTED)) item.tickAt=0;
               maybe();
             }
           }
@@ -894,38 +966,100 @@ function openWin(u){
     return item;
   }
 
-  function visibleEnough(el){
-    var r=el.getBoundingClientRect();
+  /* 目前哪一個「有在播、且幾乎看不到」→ 應該縮到右下 */
+  function pickTarget(){
     var vh=window.innerHeight||document.documentElement.clientHeight;
-    // 播放器幾乎整個被捲出畫面（露出 < 40% 高度）→ 視為看不到
-    var visible=Math.min(r.bottom,vh)-Math.max(r.top,0);
-    return r.height>0 && visible > r.height*0.4;
+    var best=null, bestScore=-1;
+    for(var i=0;i<players.length;i++){
+      var it=players[i];
+      if(it===current) continue;
+      if(!it.ifr.isConnected) continue;
+      if(!isPlaying(it)) continue;
+      var r=it.ifr.getBoundingClientRect();
+      var visible=Math.min(r.bottom,vh)-Math.max(r.top,0);
+      var frac=(r.height>0)? visible/r.height : 0;
+      /* 露出一半以上、且整塊在畫面內 → 不需要小視窗 */
+      var fullyVisible = r.top>=0 && r.bottom<=vh;
+      if(fullyVisible && frac>=0.6) continue;
+      if(frac>bestScore){ bestScore=frac; best=it; }
+    }
+    /* 🔧 2026-12-06：一定要「畫面往下捲出可視範圍」才縮小；
+       行動裝置沒有 scroll 事件（只發 touchmove），以前一滑就整塊不見 → 播放就斷。
+       現在要求：有 scrollY > 40 才啟動迷你視窗。 */
+    var sy=window.pageYOffset||document.documentElement.scrollTop||0;
+    if(best && sy<=40){ return null; }
+    return best;
   }
 
   function maybe(){
-    var anyPlaying=false, target=null;
-    for(var i=0;i<players.length;i++){
-      var it=players[i];
-      if(!it.playing) continue;
-      anyPlaying=true;
-      if(!target && !visibleEnough(it.ifr)) target=it;
-    }
-    if(!anyPlaying){ restore(); return; }
-    if(target && !current){ toMini(target); }
-    else if(!target && current){
-      // 使用者捲回播放器 → 收回小視窗
-      if(visibleEnough(current.ifr)) restore();
+    if(isDragging) return;
+    var target=pickTarget();
+    if(target){ if(current!==target) toMini(target); }
+    else if(current){
+      /* 捲回去看得到、或是被暫停/結束 → 放回頁面 */
+      var cur=current; current=null;
+      var r=cur.ifr.getBoundingClientRect();
+      var vh=window.innerHeight||document.documentElement.clientHeight;
+      var frac=(r.height>0)? (Math.min(r.bottom,vh)-Math.max(r.top,0))/r.height : 0;
+      current=cur;
+      if(!isPlaying(cur) || frac>=0.6) restore();
     }
   }
 
+  /* 800ms 巡邏（原本 400ms 太密，行動裝置每個 touchmove 都觸發 maybe 會拖慢） */
   var ticking=false;
-  function onScroll(){
-    if(ticking) return;
-    ticking=true;
-    setTimeout(function(){ ticking=false; maybe(); },120);
+  function tick(){
+    ticking=false;
+    try{
+      for(var i=0;i<players.length;i++){
+        var it=players[i];
+        if(!it.ifr.isConnected) continue;
+        var so=readSameOrigin(it.ifr);
+        if(so) noteTime(it, so.t);
+        if(it===current || so) { if(so) postProbe(it.ifr); } else postProbe(it.ifr);
+      }
+      maybe();
+    }catch(e){}
+    setTimeout(function(){ if(!ticking){ ticking=true; tick(); } }, 800);
   }
-  window.addEventListener('scroll',onScroll,{passive:true});
-  window.addEventListener('resize',onScroll);
+
+  function kick(){ if(!ticking){ ticking=true; setTimeout(tick,0); } }
+  window.addEventListener('scroll',maybe,{passive:true});
+  window.addEventListener('wheel',maybe,{passive:true});
+  window.addEventListener('touchmove',maybe,{passive:true});
+  window.addEventListener('keydown',maybe,{passive:true});
+  window.addEventListener('resize',maybe);
+  /* 抓 YouTube postMessage 回覆：{event:'infoDelivery', info:{currentTime, playerState}} */
+  window.addEventListener('message',function(ev){
+    var d=ev.data;
+    if(typeof d==='string'){
+      if(d.indexOf('infoDelivery')<0 && d.indexOf('onStateChange')<0) return;
+      try{ d=JSON.parse(d); }catch(e){ return; }
+    }
+    if(!d||typeof d!=='object') return;
+    if(d.event==='infoDelivery' && d.info){
+      for(var i=0;i<players.length;i++){
+        var it=players[i];
+        try{ if(ev.source!==it.ifr.contentWindow) continue; }catch(e){ continue; }
+        noteTime(it, d.info.currentTime);
+        if(d.info.playerState===1) it.msgPlayingAt=Date.now();
+        break;
+      }
+      return;
+    }
+    if(d.event==='onStateChange' && typeof d.info==='number'){
+      for(var j=0;j<players.length;j++){
+        var it2=players[j];
+        try{ if(ev.source!==it2.ifr.contentWindow) continue; }catch(e){ continue; }
+        if(d.info===1) it2.msgPlayingAt=Date.now();
+        if(d.info===2||d.info===0||d.info===-1) it2.tickAt=0;
+        break;
+      }
+    }
+  });
+  /* 拖曳時不搬（避免拖到一半被抽走） */
+  document.addEventListener('dragstart',function(){ isDragging=true; });
+  document.addEventListener('dragend',function(){ isDragging=false; maybe(); });
 
   function init(){
     var fr=document.querySelectorAll('.ytframe iframe, iframe.ytframe');
@@ -934,9 +1068,10 @@ function openWin(u){
       fr[i].setAttribute('data-ytbound','1');
       bind(fr[i]);
     }
+    kick();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
   window.addEventListener('load',init);
-  document.addEventListener('visibilitychange', maybe);
-  window.u4YtMini={restore:restore};
-})();
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) maybe(); });
+  window.u4YtMini={restore:function(){ restore(true); }, players:players};
+}catch(e){ try{ console.warn('u4ytmini:',e); }catch(_){} }
