@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206p';
+  var V = '20261206s';
 
   function LOCAL() {
     try {
@@ -137,11 +137,20 @@
        ⛔ 舊版 .blankline 給 line-height:0／font-size:0 → 裡面的 &nbsp; 高度變 0，滑鼠點不到、生不出游標
        ✅ 改成「空行本身就當一個可編輯行」：保留正常字級與行高（高度仍維持原本 40px 留白），
           點下去就能出現插入點、直接打字；不影響其他元素位置。 */
+    /* ===== 2026-12-06 v53 孝瓏：「按 enter 沒有出現新空行，按 backspace 也沒刪掉空行」=====
+       ⛔ 舊版 line-height:40px + min-height:40px → 每行固定 40px 高，
+          按 Enter 產生的新行被擠在 40px 內（看不到）；Backspace 也刪不掉那個固定高度
+       ✅ 行高改回正常（1.9，與站上 .entries li 一致）；min-height 只當「最低留白」，
+          內容變多時自然變高 → Enter 真的多一行、Backspace 真的能刪。 */
     + '.u4ie-mode .blankline{margin:0!important;min-height:40px!important;height:auto!important;'
-    + 'line-height:40px!important;font-size:16px!important;padding:0!important;caret-color:#0f7a4a!important}'
+    + 'line-height:1.9!important;font-size:16px!important;padding:0!important;caret-color:#0f7a4a!important;'
+    + 'white-space:normal!important;word-break:break-word!important}'
     /* v51：空行也不要 hover 底色／focus 虛線框（只要游標能出現就好） */
-    /* 只隱藏「非空行本身」的佔位子元素（影片/播放器除外，見下方 revert） */
-    + '.u4ie-mode .blankline > *:not(iframe):not(video):not(.ytframe){display:none!important}'
+    /* v53：不要再隱藏空行內的子元素 —— 舊版把 Enter 產生的 <div><br></div> 也藏掉了，
+       所以「按 Enter 沒反應」。只隱藏站上原本用來佔位的 empty <p>/<br> 以外的一律保留。 */
+    + '.u4ie-mode .blankline > img,.u4ie-mode .blankline > svg{display:none!important}'
+    + '.u4ie-mode .blankline > div,.u4ie-mode .blankline > p{display:block!important}'
+    + '.u4ie-mode .blankline > br{display:revert!important}'
     /* 2026-12-04 v42 孝瓏：「編輯時 yt 窗口不見了」→ .blankline 內若有影片/播放器，一律不准隱藏 */
     + '.u4ie-mode .blankline:has(iframe) > *,.u4ie-mode .blankline:has(video) > *,.u4ie-mode .blankline:has(.ytframe) > *,'
     + '.u4ie-mode .ytframe,.u4ie-mode .ytframe *{display:revert!important}'
@@ -1465,7 +1474,12 @@
             EDIT.gapEls = EDIT.gapEls || [];
             EDIT.gapEls.push({ el: markEl, h: markEl.style.height, m: markEl.style.marginTop });
             markEl.classList.add('u4ie-gap');
-            markEl.style.setProperty('height', Math.max(8, Math.round(markEl.getBoundingClientRect().height)) + 'px', 'important');
+            /* ===== 2026-12-06 v53 孝瓏：「按 enter 沒有出現新空行」=====
+               ⛔ 舊版在這裡把量到的高度「寫死成 inline height:40px !important」
+                  → 空行永遠 40px，按 Enter 產生的新行被壓在同一高度裡（看起來沒反應）、Backspace 也刪不掉
+               ✅ 改成只設 min-height（最低留白），內容變多時高度自然往上長。 */
+            markEl.style.setProperty('min-height', Math.max(8, Math.round(markEl.getBoundingClientRect().height)) + 'px', 'important');
+            markEl.style.removeProperty('height');
           }
         }
       }
@@ -1546,6 +1560,38 @@
       if (meta && ev.key.toLowerCase() === 'k') { ev.preventDefault(); toolLink(); }
       else if (meta && ev.key.toLowerCase() === 'z' && !ev.shiftKey) { ev.preventDefault(); undo(); }
       else if (meta && (ev.key.toLowerCase() === 'y' || (ev.key.toLowerCase() === 'z' && ev.shiftKey))) { ev.preventDefault(); redo(); }
+      /* ===== 2026-12-06 v53 孝瓏：「按 backspace 也沒刪掉空行」=====
+         空行本身是一個固定留白，游標在開頭按 Backspace 時瀏覽器不會動它。
+         規則：游標在空行最前面按 Backspace → 若內容是空的，直接把這個空行移除；
+              若還有字，先正常刪字。刪到沒有空行時不允許（至少留一個，避免版面塌掉）。 */
+      else if (ev.key === 'Backspace') {
+        var t = ev.target;
+        var bl = (t && t.closest) ? t.closest('.blankline') : null;
+        if (!bl) return;
+        var sel = window.getSelection();
+        if (!sel || !sel.rangeCount || !sel.isCollapsed) return;   /* 有選取就交給瀏覽器 */
+        var rng = sel.getRangeAt(0);
+        /* 判斷游標是否在最前面 */
+        var before = rng.cloneRange();
+        before.selectNodeContents(bl);
+        before.setEnd(rng.startContainer, rng.startOffset);
+        var isEmptyBefore = before.toString().replace(/[\u00a0\s]/g, '') === '';
+        if (!isEmptyBefore) return;                                  /* 前面還有字 → 正常刪字 */
+        var txt = bl.textContent.replace(/[\u00a0\s]/g, '');
+        if (txt !== '') return;                                      /* 還有字 → 正常刪字 */
+        var all = document.querySelectorAll('.blankline');
+        if (all.length <= 1) return;                                 /* 至少留一個 */
+        ev.preventDefault();
+        var prev = bl.previousElementSibling;
+        bl.parentNode.removeChild(bl);
+        markDirty();
+        if (prev) {
+          var pr = document.createRange();
+          pr.selectNodeContents(prev);
+          pr.collapse(false);
+          var s2 = window.getSelection(); s2.removeAllRanges(); s2.addRange(pr);
+        }
+      }
     };
     document.addEventListener('keydown', EDIT.keyHandler);
 
@@ -1580,6 +1626,7 @@
       if (!g || !g.el) return;
       g.el.classList.remove('u4ie-gap');
       g.el.style.removeProperty('height');
+      g.el.style.removeProperty('min-height');   /* v53：改設 min-height 後也要清掉 */
     });
     EDIT.gapEls = [];
     if (ask && dirty && !confirm('有還沒存的修改，確定離開？')) return;
