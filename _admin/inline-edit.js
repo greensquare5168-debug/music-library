@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261204c';
+  var V = '20261206e';
 
   function LOCAL() {
     try {
@@ -811,7 +811,11 @@
   function liToRow(li) {
     var row = el('div', 'u4ie-urow');
     var main = el('div', 'u4ie-main');
-    var a = li.querySelector('a:not(.same)');
+    /* 2026-12-06 修 BUG：`a:not(.same)` 在 querySelector 屬「複合選擇器」，
+       Chromium 對「缺少 .same 的 <a href>」會判定不匹配 → 回 null
+       → 每行都走 else 分支建立「空行」，兩行使用作品內容整個消失、只剩一個空框
+       （孝瓏 12/06 反映「編輯器無法改」就是這個）。改成兩段式取法。 */
+    var a = li.querySelector('a[href]:not(.same)') || li.querySelector('a');
     var lbl = li.querySelector('.lbl');
     var same = li.querySelector('a.same');
     if (a) {
@@ -934,6 +938,30 @@
   function buildTrackUsage() {
     var card = document.querySelector('.album-card');
     if (!card) return null;
+    /* 2026-12-06 v44 孝瓏「編輯器無法改」根因三：
+       曲目頁其實沒有 <p.use>，使用作品是「ul.entries 裡的 li（a + span.lbl）」；
+       舊 buildTrackUsage 只找 p.use → 找不到就建一個空行，把整份使用作品留在下面的 ul 裡
+       （而且 ul 沒被隱藏）→ 使用者看到「空框 + 下面還是連結」，點了就跳頁。
+       → 先做：沒有 p.use 但有 ul.entries li(a) 時，直接把每個 li 轉成一行放進框，並隱藏原 ul。 */
+    var ulsCand = [].slice.call(card.querySelectorAll('ul.entries'));
+    var liLists = ulsCand.filter(function (u) {
+      return [].slice.call(u.querySelectorAll(':scope > li')).some(function (li) { return !!li.querySelector('a'); });
+    });
+    if (!card.querySelector('p.use') && liLists.length) {
+      var box0 = el('div', 'u4ie-ubox');
+      var rows0 = el('div', 'u4ie-rows');
+      liLists.forEach(function (u) {
+        [].slice.call(u.querySelectorAll(':scope > li')).forEach(function (li) {
+          if (li.querySelector('a[href]') || (li.textContent || '').trim()) rows0.appendChild(liToRow(li));
+        });
+      });
+      if (!rows0.children.length) rows0.appendChild(liToRow(el('li', null, '')));
+      box0.appendChild(rows0);
+      var host0 = liLists[0].parentNode;
+      host0.insertBefore(box0, liLists[0]);
+      liLists.forEach(function (u) { u.style.display = 'none'; });
+      return { box: box0, rows: rows0, ps: [] };
+    }
     var ps = [].slice.call(card.querySelectorAll('p.use, p.has-no-use'));
     var box = el('div', 'u4ie-ubox');
     var rows = el('div', 'u4ie-rows');
@@ -1018,9 +1046,13 @@
       return null;
     }
     var uls = ulsPre;
-    var isProgram = uls.some(function (u) { return u.querySelector('li a[href]'); });
+    /* 2026-12-06 v44：`ul.entries` 常含 ytframe，且外層「沒有 <li> 的 a」時也要走清單分支 */
+    var isProgram = ulsAll.some(function (u) { return u.querySelector('li a[href]'); });
     if (!isProgram && uls.length > 1) isProgram = true;   /* 多份清單 → 依段落（標題框）分組 */
     if (isProgram) {
+      /* 2026-12-06 v44：含影片的清單原本被 ulsPre 濾掉 → 這類頁面 isProgram=true 但 uls=[] 
+         → 一個框都不建（孝瓏看到的「沒有框/空框」）。改成：isProgram 時改用 ulsAll。 */
+      uls = ulsAll;
       uls.forEach(function (ul) {
         var b = buildUsageBlock(ul);
         /* 2026-12-01 孝瓏：「大標題框也要在文字框裡」→ 把緊鄰的清單所屬 .unit 標題搬進同一個藍框 */
@@ -1039,7 +1071,9 @@
         EDIT.blocks.push(b);
       });
     } else {
-      EDIT.trackBox = buildTrackUsage();
+      try {
+        EDIT.trackBox = buildTrackUsage();
+      } catch (e) { EDIT.trackBox = null;  }
       if (EDIT.trackBox && EDIT.trackBox.box) EDIT.trackBox.box._origTop = (origTops.filter(function (o) { return o.t === 'use'; })[0] || {}).top;
     }
     /* 把「原始位置」整理成錨點清單（給編輯完成後的保險修正用） */
