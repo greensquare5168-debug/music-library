@@ -867,15 +867,39 @@ try{
     try{ if(item.p && item.p.getPlayerState) return item.p.getPlayerState(); }catch(e){}
     return null;
   }
+  /* 2026-12-06 修（孝瓏：「播放時卻沒出現」）：
+     ⛔ 實測發現 YouTube 這邊 getPlayerState() 一直停在 5（cued），
+        但播放時間其實在前進（getCurrentTime 一直變大）→ 舊寫法「st===5 直接判沒在播」
+        就會把真正在播的影片判成沒播，迷你視窗永遠不出現。
+     ✅ 改法：「時間在前進 / 同源 <video> 在播 / postMessage 回報 playing」＝最強證據，優先採信；
+        只有「時間沒在前進」時，才用 API 狀態（2暫停 / 0結束）判沒在播。 */
   function isPlaying(item){
-    var st=apiState(item);
-    if(st===1) return true;
-    if(st===2||st===0||st===5) return false;
+    var now=Date.now();
+    /* ① postMessage（YouTube 播放器自己回報的狀態，最即時最可信，8 秒內有效）
+       ⚠️ 實測：YT.Player 的 getPlayerState() 會一直卡在 5（cued），但 postMessage 回報 1（playing）
+          → 所以 postMessage 的狀態一定要優先於 API 狀態 */
+    if(item.msgStateAt && now-item.msgStateAt<8000){
+      if(item.msgState===1) return true;
+      if(item.msgState===2 || item.msgState===0 || item.msgState===5) return false;
+    }
     var so=readSameOrigin(item.ifr);
     if(so){ noteTime(item, so.t); if(so.playing) return true; }
-    var now=Date.now();
-    if(item.tickAt && now-item.tickAt<1600) return true;      // 時間在前進＝真的在播
+    if(item.tickAt && now-item.tickAt<6000) return true;      // 時間在前進＝真的在播
     if(item.msgPlayingAt && now-item.msgPlayingAt<6000) return true;
+    var st=apiState(item);
+    if(st===1) return true;
+    return false;
+  }
+
+  /* 「明確停止」判定：只有收到明確的暫停(2)/結束(0)才成立。
+     不用「證據過期」判斷，避免搬動 iframe 後 YouTube 不再回報而被誤收回。 */
+  function explicitStopped(item){
+    var now=Date.now();
+    if(item.msgStateAt && now-item.msgStateAt<8000){
+      if(item.msgState===2 || item.msgState===0) return true;
+    }
+    var st=apiState(item);
+    if(st===2 || st===0) return true;
     return false;
   }
 
@@ -918,13 +942,13 @@ try{
     m.classList.add('show');
     current=item;
     lastMoveAt=Date.now();
-    /* 搬進小視窗後重新驗證「還在播」：殘留的舊證據一律清除，
-       下一輪必須有新的時間前進/playing 回報，才繼續留在小視窗 */
-    item.tickAt=0; item.msgPlayingAt=0;
+    /* 搬進小視窗後不重置證據：postMessage 會持續回報 playerState=1，
+       重置反而讓它被判成沒在播而被收回。只把「暫停類」殘留清掉。 */
   }
   function restore(userAsked){
     if(!current) return;
     var item=current;
+    item.__playingBeforeRestore=isPlaying(item);
     current=null;
     if(item.ifr.parentNode && miniSlot && miniSlot.parentNode){
       var par=item.homeParent;
@@ -942,6 +966,14 @@ try{
     miniSlot=null;
     item.ifr.style.width=''; item.ifr.style.height='';
     if(mini){ mini.classList.remove('show'); mini.style.display='none'; }
+    /* 2026-12-06 修：放回頁面後，iframe 會重新載入播放器狀態（postMessage 會短暫回 -1/3），
+       若不讓舊的「播放中」證據繼續有效，短暫空窗就會被判成沒在播 → 再捲出去不再浮出。
+       這裡保留 / 補回「播放中」證據 6 秒，等新的 postMessage 狀態接上。 */
+    if(item.msgPlayingAt && Date.now()-item.msgPlayingAt<6000){
+      /* 原本就在播 → 保留證據，不動 */
+    }else if(item.__playingBeforeRestore){
+      item.msgPlayingAt=Date.now();
+    }
     try{ if(window.fitSrc) window.fitSrc(); }catch(e){}
     lastMoveAt=Date.now();
     /* ⚠️ 不要在這裡再呼叫 maybe()：剛放回頁面的那一瞬間版面還沒重排，
@@ -1058,7 +1090,7 @@ try{
       var vh=window.innerHeight||document.documentElement.clientHeight;
       var frac=(r.height>0)? (Math.min(r.bottom,vh)-Math.max(r.top,0))/r.height : 0;
       /* 捲回頁面看得到、或已經被暫停/結束/沒在播 → 放回原位 */
-      if(frac>=0.55 || fullState(cur)===2 || fullState(cur)===0 || fullState(cur)===5) restore();
+      if(frac>=0.55 || explicitStopped(cur)) restore();
     }
   }
 
@@ -1074,15 +1106,15 @@ try{
         var so=readSameOrigin(it.ifr);
         if(so) noteTime(it, so.t);
         /* 每一支都持續探測（包含正在小視窗裡的那支）：
-           否則搬進小視窗後證據會過期 6 秒 → 被判成沒在播 → 被收回頁面 */
-        if(!so) postProbe(it.ifr);
+           否則搬進小視窗後證據會過期 → 被判成沒在播 → 被收回頁面 */
+        postProbe(it.ifr);
       }
       maybe();
-      /* 2026-12-06 孝瓏：「只有 yt 播放時才出現」→ 播完/暫停就自動收回去 */
-      if(current){
-        var ps=fullState(current);
-        if(ps===2 || ps===0 || ps===5) restore();
-      }
+      /* 2026-12-06：播完/暫停就自動收回去，但要有「明確停止」證據才收
+         （postMessage/API 明確回報 2暫停或 0結束）
+         ⚠️ 不能用「證據過期」當停止 → YouTube 搬動 iframe 後會停止主動回報，
+            用過期判斷會讓小視窗自己無故消失。 */
+      if(current && explicitStopped(current)) restore();
     }catch(e){}
     ticking=false;
     /* 只保留一個排程計時器（原本每次 kick 都可能多排一個 → 多個 tick 互相打架） */
@@ -1112,7 +1144,11 @@ try{
         var it=players[i];
         try{ if(ev.source!==it.ifr.contentWindow) continue; }catch(e){ continue; }
         noteTime(it, d.info.currentTime);
-        if(d.info.playerState===1) it.msgPlayingAt=Date.now();
+        if(typeof d.info.playerState==='number'){
+          it.msgState=d.info.playerState;          /* postMessage 回報的即時狀態＝最可信 */
+          it.msgStateAt=Date.now();
+          if(d.info.playerState===1) it.msgPlayingAt=Date.now();
+        }
         break;
       }
       return;
@@ -1121,6 +1157,7 @@ try{
       for(var j=0;j<players.length;j++){
         var it2=players[j];
         try{ if(ev.source!==it2.ifr.contentWindow) continue; }catch(e){ continue; }
+        it2.msgState=d.info; it2.msgStateAt=Date.now();
         if(d.info===1) it2.msgPlayingAt=Date.now();
         if(d.info===2||d.info===0||d.info===-1) it2.tickAt=0;
         break;
