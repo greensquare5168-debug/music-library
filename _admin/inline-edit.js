@@ -11,7 +11,7 @@
 */
 (function () {
   var LOCAL_BASE = location.protocol + "//" + location.host;
-  var V = '20261206k';
+  var V = '20261206m';
 
   function LOCAL() {
     try {
@@ -1248,7 +1248,7 @@
     /* ===== 第二排：框／字級調節器 ===== */
     /* ===== 2026-12-01 v31 孝瓏：工具列要「小卡片、貼在文字框上方」=====
        原本寬高滑桿、A−/A＋、套用 px、說明、第二排提示字太佔空間（三排 → 卡片高 123px，蓋住影片）
-       → 只留：大框／小框、字級數字、還原大小、連結、復原、重做；取消／✅ 完成。 */
+       → 只留：大框／小框、字級數字、連結、復原、重做；取消／✅ 完成。 */
     var rfs = el('div', 'u4ie-row u4ie-fs');
     rfs.appendChild(el('span', 'u4ie-fsl', '框大小：'));
     t.boxLg = ubtn('▭ 大框', '把點到的彩色標題框換成大框（大字、大內距）', function () { useBoxPreset('lg'); });
@@ -1265,7 +1265,7 @@
     fsx.addEventListener('change', function () { setFontSize(fsx.value); });
     rfs.appendChild(fsx);
     t.fsx = fsx;
-    rfs.appendChild(ubtn('↺ 還原大小', '把這個區塊的框、字級、行距、字距還原成網站預設', resetFontSize));
+    /* ===== 2026-12-06 v50 孝瓏：「↺ 還原大小的按鈕不用了」→ 移除按鈕（函式 resetFontSize 保留備用） */
 
     /* ===== 2026-12-02 孝瓏：「可查看文字間距」===== */
     rfs.appendChild(el('span', 'u4ie-sep'));
