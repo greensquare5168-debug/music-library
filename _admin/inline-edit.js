@@ -28,7 +28,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207r';
+  var V = '20261207s';
 
   function LOCAL() {
     try {
@@ -117,6 +117,9 @@
     + 'border-radius:7px;padding:6px 10px;cursor:pointer;white-space:nowrap;line-height:1.2}'
     + '.u4ie-tb:hover{background:#eef6f1;border-color:#9ed3b6;color:#0f7a4a}'
     + '.u4ie-tb.u4ie-off{opacity:.38;cursor:not-allowed;background:#f3f4f6}'
+    /* v62：復原／重做只顯示圖示 → 停用時淡化更明顯，避免看不出「現在不能按」 */
+    + '.u4ie-tb.u4ie-iconbtn.u4ie-off{opacity:.28;color:#9aa4b2;border-color:#e6e9ee;background:#fafbfc}'
+    + '.u4ie-tb.u4ie-iconbtn:not(.u4ie-off){background:#eef6f1;border-color:#9ed3b6;color:#0f7a4a}'
     /* 2026-12-06 孝瓏：復原／重做只留圖示 → 做成正方形小按鈕，圖示置中 */
     + '.u4ie-tb.u4ie-iconbtn{padding:6px 8px;min-width:32px;text-align:center;font-size:14px;line-height:1}'
     + '.u4ie-tb.u4ie-on{background:#e7f6ee;border-color:#59b98a;color:#0f7a4a}'
@@ -1388,6 +1391,17 @@
     setOff(EDIT.tools.find, !row);
     setOff(EDIT.tools.undo, HIST.length < 2);
     setOff(EDIT.tools.redo, !FUT.length);
+    /* v62：暗掉時用 title 說明原因（她反映「沒亮」，要讓她知道是按不了而不是壞了） */
+    if (EDIT.tools.undo) {
+      EDIT.tools.undo.title = (HIST.length < 2)
+        ? '目前還沒有可復原的動作（先打字或改東西，這個鈕就會亮）'
+        : '復原上一步 (Ctrl+Z)';
+    }
+    if (EDIT.tools.redo) {
+      EDIT.tools.redo.title = (!FUT.length)
+        ? '目前沒有可重做的動作（按過復原後，這個鈕才會亮）'
+        : '重做 (Ctrl+Y)';
+    }
   }
 
   /* ---------- 進入／離開 ---------- */
