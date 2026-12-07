@@ -31,7 +31,7 @@ LIBDIR = os.path.join(ROOT, "罐頭音樂研究所")
 BACKUP_ROOT = os.path.join(ROOT, ".editor-backups")
 PORT = 8899
 ALLOWED_ORIGIN_HOSTS = ("greensquare5168-debug.github.io", "localhost", "127.0.0.1")
-SERVER_BUILD = "2026-12-07-fix8"   # 版號：/status 可確認她機器上是不是新版
+SERVER_BUILD = "2026-12-07-fix9"   # 版號：/status 可確認她機器上是不是新版
 
 
 # ---------------- 共用 ----------------
@@ -115,8 +115,21 @@ def backup(paths):
     return d
 
 
+def _git_env():
+    """2026-12-07：Windows 上 push 會跳「Git Credential Manager」視窗／讀 /dev/tty 失敗
+       → 一律禁止互動提示，沒憑證就明確報錯（叫她去設定憑證），不要卡住或逾時"""
+    env = dict(os.environ)
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    env["GCM_INTERACTIVE"] = "never"
+    env["GIT_ASKPASS"] = ""
+    env["SSH_ASKPASS"] = ""
+    env["GIT_SSH_COMMAND"] = "ssh -o BatchMode=yes"
+    return env
+
+
 def git(*args):
-    return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, text=True)
+    return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True,
+                          text=True, env=_git_env(), timeout=180)
 
 
 def git_commit(msg):
@@ -131,8 +144,21 @@ def git_commit(msg):
 
 
 def git_push():
-    r = git("push", "origin", "HEAD:master")
-    return r.returncode == 0, (r.stdout + r.stderr).strip()[-400:]
+    try:
+        r = git("push", "origin", "HEAD:master")
+    except subprocess.TimeoutExpired:
+        return False, "推播逾時（3 分鐘）——請檢查網路，或重新設定 GitHub 登入"
+    out = (r.stdout + r.stderr).strip()
+    if r.returncode == 0:
+        return True, out[-400:]
+    low = out.lower()
+    if "could not read username" in low or "authentication failed" in low or "terminal prompts disabled" in low:
+        return False, "這台電腦還沒設定 GitHub 登入（無法自動推上線）→ 請跟 U4 說，我給妳一次性登入設定"
+    if "user cancelled dialog" in low or "no such device" in low:
+        return False, "GitHub 登入視窗被取消／無法跳出 → 請跟 U4 說，我幫妳重設登入"
+    if "rejected" in low and "fetch first" in low:
+        return False, "線上版本比這台電腦新（被別的地方更新過）→ 請跟 U4 說，我幫妳合併後再推"
+    return False, out[-400:]
 
 
 # ---------------- 套用（沿用 editor_relay 的規則） ----------------
