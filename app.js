@@ -654,6 +654,8 @@ function openWin(u){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
   /* 登入態可能比 app.js 晚成立：再補畫幾次 */
   [200,800,2000].forEach(function(t){ setTimeout(add,t); });
+  /* 2026-12-07：頁眉改由 header-loader.js 非同步注入 → 注入完成後再跑一次 */
+  document.addEventListener('u4h:ready', function(){ add(); });
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) add(); });
   window.addEventListener('focus', add);
 })();
