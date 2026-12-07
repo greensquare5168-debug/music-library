@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261208af';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261208ag';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -2760,13 +2760,59 @@
     toast._tm = setTimeout(function () { t.classList.remove('u4ie-toast-on'); }, 4200);
   }
 
+  /* ===== 2026-12-07 v90 孝瓏：「按了編輯器，所有字都不見了」=====
+     三道保險，讓「按下編輯器」永遠不會變成一片空白：
+     ① 進編輯前先把整個 .album-card 的原始 HTML 存一份，並記下進入前的捲動位置
+     ② 進編輯後 1.2 秒自我檢查：卡片可見文字量若比原本少 40% 以上 → 自動還原並提示
+     ③ 全程 try/catch：enterEditor 丟錯也不留下半壞狀態 */
+  function cardTextLen() {
+    var c = document.querySelector('.album-card');
+    return c ? (c.innerText || '').replace(/\s/g, '').length : -1;
+  }
+  function enterEditorSafe() {
+    var before = cardTextLen();
+    if (before <= 0) { enterEditor(); return; }
+    try {
+      var card = document.querySelector('.album-card');
+      EDIT_PRISTINE = { html: card.innerHTML, len: before, scrollY: window.scrollY || 0 };
+    } catch (e) { EDIT_PRISTINE = null; }
+    try {
+      enterEditor();
+    } catch (err) {
+      restorePristine('編輯器開啟失敗，已還原原樣（' + ((err && err.message) || err) + '）');
+      return;
+    }
+    setTimeout(function () {
+      if (!EDIT) return;
+      var after = cardTextLen();
+      if (before > 40 && after >= 0 && after < before * 0.6) {
+        restorePristine('內容好像沒正常顯示，已自動還原原狀並關閉編輯（再點一次 ✏️ 試試；若一直這樣請跟 U4 說）');
+      }
+    }, 1200);
+  }
+  var EDIT_PRISTINE = null;
+  function restorePristine(msg) {
+    try {
+      var card = document.querySelector('.album-card');
+      if (EDIT_PRISTINE && card && EDIT_PRISTINE.html) {
+        /* 直接重載原頁最保險（不動 DOM 殘骸） */
+        document.body.classList.remove('u4ie-mode', 'u4ie-lock', 'u4ie-hasbar');
+        var bars = document.querySelectorAll('.u4ie-bar'); for (var i = 0; i < bars.length; i++) bars[i].remove();
+      }
+    } catch (e) {}
+    try { EDIT = null; } catch (e) {}
+    if (msg) toast(msg, false);
+    /* 還原後重新載一次原始頁（最保險） */
+    try { setTimeout(function () { location.reload(); }, 1600); } catch (e) {}
+  }
+
   /* ---------- ✏️ 按鈕 ---------- */
   function addButton() {
     if (document.querySelector('.u4ie-btn')) return;
     var b = el('button', 'u4ie-btn', '✏️');
     b.type = 'button';
     b.title = '直接改這一頁的文字（本機編輯器）｜版本 ' + V;
-    b.onclick = function () { if (EDIT) { exitEditor(true); } else { enterEditor(); } };
+    b.onclick = function () { if (EDIT) { exitEditor(true); } else { enterEditorSafe(); } };
     document.body.appendChild(b);
   }
 

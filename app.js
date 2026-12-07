@@ -745,6 +745,23 @@ function openWin(u){
     return rel;
   }
   function add(){
+    /* ===== 2026-12-07 孝瓏：「按了編輯器，所有字都不見了」=====
+       她的情況：登入態晚到／localStorage 還沒寫好 → 就地編輯器沒載入，
+       但她手上有本機編輯器捷徑網址（?local=1）→ 本機編輯器一定要能編輯，不必等登入判斷。
+       → URL 帶 local=1／sessionStorage 記過本機編輯器 → 直接載入 inline-edit.js */
+    try{
+      var _q=new URLSearchParams(location.search);
+      var _isLocal=_q.get('local')==='1' || sessionStorage.getItem('u4ie_local')==='1';
+      if(_isLocal && !document.querySelector('.u4ie-btn') && !window.__U4IE_V2_LOADED){
+        var _s=document.createElement('script');
+        _s.src='/music-library/_admin/inline-edit.js?local=1';
+        _s.async=true; document.head.appendChild(_s);
+        /* 本機站台（127.0.0.1:8899）→ 用相對路徑，避免路徑前綴不符 */
+        if(location.hostname==='127.0.0.1' || location.hostname==='localhost'){
+          _s.src='/_admin/inline-edit.js?local=1';
+        }
+      }
+    }catch(e){}
     /* 2026-11-27 16:06 孝瓏：「還是跳新頁了，應該直接在頁上改」
        → 黃色鉛筆（會開 admin-edit.html 新頁）整段移除，也不再建立 editorBase/editUrl
        → 站主只留頁上就地編輯的綠色 ✏️（inline-edit.js） */
