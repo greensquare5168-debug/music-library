@@ -31,7 +31,7 @@ LIBDIR = os.path.join(ROOT, "罐頭音樂研究所")
 BACKUP_ROOT = os.path.join(ROOT, ".editor-backups")
 PORT = 8899
 ALLOWED_ORIGIN_HOSTS = ("greensquare5168-debug.github.io", "localhost", "127.0.0.1")
-SERVER_BUILD = "2026-12-07-fix6"   # 版號：/status 可確認她機器上是不是新版
+SERVER_BUILD = "2026-12-07-fix8"   # 版號：/status 可確認她機器上是不是新版
 
 
 # ---------------- 共用 ----------------
@@ -814,10 +814,14 @@ class H(BaseHTTPRequestHandler):
                 return self._json(500, {"ok": False, "error": str(e)})
 
         if path == "/push":
+            # 2026-12-07 孝瓏：「上線完成應該變回預覽畫面，而不是停留在編輯」
+            # → 推完回傳 reload 網址，前端整頁重新載入＝回到純預覽（不靠前端清 DOM）
             ok, msg = git_push()
             if not ok:
                 return self._json(500, {"ok": False, "message": "推不上去：" + msg})
-            return self._json(200, {"ok": True, "message": "已推上線（1–3 分鐘後官網生效）"})
+            return self._json(200, {"ok": True, "message": "已推上線（1–3 分鐘後官網生效）",
+                                    "reload": self._page_url(body.get("rel") or "")
+                                              or self._page_url(self._rel_from_referer())})
 
         if path != "/save":
             return self._json(404, {"ok": False, "error": "not found"})
@@ -835,6 +839,28 @@ class H(BaseHTTPRequestHandler):
         commit = git_commit("edit(%s): %s" % (kind, (payload.get("title") or rel)[:60]))
         log("OK", kind, rel, commit)
         return self._json(200, {"ok": True, "message": msg, "commit": commit})
+
+    def _rel_from_referer(self):
+        """前端沒送 rel 時，從 Referer 取頁面路徑（v80：避免重新載入到首頁）"""
+        try:
+            ref = self.headers.get("Referer") or ""
+            return urlparse(ref).path or ""
+        except Exception:
+            return ""
+
+    def _page_url(self, rel):
+        """把前端送來的頁面路徑組成「同一台主機」的網址（推完給前端重新載入用）"""
+        try:
+            origin = self.headers.get("Origin") or ""
+            u = urlparse(origin)
+            host = u.netloc or (self.headers.get("Host") or "")
+            scheme = u.scheme if u.scheme in ("http", "https") else "http"
+            if not host:
+                return ""
+            page = (rel or "/").lstrip("/")
+            return "%s://%s/%s?local=1" % (scheme, host, page)
+        except Exception:
+            return ""
 
     def log_message(self, fmt, *args):
         pass

@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207zq';
+  var V = '20261207zu';
 
   function LOCAL() {
     try {
@@ -2588,14 +2588,18 @@
         if (errs.length) throw new Error(errs[0]);
         dirty = false;
         if (alive()) setMsg('✅ 已存檔，推上線中…', true);
-        return fetch(LOCAL_BASE + '/push', { method: 'POST' })
+        var _rel = location.pathname.replace(/^\/+/, '');
+        return fetch(LOCAL_BASE + '/push', { method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rel: _rel }) })
           .then(function (r) { return r.json(); })
           .then(function (d) {
             if (d && d.ok) return d;
             throw new Error((d && (d.error || d.message)) || '推不上去');
           }, function () { throw new Error('存檔成功，但連不到編輯器（推上線失敗）'); });
       })
-      .then(function (d) {
+      .then(function (d0) {
+        var d = d0;
         /* ===== 2026-12-07 孝瓏：「我覺得應該要完全推上線才顯示完成」=====
            不再無條件顯示「已上線」：先向本機服務查 /state（dirty／unpushed 都要是 0），
            確認真的進了 git 且已推上去，才說「已上線」；否則明確說「已存檔但沒推上去」。
@@ -2620,14 +2624,20 @@
           return fetch(LOCAL_BASE + '/push', { method: 'POST' })
             .then(function (r) { return r.json(); })
             .then(function (d2) {
-              if (d2 && d2.ok) { really = true; return; }
+              if (d2 && d2.ok) { really = true; if (d2.reload) d0 = d2; return; }
               throw new Error('已存檔，但推不上線' + why + '（' + ((d2 && d2.message) || '') + '）');
             });
         }
         var txt = '🚀 已上線（1–3 分鐘後官網生效）';
         try { window.__u4ieToast = txt; } catch (e) {}
         if (alive()) setMsg(txt, true);
+        /* ===== 2026-12-07 孝瓏：「上線完成應該變回預覽畫面，而不是停留在編輯」=====
+           伺服器回 reload 網址 → 整頁重新載入（等同重新開網頁），一定回到純預覽；
+           舊版服務沒回 reload → 退回原本「離開編輯」的行為。 */
+        var target = (typeof d0 !== 'undefined' && d0 && d0.reload) || (pack && pack.d && pack.d.reload) || '';
+        if (target) { try { sessionStorage.setItem('u4ie_toast', txt); } catch (e) {} }
         setTimeout(function () {
+          if (target) { location.replace(target); return; }
           if (alive()) exitEditor(false);
           toast(txt, true);
         }, 700);
@@ -2664,6 +2674,11 @@
   function boot() {
     if (!document.querySelector('.album-card')) { document.addEventListener('DOMContentLoaded', function () { boot(); }); return; }
     if (!window.__u4ieV2) { window.__u4ieV2 = V; }
+    /* 上線後整頁重新載入 → 用 sessionStorage 帶一句結果提示回來 */
+    try {
+      var _t = sessionStorage.getItem('u4ie_toast');
+      if (_t) { sessionStorage.removeItem('u4ie_toast'); setTimeout(function () { toast(_t, true); }, 400); }
+    } catch (e) {}
     if (!injectCSS()) { document.addEventListener('DOMContentLoaded', function () { injectCSS(); boot(); }); return; }
     addButton();
   }
