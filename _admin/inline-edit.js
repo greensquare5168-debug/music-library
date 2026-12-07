@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261209av';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261209aw';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -1185,6 +1185,38 @@
     box.value = (px === null) ? '' : String(px);
   }
 
+  /* ===== 2026-12-07 v97 孝瓏：「標題樣式也要顯示插入點位置文字的格式」=====
+     跟字級／字距同一個規格：插入點在哪種文字上 → 下拉就顯示那個格式的名稱；
+     沒有插入點就回到「標題樣式」。
+     判斷順序（跟 pickSel 一致，但更精確）：
+       H1                → 大標題框（h1）
+       .unit[data-label] → 小標題框（彩色標題框）
+       .unit（無 label） → 橫線標題
+       .crumb / 其他     → 一般文字 */
+  function styleAtCaret() {
+    var el = null;
+    var info = caretTextNode();
+    if (info && info.node) el = (info.node.nodeType === 3) ? info.node.parentElement : info.node;
+    if (EDIT && EDIT.lastHitEl && EDIT.lastHitEl.isConnected) el = EDIT.lastHitEl;
+    if (!el) el = liveCaretEl();
+    if (!el || !el.closest) return '';
+    try {
+      if (el.tagName === 'H1' || el.closest('h1')) return 'lg';
+      var u = el.closest('.unit');
+      if (u) return (u.getAttribute('data-label') || '').trim() ? 'sm' : 'hr';
+      if (el.closest('.u4ie-bar')) return '';
+      return 'text';
+    } catch (e) { return ''; }
+  }
+
+  function syncStyleBox() {
+    if (!EDIT || !EDIT.tools || !EDIT.tools.boxSelValue) return;
+    var lbl = { text: '一般文字', hr: '橫線標題', sm: '小標題框', lg: '大標題框' };
+    var k = styleAtCaret();
+    EDIT.tools.boxSelValue.textContent = lbl[k] || '標題樣式';
+    if (EDIT.tools.boxKind) EDIT.tools.boxKind = k || '';
+  }
+
   function syncSliders(t) {
     if (!EDIT || !EDIT.tools || !t || !t.style) return;
     var w = parseInt(t.style.width || '0', 10) || Math.round(t.getBoundingClientRect().width);
@@ -1195,6 +1227,7 @@
     var fsz = Math.round(parseFloat(getComputedStyle(t).fontSize) || 16);
     if (EDIT.tools.rf) { EDIT.tools.rf.value = Math.min(60, Math.max(10, fsz)); EDIT.tools.rfv.textContent = fsz + 'px'; }
     syncFontSizeBox();      /* v58：只顯示插入點所在文字的字級；沒有插入點就清空 */
+    syncStyleBox();         /* v97：標題樣式也顯示插入點所在文字的格式 */
     syncLetterSpacingBox(); /* v77：字距也顯示插入點那段文字的實際字距 */
     measureSpacing();
   }
@@ -2123,6 +2156,8 @@
     /* v77：每次游標移動／打字重整工具列時，字距框也同步成「插入點那段文字的實際字距」
        （不依賴 measureSpacing，因為它需要 fsTarget 才有值） */
     try { if (typeof syncLetterSpacingBox === 'function') syncLetterSpacingBox(); } catch (e) {}
+    /* v97：標題樣式下拉跟著插入點更新（她要求：插入點在哪種文字就顯示那個格式） */
+    try { if (typeof syncStyleBox === 'function') syncStyleBox(); } catch (e) {}
     var cur = curEditable();
     var row = rowOf(cur);
     var inProg = !!(cur && blockOf(cur));
