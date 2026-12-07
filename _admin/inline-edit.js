@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207zu';
+  var V = '20261207zv';
 
   function LOCAL() {
     try {
@@ -438,9 +438,12 @@
     + 'color:#5c6675;font-size:11px;display:inline-flex;align-items:center;line-height:23px!important}'
     + '.u4ie-bar.u4ie-bar .u4ie-select.u4ie-on{border-color:#0f7a4a!important}'
     + '.u4ie-bar.u4ie-bar .u4ie-select.u4ie-on .u4ie-caret{background:#eef6f1!important;color:#0f7a4a!important}'
-    + '.u4ie-bar .u4ie-menu{position:fixed;z-index:10060;background:#fff;border:1px solid #cfd8e3;border-radius:10px;'
-    + 'box-shadow:0 10px 28px rgba(20,40,30,.18);padding:5px;min-width:150px;display:none}'
-    + '.u4ie-bar .u4ie-menu.u4ie-on{display:block}'
+    /* v81（2026-12-07 孝瓏「沒動」）：選單被工具列／iframe／藍框蓋住、或掉到頁面下緣外
+       → 提到最高層（2147483000）、不透明、強制蓋在最上面；並用 !important 防被其他規則改回 none */
+    + '.u4ie-bar .u4ie-menu,.u4ie-menu{position:fixed!important;z-index:2147483000!important;background:#fff!important;'
+    + 'border:1px solid #cfd8e3!important;border-radius:10px!important;'
+    + 'box-shadow:0 14px 34px rgba(20,40,30,.28)!important;padding:5px!important;min-width:200px!important;display:none}'
+    + '.u4ie-bar .u4ie-menu.u4ie-on,.u4ie-menu.u4ie-on{display:block!important}'
     + '.u4ie-bar .u4ie-mi{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;cursor:pointer;'
     + 'font-size:12.5px;color:#26303c;white-space:nowrap}'
     + '.u4ie-bar .u4ie-mi:hover{background:#eef6f1;color:#0f7a4a}'
@@ -823,6 +826,7 @@
     var m = EDIT && EDIT.tools && EDIT.tools.boxMenu;
     if (!m) return;
     m.classList.remove('u4ie-on');
+    m.removeAttribute('data-u4ie-open');
     m.style.display = 'none';
     var sel0 = EDIT && EDIT.tools && EDIT.tools.boxDrop;
     if (sel0 && sel0.classList) { sel0.classList.remove('u4ie-on'); if (sel0.style) sel0.style.borderColor = '#b9c6d4'; }
@@ -837,19 +841,28 @@
     if (!m || !b) return;
     if (m.classList.contains('u4ie-on')) { hideBoxMenu(); return; }
     var r = b.getBoundingClientRect();
-    /* v77：選單開之前先量高（用 inline display 控制，不能用 offsetHeight＝0） */
-    m.style.display = 'block'; m.style.visibility = 'hidden';
+    /* v81：先「關掉」再開，確保樣式重算；量高時用 fixed 先擺在畫面外 */
     m.classList.add('u4ie-on');
     m.style.display = 'block';
+    m.style.visibility = 'hidden';
+    m.style.left = '-9999px'; m.style.top = '-9999px';
     b.classList.add('u4ie-on');
     if (b.style) b.style.borderColor = '#0f7a4a';
-    var mw = m.offsetWidth || 170, mh = m.offsetHeight || 160;
-    var left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.left));
+    var mw = m.offsetWidth || 220, mh = m.offsetHeight || 180;
+    /* 預設貼在框的下方、與框左緣對齊（偏左會出界就右移） */
+    var left = r.left;
+    if (left + mw > window.innerWidth - 10) left = window.innerWidth - mw - 10;
+    if (left < 10) left = 10;
     var top = r.bottom + 6;
-    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
-    m.style.left = left + 'px';
-    m.style.top = top + 'px';
-    m.style.visibility = '';
+    /* 下面放不下、上面也放不下 → 貼齊視窗底部（至少整份都看得到） */
+    if (top + mh > window.innerHeight - 10) {
+      var up = r.top - mh - 6;
+      top = (up >= 10) ? up : Math.max(10, window.innerHeight - mh - 10);
+    }
+    m.style.left = Math.round(left) + 'px';
+    m.style.top = Math.round(top) + 'px';
+    m.style.visibility = 'visible';
+    m.setAttribute('data-u4ie-open', '1');
     EDIT.boxMenuOut = function (ev) {
       if (m.contains(ev.target) || b.contains(ev.target)) return;
       hideBoxMenu();
