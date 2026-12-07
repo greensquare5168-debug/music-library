@@ -31,7 +31,7 @@ LIBDIR = os.path.join(ROOT, "罐頭音樂研究所")
 BACKUP_ROOT = os.path.join(ROOT, ".editor-backups")
 PORT = 8899
 ALLOWED_ORIGIN_HOSTS = ("greensquare5168-debug.github.io", "localhost", "127.0.0.1")
-SERVER_BUILD = "2026-12-07-fix9"   # 版號：/status 可確認她機器上是不是新版
+SERVER_BUILD = "2026-12-07-fix10"   # 版號：/status 可確認她機器上是不是新版
 
 
 # ---------------- 共用 ----------------
@@ -133,6 +133,16 @@ def git(*args):
 
 
 def git_commit(msg):
+    # 2026-12-07：舊殘留 index.lock 會讓 add/commit 直接失敗（存檔就「卡住」）
+    lk = os.path.join(ROOT, ".git", "index.lock")
+    try:
+        if os.path.exists(lk):
+            age = time.time() - os.path.getmtime(lk)
+            if age > 120:
+                os.remove(lk)
+                log("清除殘留 index.lock（%.0f 秒前）" % age)
+    except Exception:
+        pass
     git("add", "-A")
     r = git("commit", "-q", "-m", msg)
     if r.returncode != 0 and "nothing to commit" not in (r.stdout + r.stderr):

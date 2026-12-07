@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207zv';
+  var V = '20261207zw';
 
   function LOCAL() {
     try {
@@ -2557,6 +2557,18 @@
     if (btn) { btn.textContent = '✏️'; }
   }
 
+  /* 2026-12-07 v82：推上線請求帶逾時，避免按鈕永遠停在「完成中…」 */
+  function fetchTimeout(url, opt, ms) {
+    var ac = null;
+    try { ac = new AbortController(); } catch (e) {}
+    var o = {};
+    for (var k in (opt || {})) o[k] = opt[k];
+    if (ac) o.signal = ac.signal;
+    var tm = setTimeout(function () { try { if (ac) ac.abort(); } catch (e) {} }, ms || 60000);
+    return fetch(url, o).then(function (r) { clearTimeout(tm); return r; },
+      function (e) { clearTimeout(tm); throw new Error('連不到你電腦上的編輯器（請確認編輯器有開）'); });
+  }
+
   function doSave(btn) {
     if (!EDIT) return;
     var editRef = EDIT;
@@ -2593,7 +2605,13 @@
     }
     /* 沒有要存的東西 → 直接離開編輯即可（新增的段落會帶在 payload 裡，故空 jobs 視為沒改動） */
     var chain = jobs.length
-      ? Promise.all(jobs.map(function (p) { return p.then(function (d) { return d; }, function (e) { return { error: e.message }; }); }))
+      ? Promise.all(jobs.map(function (p) {
+          /* 2026-12-07 v82：每個存檔請求最多等 45 秒，逾時視為失敗（不再一直卡「完成中…」） */
+          return Promise.race([
+            p.then(function (d) { return d; }, function (e) { return { error: e.message }; }),
+            new Promise(function (res) { setTimeout(function () { res({ error: '存檔逾時（45 秒）——請確認編輯器有開，或跟 U4 說' }); }, 45000); })
+          ]);
+        }))
       : Promise.resolve([]);
     chain
       .then(function (rs) {
@@ -2602,9 +2620,9 @@
         dirty = false;
         if (alive()) setMsg('✅ 已存檔，推上線中…', true);
         var _rel = location.pathname.replace(/^\/+/, '');
-        return fetch(LOCAL_BASE + '/push', { method: 'POST',
+        return fetchTimeout(LOCAL_BASE + '/push', { method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rel: _rel }) })
+          body: JSON.stringify({ rel: _rel }) }, 90000)
           .then(function (r) { return r.json(); })
           .then(function (d) {
             if (d && d.ok) return d;
