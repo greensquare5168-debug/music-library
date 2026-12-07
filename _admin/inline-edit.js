@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207zw';
+  var V = '20261207zy';
 
   function LOCAL() {
     try {
@@ -2016,6 +2016,14 @@
        原本寬高滑桿、A−/A＋、套用 px、說明、第二排提示字太佔空間（三排 → 卡片高 123px，蓋住影片）
        → 只留：大框／小框、字級數字、連結、復原、重做；取消／✅ 完成。 */
     var rfs = el('div', 'u4ie-row u4ie-fs');
+    /* 2026-12-07 v83 孝瓏：「完成和取消按鈕應該在重做按鈕的右邊」
+       → 取消／✅ 完成 搬到同一排、緊接在 ↩ 復原 / ↪ 重做 之後（仍在重做右邊）
+         訊息（已存檔…／錯誤）也留在同一排最右邊，不另外佔一排 */
+    /* v84：取消／完成 一定接在「↪ 重做」後面 → 直接插在它們之後（不能 append 到最尾端，
+       否則標題樣式／字級那幾個元素還沒建立，就會被排到最前面） */
+    var barMsg = el('span', 'u4ie-msg');
+    var barCancel = el('button', 'u4ie-cancel', '取消');
+    var barSave = el('button', 'u4ie-save', '✅ 完成');
     /* ===== 2026-12-06 v66 孝瓏：「框大小：不要了，大小框改成箭頭展開，還要有一般文字、橫線標題」=====
        ▭ → 變成箭頭 ▾；按下展開選單：一般文字／橫線標題／大框／小框 */
     t.boxLg = ubtn('▭', '大框（彩色標題框放大字、大內距）', function () { useBoxPreset('lg'); });
@@ -2123,25 +2131,27 @@
     rfs.appendChild(t.link);
     rfs.appendChild(t.undo);
     rfs.appendChild(t.redo);
+    /* v84：取消／✅ 完成 緊接在重做右邊（同一排） */
+    rfs.appendChild(barCancel);
+    rfs.appendChild(barSave);
+    rfs.appendChild(barMsg);
     r1.remove();
     bar.classList.add('u4ie-compact');
 
     bar.appendChild(rfs);
 
-    var r2 = el('div', 'u4ie-row');
-    var sp = el('div', 'u4ie-sp');
-    var msg = el('span', 'u4ie-msg');
     /* 2026-12-03 v40 孝瓏：「不要分保存和完成，就直接『完成』按鈕」
-       → 只留兩顆：取消（丟棄）/ 完成（存檔 + 推上線一次做完，成功後自動離開編輯） */
-    var cancel = el('button', 'u4ie-cancel', '取消');
+       → 只留兩顆：取消（丟棄）/ 完成（存檔 + 推上線一次做完，成功後自動離開編輯）
+       v83：這兩顆已搬到上一排（重做右邊），這裡只接線，不再新增第二排 */
+    var msg = barMsg, cancel = barCancel, save = barSave;
     cancel.type = 'button'; cancel.title = '放棄這次的修改，離開編輯';
     cancel.onclick = function () { exitEditor(true); };
-    var save = el('button', 'u4ie-save', '✅ 完成');
     save.type = 'button'; save.title = '存檔並推上線（一次完成），完成後自動離開編輯';
     save.onclick = function () { doSave(save); };
-    sp.appendChild(msg); sp.appendChild(cancel); sp.appendChild(save);
-    r2.appendChild(sp);
-    bar.appendChild(r2);
+    /* 讓它們靠右但緊接在重做後面：取消→完成 之間 8px，前面留 10px */
+    barCancel.style.marginLeft = '8px';
+    barSave.style.marginLeft = '2px';
+    barMsg.style.marginLeft = '10px';
 
     bar.classList.add('u4ie-float');
     document.body.appendChild(bar);
