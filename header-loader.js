@@ -17,14 +17,35 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261207d';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261207e';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
     var l = document.createElement('link');
     l.id = 'u4h-style'; l.rel = 'stylesheet';
-    l.href = HBASE + 'style.css?v=163';
+    l.href = HBASE + 'style.css?v=164';
     document.head.appendChild(l);
+  }
+  /* ①-b 頁眉保險樣式（2026-12-07）：各單元自己的 CSS 會蓋掉 style.css 的頁眉樣式
+        （例：first-origins 的 .navbtn 設成透明）→ 這裡用 ID 選擇器＋!important 鎖住，全站一律同一套外觀 */
+  if(!document.getElementById('u4h-css')){
+    var css=document.createElement('style');
+    css.id='u4h-css';
+    css.textContent=[
+      '#u4h .site-head{background:#fff !important;border-bottom:1px solid #e3ecf3 !important;padding:14px 0 !important;position:relative;z-index:9999;margin:0 !important}',
+      '#u4h .site-head .head-row{display:flex !important;align-items:center !important;gap:10px !important;flex-wrap:nowrap !important}',
+      '#u4h .site-head .site-name{font-weight:700 !important;font-size:15px !important;color:#0f1720 !important;text-decoration:none !important;margin-right:6px !important;white-space:nowrap !important}',
+      '#u4h .site-head .brand{font-size:15px !important;color:#0f1720 !important;text-decoration:none !important;white-space:nowrap !important;margin-left:6px !important}',
+      '#u4h .site-head .topnav{display:flex !important;align-items:center !important;gap:4px !important;margin:0 !important;padding:0 !important}',
+      '#u4h .site-head .navgrp{margin-left:auto !important}',
+      '#u4h .site-head .navbtn{display:inline-flex !important;align-items:center !important;padding:7px 12px !important;border-radius:9px !important;font-size:14px !important;line-height:1.3 !important;color:#1f2733 !important;text-decoration:none !important;background:transparent !important;border:1px solid transparent !important;white-space:nowrap !important;box-sizing:border-box !important}',
+      '#u4h .site-head .navbtn:hover{background:#eef7f1 !important;color:#15803d !important;text-decoration:none !important}',
+      '#u4h .site-head .navbtn.on,#u4h .site-head .navbtn.on:hover{background:#43a047 !important;color:#fff !important;border-color:#43a047 !important;font-weight:700 !important}',
+      '#u4h .site-head .navsep{color:#c6d2de !important;margin:0 4px !important}',
+      '#u4h .site-head .navtoggle{display:none !important;border:0 !important;background:transparent !important;font-size:20px !important;line-height:1 !important;cursor:pointer !important;padding:4px 8px !important;margin-left:auto !important}',
+      '@media(max-width:860px){#u4h .site-head .navtoggle{display:inline-block !important}#u4h .site-head .head-row{flex-wrap:wrap !important}#u4h .site-head .topnav{display:none !important;width:100% !important;flex-direction:column !important;align-items:stretch !important;gap:2px !important;padding:8px 0 0 !important}#u4h .site-head.nav-open .topnav{display:flex !important}#u4h .site-head .navgrp{margin-left:0 !important;width:100% !important;flex-direction:row !important;padding-top:6px !important;border-top:1px solid #eef2f6 !important;margin-top:6px !important}#u4h .site-head .navbtn{padding:10px 12px !important}}'
+    ].join('\n');
+    document.head.appendChild(css);
   }
 
   /* ② 頁眉本體 */
