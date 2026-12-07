@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261207zy';
+  var V = '20261208aa';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -356,6 +356,14 @@
     /* 2026-12-06 v45：工具列固定在最上方 → 頁面內容整體下移工具列高度，元素位置不被遮住 */
     + 'body.u4ie-hasbar{padding-top:var(--u4bar-h,92px)!important}'
     + 'body.u4ie-hasbar .site-head{top:0!important}'
+    /* ===== 2026-12-07 v85 孝瓏：「滑動時編輯器不要亂跑」=====
+       ⛔ 舊版：body 加 padding-top + JS 每次 scroll 重算左緣（bar.offsetWidth 被內容撐大）→ 一捲動就左右跳、頁面竄位
+       ✅ 改成：① 編輯中鎖住 body 捲動（不捲 → 不會亂跑）② 工具列固定整條貼視窗頂，不再隨框移動 */
+    + '.u4ie-bar.u4ie-wbar{position:fixed!important;left:0!important;right:0!important;top:0!important;width:100%!important;max-width:100%!important;margin:0!important;border-radius:0!important}'
+    + '.u4ie-bar.u4ie-wbar .u4ie-row{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;padding:6px 10px!important;gap:5px!important}'
+    + '.u4ie-bar.u4ie-wbar .u4ie-row+.u4ie-row{border-top:1px solid #e4e8ee!important;padding-top:4px!important;padding-bottom:4px!important}'
+    + 'body.u4ie-lock{overflow:hidden!important;height:100vh!important}'
+    + 'body.u4ie-lock .wrap{max-height:calc(100vh - var(--u4bar-h,92px));overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box}'
     /* v45：就地編輯的 <li> 保持原樣，只加淡底提示，不改字重與框線 */
     + '.u4ie-mode li.u4ie-li-edit{background:transparent!important}'
     /* v51：滑鼠移過整行不上底色（孝瓏：不要陰影） */
@@ -1985,7 +1993,7 @@
 
     /* v31：r1 只留標題圖示；「連結／復原／重做」在下面併進 rfs（小卡片只留有用的按鈕） */
     var r1 = el('div', 'u4ie-row');
-    r1.appendChild(el('span', 'u4ie-title', '✏️'));
+    /* v85：最左邊不留鉛筆圖示（r1 最後會 remove，這裡也不再放） */
     var t = EDIT.tools;
     EDIT.state = '{}';
     /* v64 孝瓏：「連結按鈕也要改成只有圖示」→ 只留 🔗，說明放在 title */
@@ -2121,12 +2129,9 @@
     rfs.appendChild(lsx);
     t.lsx = lsx;
     t.rw = null; t.rh = null; t.rf = null;
-    /* v31：把 r1 的「✏️ / 連結 / 復原 / 重做」併進同一排（r1 移除） */
-    (function () {
-      var ic = el('span', 'u4ie-title', '✏️');
-      rfs.insertBefore(ic, rfs.firstChild);
-      rfs.insertBefore(el('span', 'u4ie-sep'), ic.nextSibling);
-    })();
+    /* ===== 2026-12-07 v85 孝瓏：「最左邊不要有鉛筆圖示」=====
+       ⛔ 舊版把 '✏️' 標題插在工具列最前面 → 最左邊多一顆鉛筆
+       ✅ 直接不插（連同後面的分隔線一起省掉） */
     rfs.appendChild(el('span', 'u4ie-sep'));
     rfs.appendChild(t.link);
     rfs.appendChild(t.undo);
@@ -2227,6 +2232,19 @@
     EDIT.placeBar = function () {
       var barEl = EDIT.bar; if (!barEl) return;
       var first = barEl._first; if (!first) return;
+      /* ===== 2026-12-07 v85：「滑動時編輯器不要亂跑」=====
+         ⛔ 舊版每捲動一次就重算 barEl.style.left（用 offsetWidth 判斷，但工具列寬度會被內容撐大）
+            → 工具列左右跳、整頁跟著亂。
+         ✅ 工具列改成整條貼在視窗上緣（left:0/right:0），不再計算位置、不再隨框移動。 */
+      if (barEl.classList.contains('u4ie-wbar')) {
+        /* v85：整條貼視窗上方，位置固定不再計算（捲動時不會左右跳） */
+        barEl.classList.add('u4ie-overlay');
+        barEl.style.setProperty('position', 'fixed', 'important');
+        barEl.style.setProperty('left', '0', 'important');
+        barEl.style.setProperty('right', '0', 'important');
+        barEl.style.setProperty('top', '0', 'important');
+        barEl.style.removeProperty('bottom');
+      }
       var h = barEl.offsetHeight || 60;
       var sx = window.pageXOffset || document.documentElement.scrollLeft || 0;
       var sy = window.pageYOffset || document.documentElement.scrollTop || 0;
@@ -2281,12 +2299,20 @@
       /* ===== 2026-12-06 v45 孝瓏：「編輯的時候所有元素不動」
          ⛔ 舊版把工具列 absolute 貼在框上方 → 直接蓋住頁面原本的標題／作者（Hickory Dickory Dock / David Snell）
          ✅ 改成一律 fixed 貼在視窗頂端（不佔版面、不蓋內容），框往上捲時仍看得到工具列 */
-      if (true) {
+      if (barEl.classList.contains('u4ie-wbar')) {
+        /* v85：整條貼上方，位置固定不再計算 */
+        barEl.classList.add('u4ie-overlay');
+        barEl.style.setProperty('position', 'fixed', 'important');
+        barEl.style.setProperty('left', '0', 'important');
+        barEl.style.setProperty('right', '0', 'important');
+        barEl.style.setProperty('top', '0', 'important');
+      } else {
         barEl.classList.add('u4ie-overlay');
         barEl.style.setProperty('position', 'fixed', 'important');
         barEl.style.setProperty('left', Math.max(8, Math.min(L, Math.max(8, window.innerWidth - (barEl.offsetWidth || 360) - 8))) + 'px', 'important');
         barEl.style.setProperty('top', '6px', 'important');
-      } else {
+      }
+      if (false) {
         /* 不會走到（保留以防回退） */
         barEl.classList.remove('u4ie-overlay');
         barEl.style.setProperty('position', 'fixed', 'important');
@@ -2295,10 +2321,12 @@
       }
       barEl.style.setProperty('bottom', 'auto', 'important');
     };
+    /* v85：編輯中鎖住 body 捲動（版面不捲就不會亂跑），內容區 .wrap 自己捲 */
+    bar.classList.add('u4ie-wbar');
+    document.body.classList.add('u4ie-lock');
     window.addEventListener('scroll', EDIT.placeBar, true);
     window.addEventListener('resize', EDIT.placeBar);
-    /* 2026-12-06 v45：工具列改成 fixed 後，讓頁首往下讓出工具列高度，避免工具列蓋住標題 */
-    document.body.classList.add('u4ie-hasbar');
+    /* v85：工具列是 fixed 整條貼頂、body 已鎖捲動 → 不再給 body padding-top（避免版面被推、顯示位置亂跳） */
     /* 量工具列實際高度 → 只讓出那麼多（不亂抓 92px） */
     try {
       var bh = bar.getBoundingClientRect().height || 0;
@@ -2562,6 +2590,8 @@
     if (EDIT) EDIT.lastHitEl = null;
     document.removeEventListener('focusin', refreshTools);
     document.body.classList.remove('u4ie-mode');
+    document.body.classList.remove('u4ie-lock');
+    try { document.body.style.removeProperty('--u4bar-h'); } catch (e) {}
     EDIT = null; dirty = false; HIST = []; FUT = [];
     var btn = document.querySelector('.u4ie-btn');
     if (btn) { btn.textContent = '✏️'; }
