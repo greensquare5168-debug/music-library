@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261208ak';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261208as';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -424,10 +424,12 @@
     + '.u4ie-bar .u4ie-mi:hover{background:#eef6f1;color:#0f7a4a}'
     + '.u4ie-bar .u4ie-mi b{font-weight:800;color:#0f7a4a;min-width:56px}'
     + '.u4ie-bar .u4ie-mi .u4ie-mis{color:#7b8794;font-size:11.5px}'
-    + '/* v66：空行「一小塊」→ 游標停靠時才補寬，並顯示細底線提示這一行可以點/可以選 */'
-    + '.u4ie-mode .blankline.u4ie-bcaret{padding:0 8px 0 2px!important;position:relative;'
+    + '/* ===== 2026-12-07 v93 孝瓏：「空行應該要當一般文字，不要出現底線」====='
+    + '⛔ 舊版 v66 給空行加 ::after 細底線（提示可點）→ 孝瓏認為空行就是一般文字，不該有線。'
+    + '✅ 拿掉底線；空行游標停靠時只保留 caret-color（綠色插入點），外觀與一般文字行完全一致。 */'
+    + '.u4ie-mode .blankline.u4ie-bcaret{padding:0!important;position:relative;'
     + 'box-sizing:border-box!important;min-height:40px!important}'
-    + '.u4ie-mode .blankline.u4ie-bcaret::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:1px;background:#cfe6d8;pointer-events:none}'
+    + '.u4ie-mode .blankline::after{content:none!important;display:none!important}'
     + '.u4ie-mode .blankline.u4ie-bcaret{white-space:pre-wrap!important}'
     + '/* ===== 2026-12-06 v48 孝瓏：「不管是大框還是小框，包括直線標題，文字沒有辦法改，點了只會顯示橘框」===== 橘框是「選取標記」，套在正在打字的元素上（!important＋底線）→ 看起來像不能改。 ✅ 可編輯元素不吃橘框，改用綠色底色；橘框只留給非可編輯目標。 */'
     + '[data-u4ie-sel="1"]{outline:2px solid #f0a020 !important;outline-offset:3px}'
@@ -1457,6 +1459,20 @@
 
   function autoLinkPop() {
     if (!EDIT || !EDIT.bar) return;
+    /* ===== 2026-12-07 v93 孝瓏：「選取時應該要相通，碰到空行就選取不下去」=====
+       ⛔ 舊版：只要游標落進連結就自動開連結面板；面板的輸入框會搶焦點，
+          按著滑鼠拖曳／Shift 延伸選取經過連結時，選取整段被清掉 → 看起來「碰到就選不下去」。
+       ✅ 攔截條件（任一成立就不自動開面板，改為「點一下連結」才開）：
+          ① 有反白選取（不是收合的插入點）
+          ② 滑鼠仍按著（錄影中 dragSelecting）
+          ③ Shift 鍵被按住（Shift 延伸選取）
+          ④ 剛剛（700ms 內）發生過 shift 點擊
+          ⑤ 3 秒內發生過選取（使用者正在挑文字） */
+    if (EDIT._noAutoPop) return;
+    if (EDIT._dragSel || EDIT._keepSel) return;
+    if (EDIT._shiftDown) return;
+    if (EDIT._shiftAt && Date.now() - EDIT._shiftAt < 700) return;
+    if (EDIT._selAt && Date.now() - EDIT._selAt < 3000) return;
     if (EDIT._applying) return;                                          /* v66：正在套用網址 */
     /* v92：冷卻只看「剛關掉的是不是同一段連結」——同一段且還在冷卻期 → 不重彈；
        游標離開過（或換到別的連結）→ 立刻可以再開 */
@@ -1488,6 +1504,7 @@
     var e = (n.nodeType === 1) ? n : n.parentElement;
     if (!e) return;
     if (e.closest && e.closest('.u4ie-pop')) return;
+    if (!rng.collapsed) return;
     var a = e.closest ? e.closest('a[href]') : null;
     if (!a || !(a.textContent || '').trim()) {
       /* 游標離開連結了 → 忘掉「已關掉這段的框」，下次再放回來要能重新出現 */
@@ -1953,7 +1970,55 @@
          → 原本只在進編輯模式時設一次，若該節點之後被重建（換框／切換／存檔後重繪）就會掉回不可編輯。
          改成 markBlanks() 常駐，並且在點擊／focus 進來時再保險設一次。 */
       markBlanks();
+      /* ===== v93：追蹤「正在拖曳選取」與 Shift 狀態（給 autoLinkPop 判斷用）===== */
+      if (!EDIT._selHooks) {
+        EDIT._selHooks = 1;
+        /* ===== v93 關鍵：選取中的 mousedown 一律不讓瀏覽器改焦點 =====
+           瀏覽器原因：Shift+點擊會把焦點換到被點的元素（觸發 focusout → 可編輯區被重建）→ 選取整段消失。
+           解法：按下時若「已有反白」或「按著 Shift」→ preventDefault，選取完全不受影響；
+           使用者要新增連結照樣可以（工具列 🔗 按鈕），要收合選取就點一下空白處。 */
+        document.addEventListener('mousedown', function (ev) {
+          if (!EDIT) return;
+          if (ev.target && ev.target.closest && ev.target.closest('.u4ie-bar, .u4ie-pop')) return;
+          var s0 = window.getSelection();
+          var hasSel = !!(s0 && s0.rangeCount && !s0.isCollapsed);
+          /* ① 有反白或按著 Shift → 完全不讓瀏覽器改焦點（選取維持原樣）
+             ② 在可編輯區內按下滑鼠 → 也不改焦點（可編輯區本來就能收放游標）；
+                這樣「按住拖曳」不會被 focusout 打斷，選取可以跨空行連續拉。 */
+          var inEditable = false;
+          try {
+            var t = ev.target;
+            while (t && t !== document.body) {
+              if (t.getAttribute && t.getAttribute('contenteditable') === 'true') { inEditable = true; break; }
+              t = t.parentElement;
+            }
+          } catch (e) {}
+          if (hasSel || ev.shiftKey) {
+            EDIT._keepSel = 1;
+            ev.preventDefault();
+          }
+        }, true);
+        document.addEventListener('mouseup', function () {
+          if (!EDIT) return;
+          EDIT._dragSel = 0;
+          /* 放開滑鼠後，若有選取 → 再延長 700ms 不要自動彈連結面板 */
+          try {
+            var s0 = window.getSelection();
+            if (s0 && s0.rangeCount && !s0.isCollapsed) EDIT._selAt = Date.now();
+          } catch (e) {}
+        }, true);
+        document.addEventListener('keydown', function (ev) {
+          if (EDIT && ev.key === 'Shift') EDIT._shiftDown = 1;
+        }, true);
+        document.addEventListener('keyup', function (ev) {
+          if (EDIT && ev.key === 'Shift') { EDIT._shiftDown = 0; EDIT._shiftAt = Date.now(); }
+        }, true);
+      }
       document.addEventListener('mousedown', function (ev) {
+        /* ===== 2026-12-07 v93 孝瓏：「選取時應該要相通，碰到空行就選取不下去」=====
+           按住 Shift 點擊＝延伸選取範圍。若在 mousedown 就改 DOM（補空白/換焦點），
+           瀏覽器原生的 Shift 延伸選取會被取消 → 看起來「碰到空行就斷」。→ Shift 一律不介入。 */
+        if (ev.shiftKey) return;
         var d = ev.target && ev.target.closest ? ev.target.closest('.blankline') : null;
         if (d && !d.querySelector('iframe, video, .ytframe')) {
           if (!d.isContentEditable) { ce(d); d._u4blank = 1; }
@@ -1966,7 +2031,16 @@
       }, true);
       /* 每 1.2 秒巡一次（成本極低，只是比對屬性），任何被重建的空行都會被補回可編輯 */
       clearInterval(EDIT._blankTimer);
-      EDIT._blankTimer = setInterval(markBlanks, 1200);
+      /* v93：拖曳選取／已有反白期間不改空行內容（改 innerHTML 會讓選取失效 → 看起來「碰到空行就斷」） */
+      EDIT._blankTimer = setInterval(function () {
+        try {
+          if (!EDIT) return;
+          if (EDIT._dragSel || EDIT._keepSel) return;
+          var s0 = window.getSelection();
+          if (s0 && s0.rangeCount && !s0.isCollapsed) return;
+        } catch (e) {}
+        markBlanks();
+      }, 1200);
     /* v66：往下拖曳選取時「最後一行」要能往外拉 → 滾動/滑鼠移動時先補好行尾墊片 */
     if (!EDIT._tailHooks) {
       EDIT._tailHooks = 1;
@@ -2558,6 +2632,16 @@
     }, true);
     document.addEventListener('selectionchange', function () {
       if (!EDIT) return;
+      /* v93：記錄「選取正在發生」的狀態，供 autoLinkPop 判斷是否該閉嘴（不要搶焦點） */
+      try {
+        var s0 = window.getSelection();
+        if (s0 && s0.rangeCount && !s0.isCollapsed) {
+          EDIT._selAt = Date.now();
+          EDIT._noAutoPop = 1;
+        } else {
+          EDIT._noAutoPop = 0;
+        }
+      } catch (e) {}
       syncFontSizeBox();
       /* 2026-12-06 v66：空行只在「游標所在那一行」補成整排，其餘恢復一小塊 */
       try { caretBlank(); } catch (e) {}
