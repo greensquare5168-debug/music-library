@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261209aw';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261209ay';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -1193,6 +1193,18 @@
        .unit[data-label] → 小標題框（彩色標題框）
        .unit（無 label） → 橫線標題
        .crumb / 其他     → 一般文字 */
+  /* ===== 2026-12-07 v98c 孝瓏抓到的兩個誤判 =====
+     ⛔ 舊版規則錯兩處：
+        ① 「片頭曲」是 `li > span.role`（橫線標題寫法：上面一條線）→ 被當成「一般文字」
+        ② 「不一樣的禮物」是 `.unit`（大標題框）→ 舊版「有 data-label 就叫小標題框」，
+           但真正的小標題框是 `.unit.sm`（哥哥姐姐）；`.unit` 是**大標題框**
+     ✅ 改成依實際 HTML/CSS 判斷：
+        h1                      → 大標題框
+        .unit.sm                → 小標題框
+        .unit.ad（含 .role 橫線）→ 橫線標題
+        .unit（其餘）           → 大標題框
+        span.role / .r-intro .role → 橫線標題
+        其他                    → 一般文字 */
   function styleAtCaret() {
     var el = null;
     var info = caretTextNode();
@@ -1201,10 +1213,19 @@
     if (!el) el = liveCaretEl();
     if (!el || !el.closest) return '';
     try {
-      if (el.tagName === 'H1' || el.closest('h1')) return 'lg';
-      var u = el.closest('.unit');
-      if (u) return (u.getAttribute('data-label') || '').trim() ? 'sm' : 'hr';
       if (el.closest('.u4ie-bar')) return '';
+      if (el.tagName === 'H1' || el.closest('h1')) return 'lg';
+      /* 橫線標題：片頭曲／片尾曲（li > span.role），或 .unit.ad */
+      if (el.closest('.role')) return 'hr';
+      /* 片尾曲被包進 li.r-outro 編輯容器 → activeElement 是 LI，要從 li 找 span.role */
+      if (el.closest('.r-intro, .r-outro')) return 'hr';
+      var u = el.closest('.unit');
+      if (u) {
+        if (u.classList.contains('ad')) return 'hr';   /* 廣告後片段＝橫線標題 */
+        if (u.classList.contains('sm')) return 'sm';   /* 小標題框：哥哥姐姐 */
+        return 'lg';                                    /* 大標題框：不一樣的禮物／三隻麻雀 */
+      }
+      /* 點在空行上 → 它自己就是編輯容器，用「下一個/上一個有意義的兄弟」判斷不保險，回一般文字 */
       return 'text';
     } catch (e) { return ''; }
   }
