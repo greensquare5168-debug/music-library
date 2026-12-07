@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261208ag';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261208ai';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -813,27 +813,49 @@
     var b = EDIT && EDIT.tools && EDIT.tools.boxDrop;
     if (!m || !b) return;
     if (m.classList.contains('u4ie-on')) { hideBoxMenu(); return; }
-    var r = b.getBoundingClientRect();
-    /* v81：先「關掉」再開，確保樣式重算；量高時用 fixed 先擺在畫面外 */
+    /* ===== 2026-12-07 v91 孝瓏：「按了標題樣式的展開箭頭，沒有展開」=====
+       ⛔ 舊版先把選單擺到 left/top:-9999px 再量高度 → 量到的高度和真實位置不一致，
+          算出來的 top 可能是負值（實測 top=-148）→ 選單跑到畫面外，看起來就是「沒展開」。
+       ✅ 改成：先把選單放到「框下面」估計位置再量尺寸，量完直接重算貼齊位置；
+          並保證 top ≥ 工具列高度 + 6、選單完整落在視窗內。 */
     m.classList.add('u4ie-on');
     m.style.display = 'block';
     m.style.visibility = 'hidden';
-    m.style.left = '-9999px'; m.style.top = '-9999px';
     b.classList.add('u4ie-on');
     if (b.style) b.style.borderColor = '#0f7a4a';
+    /* 先放在「框下方」的估計位置，讓寬高量得準 */
+    var r = b.getBoundingClientRect();
+    m.style.left = Math.max(8, Math.round(r.left)) + 'px';
+    m.style.top = Math.round(r.bottom + 6) + 'px';
     var mw = m.offsetWidth || 220, mh = m.offsetHeight || 180;
-    /* 預設貼在框的下方、與框左緣對齊（偏左會出界就右移） */
+    try { window.__u4ieMenuDbg = { inline: m.getAttribute('style'), computed: [getComputedStyle(m).left, getComputedStyle(m).top, getComputedStyle(m).position], rect: (function(){var q=m.getBoundingClientRect();return [q.left,q.top,q.width,q.height];})(), offset:[m.offsetWidth,m.offsetHeight], mw: mw, mh: mh, barH: (EDIT.bar?EDIT.bar.getBoundingClientRect().height:0), vh: window.innerHeight, scrollY: window.scrollY }; } catch(e) {}
+    /* 水平：與框左緣對齊，出界就往左推 */
     var left = r.left;
     if (left + mw > window.innerWidth - 10) left = window.innerWidth - mw - 10;
     if (left < 10) left = 10;
+    /* 垂直：優先在框下面；下面放不下就放上面；都放不下就夾在視窗內 */
+    var vh = window.innerHeight;
+    var barH = (EDIT.bar && EDIT.bar.getBoundingClientRect().height) || 0;
+    var minTop = barH + 6;
     var top = r.bottom + 6;
-    /* 下面放不下、上面也放不下 → 貼齊視窗底部（至少整份都看得到） */
-    if (top + mh > window.innerHeight - 10) {
+    if (top + mh > vh - 10) {
       var up = r.top - mh - 6;
-      top = (up >= 10) ? up : Math.max(10, window.innerHeight - mh - 10);
+      top = (up >= minTop) ? up : Math.max(minTop, Math.min(vh - mh - 10, top));
     }
-    m.style.left = Math.round(left) + 'px';
-    m.style.top = Math.round(top) + 'px';
+    if (top < minTop) top = minTop;
+    if (top + mh > vh - 6) top = Math.max(minTop, vh - mh - 6);
+    /* ===== 2026-12-07 孝瓏：「按了標題樣式的展開箭頭，沒有展開」=====
+       根因：CSS 那條 `.u4ie-menu{position:fixed!important;...}` 沒寫 top/bottom，
+             而祖先元素（工具列列／卡片框）若帶 position:relative → 選單被當成「相對祖先定位」，
+             量到 top=-148 → 跑到畫面外（等於沒展開）。
+       ✅ 定位一律用「inline style + !important」直接寫死，不依賴任何祖先的定位；並夾在工具列下方與視窗內。 */
+    m.style.setProperty('position', 'fixed', 'important');
+    m.style.setProperty('left', Math.round(left) + 'px', 'important');
+    m.style.setProperty('top', Math.round(top) + 'px', 'important');
+    m.style.setProperty('right', 'auto', 'important');
+    m.style.setProperty('bottom', 'auto', 'important');
+    m.style.setProperty('margin', '0', 'important');
+    m.style.setProperty('z-index', '2147483000', 'important');
     m.style.visibility = 'visible';
     m.setAttribute('data-u4ie-open', '1');
     EDIT.boxMenuOut = function (ev) {
