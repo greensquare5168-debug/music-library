@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261209ay';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261209az';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -1216,9 +1216,20 @@
       if (el.closest('.u4ie-bar')) return '';
       if (el.tagName === 'H1' || el.closest('h1')) return 'lg';
       /* 橫線標題：片頭曲／片尾曲（li > span.role），或 .unit.ad */
+      /* ===== 2026-12-07 v98d 孝瓏：「橫線上的文字才算橫線標題，橫線下的曲目算一般文字」=====
+         ⛔ 舊版：只要落在 .r-intro / .r-outro / .role 裡面就回「橫線標題」
+            → 但「片頭曲」下面是同一行的曲目連結（Children Clownery…），也被算成橫線標題。
+         ✅ 只有「片頭曲／片尾曲」那三個字本身（.role 元素內）才是橫線標題；
+            同一行下面的曲目／作者／括號標記 → 一般文字。 */
       if (el.closest('.role')) return 'hr';
-      /* 片尾曲被包進 li.r-outro 編輯容器 → activeElement 是 LI，要從 li 找 span.role */
-      if (el.closest('.r-intro, .r-outro')) return 'hr';
+      /* 反白選取時，取選取起點所在的 .role（只有在 .role 內才算） */
+      var rg0 = null;
+      try { rg0 = window.getSelection().getRangeAt(0); } catch (e) { rg0 = null; }
+      if (rg0 && !rg0.collapsed) {
+        var sn = rg0.startContainer;
+        var se = (sn && sn.nodeType === 3) ? sn.parentElement : sn;
+        if (se && se.closest && se.closest('.role')) return 'hr';
+      }
       var u = el.closest('.unit');
       if (u) {
         if (u.classList.contains('ad')) return 'hr';   /* 廣告後片段＝橫線標題 */
