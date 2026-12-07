@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261207h';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261207i';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -32,7 +32,7 @@
     var css=document.createElement('style');
     css.id='u4h-css';
     css.textContent=[
-      '#u4h .site-head{background:#fff !important;border-bottom:1px solid #e3ecf3 !important;padding:14px 0 !important;position:-webkit-sticky !important;position:sticky !important;top:0 !important;z-index:9999 !important;margin:0 !important;box-shadow:0 1px 0 rgba(16,24,40,.06) !important}',
+      '#u4h .site-head{background:#fff !important;border-bottom:1px solid #e3ecf3 !important;padding:14px 0 !important;position:fixed !important;top:0 !important;left:0 !important;right:0 !important;z-index:9999 !important;margin:0 !important;box-shadow:0 1px 0 rgba(16,24,40,.06) !important}',
       '#u4h .site-head .head-row{display:flex !important;align-items:center !important;gap:10px !important;flex-wrap:nowrap !important}',
       '#u4h .site-head .site-name{font-weight:700 !important;font-size:15px !important;color:#0f1720 !important;text-decoration:none !important;margin-right:6px !important;white-space:nowrap !important}',
       '#u4h .site-head .brand{font-size:15px !important;color:#0f1720 !important;text-decoration:none !important;white-space:nowrap !important;margin-left:6px !important}',
@@ -83,11 +83,14 @@
         });
       }
 
-      /* ⑤ 內容留白：只有標了 data-u4pad 的單元才需要（本站 body 自帶 padding） */
-      if(document.documentElement.hasAttribute('data-u4pad')){
+      /* ⑤ 內容留白：頁眉固定後（fixed），所有單元都要補 body 留白，否則內容會被蓋住 */
+      {
         var pad = function(){
           var h = hdr.getBoundingClientRect().height || 84;
-          document.body.style.setProperty("padding-top", (h + 8) + "px", "important");
+          var want = h + 10;
+          var cur = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+          /* data-u4pad 的單元 body 本身有留白（例：16px）→ 以現值為底再往上加；否則直接設 want */
+          document.body.style.setProperty("padding-top", (document.documentElement.hasAttribute('data-u4pad') ? want + 16 : want) + "px", "important");
         };
         pad();
         window.addEventListener('resize', pad);
