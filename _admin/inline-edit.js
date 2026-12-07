@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261208ae';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261208af';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -2165,7 +2165,7 @@
     var msg = barMsg, cancel = barCancel, save = barSave;
     cancel.type = 'button'; cancel.title = '放棄這次的修改，離開編輯';
     cancel.onclick = function () { exitEditor(true); };
-    save.type = 'button'; save.title = '存檔並推上線（一次完成），完成後自動離開編輯';
+    save.type = 'button'; save.title = '直接推上線（自動存檔），完成後自動回到預覽畫面';
     save.onclick = function () { doSave(save); };
     /* 取消→完成 8px；完成→訊息 10px（前面與重做的間隔由 sep2 給） */
     barCancel.style.marginLeft = '0';
@@ -2673,7 +2673,7 @@
         var errs = rs.filter(function (r) { return r && r.error; }).map(function (r) { return r.error; });
         if (errs.length) throw new Error(errs[0]);
         dirty = false;
-        if (alive()) setMsg('✅ 已存檔，推上線中…', true);
+        if (alive()) setMsg('🚀 上線中…', true);
         var _rel = location.pathname.replace(/^\/+/, '');
         return fetchTimeout(LOCAL_BASE + '/push', { method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -2681,8 +2681,21 @@
           .then(function (r) { return r.json(); })
           .then(function (d) {
             if (d && d.ok) return d;
-            throw new Error((d && (d.error || d.message)) || '推不上去');
-          }, function () { throw new Error('存檔成功，但連不到編輯器（推上線失敗）'); });
+            throw new Error((d && (d.error || d.message)) || '上線沒成功');
+          }, function () {
+            /* 2026-12-07 孝瓏：「幹嘛要存檔，就直接推上線就好啦！」
+               → /push 連線失敗先自動重試一次（多半是那一瞬間通道忙），再失敗才回報 */
+            return fetchTimeout(LOCAL_BASE + '/push', { method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ rel: _rel }) }, 90000)
+              .then(function (r) { return r.json(); })
+              .then(function (d2) {
+                if (d2 && d2.ok) return d2;
+                throw new Error('已存檔，但上線沒成功（' + ((d2 && (d2.message || d2.error)) || '連不到編輯器') + '）→ 再按一次「完成」即可');
+              }, function () {
+                throw new Error('已存檔，但上線沒成功（連不到編輯器）→ 再按一次「完成」即可');
+              });
+          });
       })
       .then(function (d0) {
         var d = d0;
