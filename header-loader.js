@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261207i';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261207j';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -119,13 +119,23 @@
         return null;
       }
       function applyAuth(){
+        var s=session();
+        /* 2026-12-07 孝瓏：「名字和登入/註冊不應該同時出現」
+           → 已登入：強制藏住登入｜註冊（不管有沒有 chip，每次重建頁眉都先藏）
+           → 未登入：把殘留的 chip 移除，讓登入｜註冊回來 */
+        if(s){
+          hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){ x.style.display='none'; });
+          hdr.querySelectorAll('.navsep').forEach(function(x){ x.style.display='none'; });
+        }else{
+          var stale=hdr.querySelector('.authchip.user');
+          if(stale) stale.remove();
+          hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){ x.style.display=''; });
+          hdr.querySelectorAll('.navsep').forEach(function(x){ x.style.display=''; });
+          return;
+        }
         if(hdr.querySelector('.authchip.user')) return;
-        var s=session(); if(!s) return;
         var grp=hdr.querySelector('.navgrp')||hdr.querySelector('.topnav');
         if(!grp) return;
-        /* 藏掉靜態「登入｜註冊」 */
-        hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){ x.style.display='none'; });
-        hdr.querySelectorAll('.navsep').forEach(function(x){ x.style.display='none'; });
         var meta=s.user.user_metadata||{};
         var name=(meta.name||meta.full_name||meta.display_name||'').trim()||(s.user.email||'').split('@')[0]||'我的帳號';
         var wrap=document.createElement('div');
