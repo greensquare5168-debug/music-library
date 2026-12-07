@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261208ab';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261208ad';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -217,11 +217,11 @@
   }
 
   var CSS = ''
-    /* 右下角 ✏️ */
+    + '/* 右下角 ✏️ */'
     + '.u4ie-btn{position:fixed;right:20px;bottom:88px;z-index:9999;display:flex;align-items:center;justify-content:center;'
     + 'width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,#7bd6a6,#37a86e);'
     + 'color:#06371f;font-size:22px;box-shadow:0 8px 24px rgba(20,60,40,.3)}'
-    /* ===== 工具列（Word 風格） ===== */
+    + '/* ===== 工具列（Word 風格） ===== */'
     + '.u4ie-bar{position:fixed;left:0;right:0;top:0;z-index:10002;background:#f6f7f9;color:#1f2733;'
     + 'border-bottom:1px solid #d8dee6;box-shadow:0 2px 10px rgba(20,40,30,.10);'
     + 'font:13px/1.35 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei","Noto Sans TC",sans-serif}'
@@ -235,10 +235,10 @@
     + 'border-radius:7px;padding:6px 10px;cursor:pointer;white-space:nowrap;line-height:1.2}'
     + '.u4ie-tb:hover{background:#eef6f1;border-color:#9ed3b6;color:#0f7a4a}'
     + '.u4ie-tb.u4ie-off{opacity:.38;cursor:not-allowed;background:#f3f4f6}'
-    /* v62：復原／重做只顯示圖示 → 停用時淡化更明顯，避免看不出「現在不能按」 */
+    + '/* v62：復原／重做只顯示圖示 → 停用時淡化更明顯，避免看不出「現在不能按」 */'
     + '.u4ie-tb.u4ie-iconbtn.u4ie-off{opacity:.28;color:#9aa4b2;border-color:#e6e9ee;background:#fafbfc}'
     + '.u4ie-tb.u4ie-iconbtn:not(.u4ie-off){background:#eef6f1;border-color:#9ed3b6;color:#0f7a4a}'
-    /* 2026-12-06 孝瓏：復原／重做只留圖示 → 做成正方形小按鈕，圖示置中 */
+    + '/* 2026-12-06 孝瓏：復原／重做只留圖示 → 做成正方形小按鈕，圖示置中 */'
     + '.u4ie-tb.u4ie-iconbtn{padding:6px 8px;min-width:32px;text-align:center;font-size:14px;line-height:1}'
     + '.u4ie-tb.u4ie-on{background:#e7f6ee;border-color:#59b98a;color:#0f7a4a}'
     + '.u4ie-bar .u4ie-save{background:#0f7a4a;color:#fff;border-color:#0f7a4a;font-size:13px;padding:7px 14px}'
@@ -257,20 +257,15 @@
     + '.u4ie-msg.err{display:inline-block;background:#fdecea;color:#a4262c}'
     + '.u4ie-top{position:fixed;right:20px;bottom:24px;z-index:9999;width:48px;height:48px;border-radius:50%;border:0;'
     + 'background:#fff;color:#2b8a58;font-size:20px;cursor:pointer;box-shadow:0 6px 18px rgba(20,60,40,.25)}'
-    /* 編輯區樣式 */
+    + '/* 編輯區樣式 */'
     + '.u4ie-mode [contenteditable="true"]{outline:0;border-radius:4px;min-height:1.3em;cursor:text}'
-    /* ===== 2026-12-06 v51 孝瓏：「游標靠近每行時不要出現陰影或虛線框」=====
-       → 編輯狀態外觀要跟平常一模一樣：hover／focus／選取 一律不上底色、不畫框 */
+    + '/* ===== 2026-12-06 v51 孝瓏：「游標靠近每行時不要出現陰影或虛線框」===== → 編輯狀態外觀要跟平常一模一樣：hover／focus／選取 一律不上底色、不畫框 */'
     + '.u4ie-mode [contenteditable="true"]:hover{background:transparent}'
     + '.u4ie-mode [contenteditable="true"]:focus{background:transparent}'
     + '.u4ie-mode [contenteditable="true"][data-u4ie-cur="1"]{background:transparent}'
-    /* 2026-12-01 孝瓏：「編輯模式的每個文字和文字、文字和框的間距要跟平常看到的一樣」
-       → 完整複刻 .entries li 的 line-height:1.7 / padding:8px 2px 0，框線用負 margin 外推不擠壓內容 */
+    + '/* 2026-12-01 孝瓏：「編輯模式的每個文字和文字、文字和框的間距要跟平常看到的一樣」 → 完整複刻 .entries li 的 line-height:1.7 / padding:8px 2px 0，框線用負 margin 外推不擠壓內容 */'
     + '.u4ie-mode .u4ie-ubox{border:0;border-radius:0;margin:-8px -16px;background:transparent;box-sizing:border-box}'
-    /* 2026-12-06 孝瓏：「橫線標題在編輯模式開啟後變長了，應該前後都保持不變」
-       ⛔ live 模式（框直接包住原始 <ul.entries>）時，-16px 左右的負外距會讓整條 ul／li 寬度
-          從 914px 變成 946px（多 32px）→ 片頭曲那類橫線標題的線也跟著變長。
-       ✅ live 框不吃負外距，寬度與預覽完全一致。 */
+    + '/* 2026-12-06 孝瓏：「橫線標題在編輯模式開啟後變長了，應該前後都保持不變」 ⛔ live 模式（框直接包住原始 <ul.entries>）時，-16px 左右的負外距會讓整條 ul／li 寬度 從 914px 變成 946px（多 32px）→ 片頭曲那類橫線標題的線也跟著變長。 ✅ live 框不吃負外距，寬度與預覽完全一致。 */'
     + '.u4ie-mode .u4ie-ubox:has(> ul.u4ie-live-ul){margin-left:0!important;margin-right:0!important}'
     + '.u4ie-mode .u4ie-ubox.u4ie-livebox{margin-left:0!important;margin-right:0!important}'
     + '.u4ie-mode .u4ie-live-ul{width:100%;box-sizing:border-box}'
@@ -278,66 +273,43 @@
     + '.u4ie-mode .u4ie-urow{padding:0}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-main{padding:0 2px;line-height:27.2px;margin:0}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows .u4ie-urow+.u4ie-urow{padding-top:8px}'
-    /* v46：live 模式（框內是原始 ul.entries）→ 完全沿用原站樣式，不要加任何額外間距 */
+    + '/* v46：live 模式（框內是原始 ul.entries）→ 完全沿用原站樣式，不要加任何額外間距 */'
     + '.u4ie-mode .u4ie-live-ul .u4ie-li-edit{position:relative}'
-    /* 框內第一行緊接在標題下；標題外框的線不要壓到文字（原本 .unit 的樣式在框內會被放寬） */
-    /* v35 孝瓏：「編輯模式時，標題框要跟預覽模式一樣顯示顏色」
-       → 只有「純文字標題（.unit 沒有任何 inline 樣式）」在編輯時去掉底線；
-         有顏色的標題框（inline background/border）整體保留原樣，不覆蓋背景與邊框 */
+    + '/* 框內第一行緊接在標題下；標題外框的線不要壓到文字（原本 .unit 的樣式在框內會被放寬） */'
+    + '/* v35 孝瓏：「編輯模式時，標題框要跟預覽模式一樣顯示顏色」 → 只有「純文字標題（.unit 沒有任何 inline 樣式）」在編輯時去掉底線； 有顏色的標題框（inline background/border）整體保留原樣，不覆蓋背景與邊框 */'
     + '.u4ie-mode .u4ie-ubox > .unit{display:block;margin:0!important}'
     + '.u4ie-mode .u4ie-ubox .u4ie-rows > .u4ie-main+.u4ie-main{padding-top:8px}'
-    /* 2026-12-06 v45：只有「一點樣式都沒有」的純文字標題才拿掉框；有 background 的一律保留原色塊 */
+    + '/* 2026-12-06 v45：只有「一點樣式都沒有」的純文字標題才拿掉框；有 background 的一律保留原色塊 */'
     + '.u4ie-ubox > .unit:not([style*="background"]){border:none!important;box-shadow:none!important}'
-    /* 2026-12-06 v46 孝瓏：「空行的地方不見了，所有元素要保持不動又整整齊齊」
-       ⛔ 舊版把 .blankline 壓成高度 0 → 段落間距全消失、整頁擠成一團
-       ✅ 改成保留原高度（量到的 40px 留白照留），只清掉內部佔位內容 */
-    /* ===== 2026-12-06 v49 孝瓏：「空行處無法出現插入點」=====
-       ⛔ 舊版 .blankline 給 line-height:0／font-size:0 → 裡面的 &nbsp; 高度變 0，滑鼠點不到、生不出游標
-       ✅ 改成「空行本身就當一個可編輯行」：保留正常字級與行高（高度仍維持原本 40px 留白），
-          點下去就能出現插入點、直接打字；不影響其他元素位置。 */
-    /* ===== 2026-12-06 v53 孝瓏：「按 enter 沒有出現新空行，按 backspace 也沒刪掉空行」=====
-       ⛔ 舊版 line-height:40px + min-height:40px → 每行固定 40px 高，
-          按 Enter 產生的新行被擠在 40px 內（看不到）；Backspace 也刪不掉那個固定高度
-       ✅ 行高改回正常（1.9，與站上 .entries li 一致）；min-height 只當「最低留白」，
-          內容變多時自然變高 → Enter 真的多一行、Backspace 真的能刪。 */
+    + '/* 2026-12-06 v46 孝瓏：「空行的地方不見了，所有元素要保持不動又整整齊齊」 ⛔ 舊版把 .blankline 壓成高度 0 → 段落間距全消失、整頁擠成一團 ✅ 改成保留原高度（量到的 40px 留白照留），只清掉內部佔位內容 */'
+    + '/* ===== 2026-12-06 v49 孝瓏：「空行處無法出現插入點」===== ⛔ 舊版 .blankline 給 line-height:0／font-size:0 → 裡面的 &nbsp; 高度變 0，滑鼠點不到、生不出游標 ✅ 改成「空行本身就當一個可編輯行」：保留正常字級與行高（高度仍維持原本 40px 留白）， 點下去就能出現插入點、直接打字；不影響其他元素位置。 */'
+    + '/* ===== 2026-12-06 v53 孝瓏：「按 enter 沒有出現新空行，按 backspace 也沒刪掉空行」===== ⛔ 舊版 line-height:40px + min-height:40px → 每行固定 40px 高， 按 Enter 產生的新行被擠在 40px 內（看不到）；Backspace 也刪不掉那個固定高度 ✅ 行高改回正常（1.9，與站上 .entries li 一致）；min-height 只當「最低留白」， 內容變多時自然變高 → Enter 真的多一行、Backspace 真的能刪。 */'
     + '.u4ie-mode .blankline{margin:0!important;min-height:40px!important;height:auto!important;'
     + 'line-height:1.9!important;font-size:16px!important;padding:0!important;caret-color:#0f7a4a!important;'
     + 'white-space:normal!important;word-break:break-word!important;'
-    /* ===== 2026-12-06 v59 孝瓏：「空行無法被選取」=====
-       ⛔ 空行內容只有一個 &nbsp;，瀏覽器把「只有空白」的節點視為不可選 → 三擊／拖曳都選不到
-       ✅ user-select:text（可被選取）＋ 選取時給淡綠底（看得到「我選到空行了」） */
-    + 'user-select:text!important;-webkit-user-select:text!important;'
-    /* ===== 2026-12-06 v61 孝瓏：「空行無法被選取」=====
-       ⛔ 空行只有 `\u200b&nbsp;` 兩個字元，文字節點實際寬度只有 4px
-          → 三擊選得到（點得到那 4px），但**拖曳**幾乎一定落空（選取範圍拉不出來）
-       ✅ 空行內容改填「一整排 NBSP」（純文字節點、可自動換行撐滿整行）
-          → 拖曳任何位置都在同一段文字裡，選取範圍拉得出來。打字時會自動清掉。 */
+    + '/* ===== 2026-12-06 v59 孝瓏：「空行無法被選取」===== ⛔ 空行內容只有一個 &nbsp;，瀏覽器把「只有空白」的節點視為不可選 → 三擊／拖曳都選不到 ✅ user-select:text（可被選取）＋ 選取時給淡綠底（看得到「我選到空行了」） */'
+    + 'user-select:text!important;-webkit-user-select:text!important}'
+    + '/* ===== 2026-12-06 v61 孝瓏：「空行無法被選取」===== ⛔ 空行只有 `\\u200b&nbsp;` 兩個字元，文字節點實際寬度只有 4px → 三擊選得到（點得到那 4px），但**拖曳**幾乎一定落空（選取範圍拉不出來） ✅ 空行內容改填「一整排 NBSP」（純文字節點、可自動換行撐滿整行） → 拖曳任何位置都在同一段文字裡，選取範圍拉得出來。打字時會自動清掉。 */'
     + '.u4ie-mode .blankline{min-width:100%!important}'
     + '.u4ie-mode .blankline::selection,.u4ie-mode .blankline *::selection{background:#b7e6cd!important;color:inherit!important}'
-    /* v51：空行也不要 hover 底色／focus 虛線框（只要游標能出現就好） */
-    /* v53：不要再隱藏空行內的子元素 —— 舊版把 Enter 產生的 <div><br></div> 也藏掉了，
-       所以「按 Enter 沒反應」。只隱藏站上原本用來佔位的 empty <p>/<br> 以外的一律保留。 */
+    + '/* v51：空行也不要 hover 底色／focus 虛線框（只要游標能出現就好） */'
+    + '/* v53：不要再隱藏空行內的子元素 —— 舊版把 Enter 產生的 <div><br></div> 也藏掉了， 所以「按 Enter 沒反應」。只隱藏站上原本用來佔位的 empty <p>/<br> 以外的一律保留。 */'
     + '.u4ie-mode .blankline > img,.u4ie-mode .blankline > svg{display:none!important}'
     + '.u4ie-mode .blankline > div,.u4ie-mode .blankline > p{display:block!important}'
     + '.u4ie-mode .blankline > br{display:revert!important}'
-    /* 2026-12-04 v42 孝瓏：「編輯時 yt 窗口不見了」→ .blankline 內若有影片/播放器，一律不准隱藏 */
+    + '/* 2026-12-04 v42 孝瓏：「編輯時 yt 窗口不見了」→ .blankline 內若有影片/播放器，一律不准隱藏 */'
     + '.u4ie-mode .blankline:has(iframe) > *,.u4ie-mode .blankline:has(video) > *,.u4ie-mode .blankline:has(.ytframe) > *,'
     + '.u4ie-mode .ytframe,.u4ie-mode .ytframe *{display:revert!important}'
     + '.u4ie-mode li:has(> .ytframe),.u4ie-mode li:has(> iframe){display:list-item!important}'
     + '.u4ie-mode .u4ie-ubox .unit.ad{border-top:0!important}'
     + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:not(.unit):not(.unit *){background:transparent!important;outline:0!important;box-shadow:none!important}'
-    /* v51：打字中的文字不畫實線框 */
+    + '/* v51：打字中的文字不畫實線框 */'
     + '.u4ie-mode .u4ie-ubox [contenteditable="true"]:focus{outline:0!important}'
-    /* 2026-12-06 v45：可編輯的彩色標題框（.unit 有 inline background）→ 背景色絕不能被覆蓋掉 */
+    + '/* 2026-12-06 v45：可編輯的彩色標題框（.unit 有 inline background）→ 背景色絕不能被覆蓋掉 */'
     + '.u4ie-mode .u4ie-ubox .unit[style*="background"],.u4ie-mode .u4ie-ubox .unit[style*="background"]:focus'
     + '{background-color:inherit!important}'
     + '.u4ie-mode .u4ie-ubox .unit[style*="background"]:focus{outline:0!important}'
-    /* ===== 2026-12-04 v43 孝瓏：「打開編輯器時，標題還是跑到底部了，所有元素都要在原位」=====
-       ⛔ 舊 bug 根因（兩個疊在一起）：① 框內插了「標題隱形占位」→ 多出一行、整頁往下推；
-          ② 編輯框吃 auto 上下外距 → 卡片只剩框可見時變成「垂直置中」，標題被頂到卡片底部。
-       ✅ 三層保險：① 編輯框固定 0 上外距（緊接前一元素，永不置中）
-                    ② 卡片直屬元素（h1／作者／來源說明／截圖框／標題框）版面一律還原站上樣式
-                    ③ 真的被搬進框內的標題也一律貼框頂 */
+    + '/* ===== 2026-12-04 v43 孝瓏：「打開編輯器時，標題還是跑到底部了，所有元素都要在原位」===== ⛔ 舊 bug 根因（兩個疊在一起）：① 框內插了「標題隱形占位」→ 多出一行、整頁往下推； ② 編輯框吃 auto 上下外距 → 卡片只剩框可見時變成「垂直置中」，標題被頂到卡片底部。 ✅ 三層保險：① 編輯框固定 0 上外距（緊接前一元素，永不置中） ② 卡片直屬元素（h1／作者／來源說明／截圖框／標題框）版面一律還原站上樣式 ③ 真的被搬進框內的標題也一律貼框頂 */'
     + '.u4ie-mode .album-card > .u4ie-ubox{margin-top:0!important;margin-bottom:0!important}'
     + 'body.u4ie-mode .album-card > h1,'
     + 'body.u4ie-mode .album-card > .albumartist,'
@@ -353,22 +325,20 @@
     + '.u4ie-edit-h1{outline:0!important}'
     + '.u4ie-edit-h1[data-u4ie-cur="1"]{background:#eafaf1!important;border-radius:6px!important}'
     + '.u4ie-mode a[contenteditable="true"]{cursor:text}'
-    /* 2026-12-06 v45：工具列固定在最上方 → 頁面內容整體下移工具列高度，元素位置不被遮住 */
+    + '/* 2026-12-06 v45：工具列固定在最上方 → 頁面內容整體下移工具列高度，元素位置不被遮住 */'
     + 'body.u4ie-hasbar{padding-top:var(--u4bar-h,92px)!important}'
     + 'body.u4ie-hasbar .site-head{top:0!important}'
-    /* ===== 2026-12-07 v85 孝瓏：「滑動時編輯器不要亂跑」=====
-       ⛔ 舊版：body 加 padding-top + JS 每次 scroll 重算左緣（bar.offsetWidth 被內容撐大）→ 一捲動就左右跳、頁面竄位
-       ✅ 改成：① 編輯中鎖住 body 捲動（不捲 → 不會亂跑）② 工具列固定整條貼視窗頂，不再隨框移動 */
+    + '/* ===== 2026-12-07 v85 孝瓏：「滑動時編輯器不要亂跑」===== ⛔ 舊版：body 加 padding-top + JS 每次 scroll 重算左緣（bar.offsetWidth 被內容撐大）→ 一捲動就左右跳、頁面竄位 ✅ 改成：① 編輯中鎖住 body 捲動（不捲 → 不會亂跑）② 工具列固定整條貼視窗頂，不再隨框移動 */'
     + '.u4ie-bar.u4ie-wbar{position:fixed!important;left:0!important;right:0!important;top:0!important;width:100%!important;max-width:100%!important;margin:0!important;border-radius:0!important}'
     + '.u4ie-bar.u4ie-wbar .u4ie-row{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;padding:6px 10px!important;gap:5px!important}'
     + '.u4ie-bar.u4ie-wbar .u4ie-row+.u4ie-row{border-top:1px solid #e4e8ee!important;padding-top:4px!important;padding-bottom:4px!important}'
     + 'body.u4ie-lock{overflow:hidden!important;height:100vh!important}'
     + 'body.u4ie-lock .wrap{max-height:calc(100vh - var(--u4bar-h,92px));overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box}'
-    /* v45：就地編輯的 <li> 保持原樣，只加淡底提示，不改字重與框線 */
+    + '/* v45：就地編輯的 <li> 保持原樣，只加淡底提示，不改字重與框線 */'
     + '.u4ie-mode li.u4ie-li-edit{background:transparent!important}'
-    /* v51：滑鼠移過整行不上底色（孝瓏：不要陰影） */
+    + '/* v51：滑鼠移過整行不上底色（孝瓏：不要陰影） */'
     + '.u4ie-urlpill{display:none}'
-    /* v60：連結小視窗的「文字 / 連結」兩列（照孝瓏提供的參考圖） */
+    + '/* v60：連結小視窗的「文字 / 連結」兩列（照孝瓏提供的參考圖） */'
     + '.u4ie-pop{min-width:340px}'
     + '.u4ie-pttl{font-size:11.5px;font-weight:700;color:#5b6776;margin:0 0 6px 0}'
     + '.u4ie-prow{display:flex;align-items:center;gap:8px;margin:0 0 6px 0}'
@@ -376,7 +346,7 @@
     + '.u4ie-pval{flex:1;font-size:12.5px;color:#26303c;background:#f2f4f7;border:1px solid #e3e7ec;'
     + 'border-radius:6px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
     + '.u4ie-prow .u4ie-line{flex:1;margin:0}'
-    /* ===== 2026-12-01 v31：工具列改成「貼在文字框正上方的小白卡」（孝瓏：工具列應該在文字框上，不要蓋住影片） ===== */
+    + '/* ===== 2026-12-01 v31：工具列改成「貼在文字框正上方的小白卡」（孝瓏：工具列應該在文字框上，不要蓋住影片） ===== */'
     + '.u4ie-bar.u4ie-float{position:fixed;left:0;right:0;top:0}'
     + '.u4ie-bar.u4ie-inbox{position:absolute!important;left:0!important;right:auto!important;'
     + 'width:-moz-max-content!important;width:max-content!important;max-width:100%!important;margin-bottom:0!important;margin-left:0!important;margin-right:0!important;'
@@ -392,9 +362,9 @@
     + '.u4ie-bar.u4ie-inbox .u4ie-menu{top:auto!important;bottom:calc(100% + 4px)!important}'
     + '.u4ie-anchorbox{position:relative}'
     + '.u4ie-bar.u4ie-overlay{position:fixed!important;max-width:calc(100vw - 16px)!important}'
-    /* 連結小視窗 */
+    + '/* 連結小視窗 */'
     + '.u4ie-pop{position:fixed;z-index:10005;background:#fff;border:1px solid #cfd8e3;border-radius:10px;'
-    + 'box-shadow:0 10px 30px rgba(20,40,30,.18);padding:8px 8px 6px;width:460px;max-width:94vw;'
+    + 'box-shadow:0 10px 30px rgba(20,40,30,.18);padding:8px 8px 6px;width:460px;min-width:340px;max-width:94vw;box-sizing:border-box;'
     + 'font:13px/1.4 system-ui,-apple-system,"Noto Sans TC",sans-serif}'
     + '.u4ie-pop .u4ie-ph{font-weight:700;font-size:12px;margin:0 2px 6px;color:#5c6675}'
     + '.u4ie-pop .u4ie-line{display:flex;align-items:center;gap:6px}'
@@ -412,7 +382,7 @@
     + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.u4ie-pop .u4ie-sug li.on{background:#eafaf1}'
     + '.u4ie-pop .u4ie-sug li .u4ie-su{color:#7b8794;font-size:11.5px;margin-left:6px}'
-    /* 字級調節器 */
+    + '/* 字級調節器 */'
     + '.u4ie-bar .u4ie-fs{display:flex;align-items:center;gap:5px}'
     + '.u4ie-bar .u4ie-fsl{font-size:12px;color:#5c6675;margin-right:2px;font-weight:700}'
     + '.u4ie-tb.u4ie-fsb{font-weight:800}'
@@ -431,11 +401,9 @@
     + '.u4ie-bar .u4ie-sl input[type=range]{width:110px;accent-color:#0f7a4a}'
     + '.u4ie-bar .u4ie-sl b{color:#0f7a4a;font-weight:800;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}'
     + '.u4ie-bar .u4ie-sl.u4ie-off{opacity:.38}'
-    /* ===== 2026-12-06 v66 孝瓏：「大小框改成箭頭展開」=====
-       ▭ 按鈕 → 箭頭 ▾，按下展開選單（一般文字／橫線標題／大框／小框），選了才套用 */
+    + '/* ===== 2026-12-06 v66 孝瓏：「大小框改成箭頭展開」===== ▭ 按鈕 → 箭頭 ▾，按下展開選單（一般文字／橫線標題／大框／小框），選了才套用 */'
     + '.u4ie-bar .u4ie-drop{position:relative;display:inline-flex}'
-    /* 2026-12-07 v74 孝瓏：「要有一個框，展開箭頭在框右邊」
-       → 左邊是一個「框」顯示目前樣式名稱，右邊是 ▾ 箭頭；整個當一個按鈕按下去展開 */
+    + '/* 2026-12-07 v74 孝瓏：「要有一個框，展開箭頭在框右邊」 → 左邊是一個「框」顯示目前樣式名稱，右邊是 ▾ 箭頭；整個當一個按鈕按下去展開 */'
     + '.u4ie-bar.u4ie-bar .u4ie-select{display:inline-flex!important;align-items:stretch!important;'
     + 'border:1.5px solid #b9c6d4!important;border-radius:8px!important;background:#fff!important;'
     + 'overflow:hidden!important;cursor:pointer;height:26px}'
@@ -446,8 +414,7 @@
     + 'color:#5c6675;font-size:11px;display:inline-flex;align-items:center;line-height:23px!important}'
     + '.u4ie-bar.u4ie-bar .u4ie-select.u4ie-on{border-color:#0f7a4a!important}'
     + '.u4ie-bar.u4ie-bar .u4ie-select.u4ie-on .u4ie-caret{background:#eef6f1!important;color:#0f7a4a!important}'
-    /* v81（2026-12-07 孝瓏「沒動」）：選單被工具列／iframe／藍框蓋住、或掉到頁面下緣外
-       → 提到最高層（2147483000）、不透明、強制蓋在最上面；並用 !important 防被其他規則改回 none */
+    + '/* v81（2026-12-07 孝瓏「沒動」）：選單被工具列／iframe／藍框蓋住、或掉到頁面下緣外 → 提到最高層（2147483000）、不透明、強制蓋在最上面；並用 !important 防被其他規則改回 none */'
     + '.u4ie-bar .u4ie-menu,.u4ie-menu{position:fixed!important;z-index:2147483000!important;background:#fff!important;'
     + 'border:1px solid #cfd8e3!important;border-radius:10px!important;'
     + 'box-shadow:0 14px 34px rgba(20,40,30,.28)!important;padding:5px!important;min-width:200px!important;display:none}'
@@ -457,17 +424,15 @@
     + '.u4ie-bar .u4ie-mi:hover{background:#eef6f1;color:#0f7a4a}'
     + '.u4ie-bar .u4ie-mi b{font-weight:800;color:#0f7a4a;min-width:56px}'
     + '.u4ie-bar .u4ie-mi .u4ie-mis{color:#7b8794;font-size:11.5px}'
-    /* v66：空行「一小塊」→ 游標停靠時才補寬，並顯示細底線提示這一行可以點/可以選 */
+    + '/* v66：空行「一小塊」→ 游標停靠時才補寬，並顯示細底線提示這一行可以點/可以選 */'
     + '.u4ie-mode .blankline.u4ie-bcaret{padding:0 8px 0 2px!important;position:relative;'
     + 'box-sizing:border-box!important;min-height:40px!important}'
     + '.u4ie-mode .blankline.u4ie-bcaret::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:1px;background:#cfe6d8;pointer-events:none}'
     + '.u4ie-mode .blankline.u4ie-bcaret{white-space:pre-wrap!important}'
-    /* ===== 2026-12-06 v48 孝瓏：「不管是大框還是小框，包括直線標題，文字沒有辦法改，點了只會顯示橘框」=====
-       橘框是「選取標記」，套在正在打字的元素上（!important＋底線）→ 看起來像不能改。
-       ✅ 可編輯元素不吃橘框，改用綠色底色；橘框只留給非可編輯目標。 */
+    + '/* ===== 2026-12-06 v48 孝瓏：「不管是大框還是小框，包括直線標題，文字沒有辦法改，點了只會顯示橘框」===== 橘框是「選取標記」，套在正在打字的元素上（!important＋底線）→ 看起來像不能改。 ✅ 可編輯元素不吃橘框，改用綠色底色；橘框只留給非可編輯目標。 */'
     + '[data-u4ie-sel="1"]{outline:2px solid #f0a020 !important;outline-offset:3px}'
     + '[data-u4ie-sel="1"]:not([contenteditable="true"]){background:#fffbf0 !important}'
-    /* v51 孝瓏：選取時也不要虛線框／陰影（外觀與平常一致） */
+    + '/* v51 孝瓏：選取時也不要虛線框／陰影（外觀與平常一致） */'
     + '.u4ie-mode [contenteditable="true"][data-u4ie-sel="1"]{outline:0 !important;background:transparent !important}'
     + '.u4ie-mode [contenteditable="true"][data-u4ie-sel="1"]:focus{outline:0 !important;background:transparent !important}';
 
@@ -1262,9 +1227,41 @@
     baseHint();
 
     document.body.appendChild(pop);
+    /* ===== 2026-12-07 v86 孝瓏（第 2 次）：「連結設定的框應該那行文字下面，而不是畫面的左下」=====
+       ⛔ 舊 bug：openLinkPop 是從 Ctrl+K／工具列叫出來的，此時 browser 不一定有「選取範圍」；
+          placePop() 先看 window.getSelection()（空、rect 全 0）→ 再退回 target.getBoundingClientRect()，
+          但 target 是「可編輯的整行容器」＝整個螢幕寬、x=0 → 面板跑到 x=0（畫面左下邊）。
+          她截圖裡「文字」那行顯示的是行內連結文字，就是這個原因。
+       ✅ 修法：① target 若含 <a>，改用「那個連結自己的文字范围」量位置（不用整行）
+                ② 面板寬度固定 460px（overflow-x auto），不靠 offsetWidth 量到 0
+                ③ 一律以「這段文字的左線」對齊，並夾在視窗內 */
+    function targetTextRect(tg) {
+      if (!tg) return null;
+      var a = null;
+      try { a = (tg.tagName === 'A') ? tg : (tg.querySelector ? tg.querySelector('a[href]') : null); } catch (e) {}
+      var n = a || tg;
+      if (n && n.getClientRects) {
+        var rs = n.getClientRects();
+        if (rs && rs.length) return { left: rs[0].left, right: rs[0].right, top: rs[0].top, bottom: rs[rs.length - 1].bottom, width: rs[0].width, height: rs[0].height };
+      }
+      var b = n.getBoundingClientRect ? n.getBoundingClientRect() : null;
+      if (!b) return null;
+      /* 元素太寬（整行容器）→ 收到它第一個行內子元素為止 */
+      if (b.width > window.innerWidth * 0.6) {
+        var kids = n.childNodes;
+        for (var i = 0; i < (kids ? kids.length : 0); i++) {
+          var k = kids[i];
+          if (k.nodeType === 1 && k.getClientRects) {
+            var kr = k.getClientRects();
+            if (kr && kr.length) return { left: kr[0].left, right: kr[0].right, top: kr[0].top, bottom: kr[kr.length - 1].bottom, width: kr[0].width, height: kr[0].height };
+          }
+        }
+      }
+      return b;
+    }
     /* 2026-12-01 孝瓏：加連結的框要出現在「被選取的文字」下面（不是工具列下面） */
     function placePop() {
-      var pw = pop.offsetWidth, ph = pop.offsetHeight;
+      var pw = pop.offsetWidth || 460, ph = pop.offsetHeight || 0;
       var vw = window.innerWidth, vh = window.innerHeight;
       var barH = (EDIT.bar && EDIT.bar.getBoundingClientRect().height) || 0;
       var r = null;
@@ -1273,8 +1270,12 @@
         if (s && s.rangeCount && !s.getRangeAt(0).collapsed) r = s.getRangeAt(0).getBoundingClientRect();
       } catch (e) { r = null; }
       if (!r || (!r.width && !r.height)) {
-        var tEl = (target && target.nodeType === 1) ? target : (target && target.parentElement) || null;
-        if (tEl) r = tEl.getBoundingClientRect();
+        r = targetTextRect(target);
+      }
+      /* v86：選取範圍若橫跨整行（很寬）→ 也用文字範圍修正 */
+      if (r && r.width > vw * 0.6) {
+        var tr2 = targetTextRect(target);
+        if (tr2 && tr2.width && tr2.width < r.width) r = tr2;
       }
       var left, top;
       if (r && (r.width || r.height)) {
@@ -1296,8 +1297,9 @@
           }
         } catch (e2) {}
         /* 夾在「這行文字」的左右之間，但不超出視窗；放不下才往左擴 */
-        var want = Math.min(r.left, vw - pw - 12);
-        if (want < 12) want = Math.max(12, Math.min(r.right - 24, vw - pw - 12));
+        /* v86：以這段文字的左線對齊；放不下才往左推，最後才貼左邊 */
+        var want = r.left;
+        if (want + pw > vw - 12) want = vw - pw - 12;
         if (want < 12) want = 12;
         left = want;
         top = r.bottom + 6;                       /* 選取文字的下面 */
@@ -1311,7 +1313,8 @@
         /* 真的量不到位置（選取已消失）→ 至少靠文字框中心，不要跑到角落 */
         var bx = (EDIT.trackBox && EDIT.trackBox.box && EDIT.trackBox.box.getBoundingClientRect)
           ? EDIT.trackBox.box.getBoundingClientRect() : null;
-        left = bx ? Math.max(12, Math.min(vw - pw - 12, bx.left + 24)) : Math.max(12, (vw - pw) / 2);
+        if (!bx) { bx = targetTextRect(target); }
+        left = bx ? Math.max(12, Math.min(vw - pw - 12, bx.left)) : Math.max(12, (vw - pw) / 2);
         top = bx ? Math.min(vh - ph - 12, bx.top + 48) : barH + 8;
       }
       pop.style.left = left + 'px';
