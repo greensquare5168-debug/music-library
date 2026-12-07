@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261209az';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261209ba';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -1221,14 +1221,24 @@
             → 但「片頭曲」下面是同一行的曲目連結（Children Clownery…），也被算成橫線標題。
          ✅ 只有「片頭曲／片尾曲」那三個字本身（.role 元素內）才是橫線標題；
             同一行下面的曲目／作者／括號標記 → 一般文字。 */
-      if (el.closest('.role')) return 'hr';
+      /* 孝瓏規定：片頭曲＝橫線標題、片尾曲＝大標題框（兩個都是 span.role，要分開看） */
+      var rl = el.closest('.role');
+      if (rl) {
+        var row = rl.closest('.r-intro, .r-outro, .entries li');
+        if (row && row.classList.contains('r-outro')) return 'lg';
+        return 'hr';
+      }
       /* 反白選取時，取選取起點所在的 .role（只有在 .role 內才算） */
       var rg0 = null;
       try { rg0 = window.getSelection().getRangeAt(0); } catch (e) { rg0 = null; }
       if (rg0 && !rg0.collapsed) {
         var sn = rg0.startContainer;
         var se = (sn && sn.nodeType === 3) ? sn.parentElement : sn;
-        if (se && se.closest && se.closest('.role')) return 'hr';
+        if (se && se.closest && se.closest('.role')) {
+          var rl2 = se.closest('.role');
+          var row2 = rl2.closest('.r-intro, .r-outro, .entries li');
+          return (row2 && row2.classList.contains('r-outro')) ? 'lg' : 'hr';
+        }
       }
       var u = el.closest('.unit');
       if (u) {
