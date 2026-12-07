@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261208as';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261209ap';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -340,6 +340,14 @@
     + '.u4ie-urlpill{display:none}'
     + '/* v60：連結小視窗的「文字 / 連結」兩列（照孝瓏提供的參考圖） */'
     + '.u4ie-pop{min-width:340px}'
+    + '.u4ie-pop.u4ie-pop-mini{padding:6px 8px!important;border-radius:8px!important;min-width:0!important}'
+    + '.u4ie-mini{display:flex;align-items:center;gap:6px;max-width:520px}'
+    + '.u4ie-mini-url{flex:1 1 auto;min-width:0;max-width:420px;overflow:hidden;text-overflow:ellipsis;'
+    + 'white-space:nowrap;font-size:12.5px;color:#1a63c7;text-decoration:underline;cursor:pointer}'
+    + '.u4ie-mini-btn{flex:0 0 auto;width:24px;height:24px;line-height:1;padding:0;border:1px solid #dfe5ec;'
+    + 'background:#fff;border-radius:6px;cursor:pointer;font-size:13px;color:#5b6776}'
+    + '.u4ie-mini-btn:hover{background:#f2f6fa;border-color:#c3d0dd}'
+    + '.u4ie-mini-del:hover{background:#fff4f2;border-color:#f3c0bb;color:#b42318}'
     + '.u4ie-pttl{font-size:11.5px;font-weight:700;color:#5b6776;margin:0 0 6px 0}'
     + '.u4ie-prow{display:flex;align-items:center;gap:8px;margin:0 0 6px 0}'
     + '.u4ie-plbl{flex:0 0 32px;font-size:11.5px;color:#7a8798;text-align:right}'
@@ -628,7 +636,8 @@
     if (!existing && cur && cur.tagName === 'A') existing = cur.getAttribute('href') || '';
     /* 沒選到字但有既有連結 → 用連結文字 */
     if (!selText && anc) selText = (anc.textContent || '').trim();
-    openLinkPop(anc || cur, selText, existing);
+    /* v94：從工具列 🔗 叫出來的 → 一律開「完整設定」（有反白就是改/加連結，不是只看網址） */
+    openLinkPop(anc || cur, selText, existing, true);
   }
 
   function toolUnlink() {
@@ -830,7 +839,6 @@
     m.style.left = Math.max(8, Math.round(r.left)) + 'px';
     m.style.top = Math.round(r.bottom + 6) + 'px';
     var mw = m.offsetWidth || 220, mh = m.offsetHeight || 180;
-    try { window.__u4ieMenuDbg = { inline: m.getAttribute('style'), computed: [getComputedStyle(m).left, getComputedStyle(m).top, getComputedStyle(m).position], rect: (function(){var q=m.getBoundingClientRect();return [q.left,q.top,q.width,q.height];})(), offset:[m.offsetWidth,m.offsetHeight], mw: mw, mh: mh, barH: (EDIT.bar?EDIT.bar.getBoundingClientRect().height:0), vh: window.innerHeight, scrollY: window.scrollY }; } catch(e) {}
     /* 水平：與框左緣對齊，出界就往左推 */
     var left = r.left;
     if (left + mw > window.innerWidth - 10) left = window.innerWidth - mw - 10;
@@ -1197,58 +1205,164 @@
     if (/^(https?:|mailto:|\/|#|\.\.?\/)/i.test(u)) return u;
     return 'https://' + u;
   }
-  function openLinkPop(target, selText, href0) {
+  function openLinkPop(target, selText, href0, forceFull) {
     closePop();
     EDIT.popLinkA = target || null;   /* v65：記住這個框是為哪個連結開的 */
     var pop = el('div', 'u4ie-pop');
+    /* ===== v94 修正：面板一建立就登記成 EDIT.pop =====
+       ⛔ 舊版在函式最後才 `EDIT.pop = pop`，但 mini 模式會走 buildMini 分支並提前 return，
+          導致 EDIT.pop 永遠沒被設定 → 全域外點關閉判斷 `EDIT.pop !== pop` 直接 return，面板關不掉。 */
+    EDIT.pop = pop;
     /* ===== 2026-12-06 v60 孝瓏：「點鉛筆時要出現像這樣」→ 參考圖是「文字 / 連結」兩欄位 =====
        文字：目前被選取的文字（唯讀顯示）；連結：網址輸入框（已有連結就先把網址填好） */
-    var ttl = el('div', 'u4ie-pttl', '連結設定');
-    pop.appendChild(ttl);
-    if (selText && selText.trim()) {
-      var rowT = el('div', 'u4ie-prow');
-      rowT.appendChild(el('span', 'u4ie-plbl', '文字'));
-      rowT.appendChild(el('span', 'u4ie-pval', selText.length > 42 ? selText.slice(0, 42) + '…' : selText));
-      pop.appendChild(rowT);
+    /* ===== 2026-12-07 v94 孝瓏（附圖）：「插入點在連結文字時應該出現第一張的彈窗（網址＋✏️＋🗑）；
+       按了鉛筆才出現第二張（文字／連結兩欄＋套用）」=====
+       ① 游標停在連結上（autoLinkPop）→ 小卡：網址（截斷顯示）＋ ✏️（開啟完整設定）＋ 🗑（取消連結）
+       ② 按 ✏️ → 切換成完整設定（文字 / 連結 / 套用）
+       ③ 在別處選取文字按工具列 🔗 → 直接開完整設定（維持原行為） */
+    if (forceFull) href0 = href0 || '';
+    pop.classList.add((href0 && !forceFull) ? 'u4ie-pop-mini' : 'u4ie-pop-full');
+    var inp = null;                    /* 完整設定的網址輸入框（mini 模式沒有） */
+
+    /* ===== 2026-12-07 v94 孝瓏（附圖）=====
+       「插入點在連結文字時應該要出現第一張的彈窗（網址＋✏️＋🗑），按了鉛筆才出現第二張（文字／連結＋套用）」 */
+    function buildMini() {
+      pop.innerHTML = '';
+      pop.classList.add('u4ie-pop-mini');
+      pop.classList.remove('u4ie-pop-full');
+      var mrow = el('div', 'u4ie-mini');
+      var mlink = el('a', 'u4ie-mini-url', href0);
+      mlink.href = href0; mlink.target = '_blank'; mlink.rel = 'noopener';
+      mlink.title = href0;
+      mlink.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+      mlink.onclick = function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        try { window.open(href0, '_blank', 'noopener'); } catch (e) {}
+      };
+      mrow.appendChild(mlink);
+
+      var mpen = el('button', 'u4ie-mini-btn', '✏️');
+      mpen.type = 'button'; mpen.title = '編輯這個連結';
+      mpen.setAttribute('aria-label', '編輯連結');
+      mpen.onmousedown = function (ev) { ev.preventDefault(); ev.stopPropagation(); };
+      mpen.onclick = function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        buildFull();
+        try { placePop(); } catch (e) {}
+        try { if (inp) { inp.focus(); inp.select && inp.select(); } } catch (e) {}
+      };
+      mrow.appendChild(mpen);
+
+      var mdel = el('button', 'u4ie-mini-btn u4ie-mini-del', '🗑');
+      mdel.type = 'button'; mdel.title = '取消這段文字的連結（文字保留）';
+      mdel.setAttribute('aria-label', '取消連結');
+      mdel.onmousedown = function (ev) { ev.preventDefault(); ev.stopPropagation(); };
+      mdel.onclick = function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        closePop(); toolUnlink();
+      };
+      mrow.appendChild(mdel);
+      pop.appendChild(mrow);
     }
-    var rowL = el('div', 'u4ie-prow');
-    rowL.appendChild(el('span', 'u4ie-plbl', '連結'));
-    pop.appendChild(rowL);
 
-    var line = el('div', 'u4ie-line');
-    rowL.appendChild(line);
-    var inp = document.createElement('input');
-    inp.type = 'text'; inp.value = href0 || '';
-    inp.placeholder = '打字搜尋站內頁面，或貼外部網址 https://…';
-    /* v60：文字已有連結 → 直接顯示該網址（她要求），不是空白 */
-    if (href0) { inp.title = '這段文字目前的連結'; }
-    line.appendChild(inp);
+    /* ---- 完整設定：文字 / 連結 / 套用 ---- */
+    function buildFull() {
+      pop.innerHTML = '';
+      pop.classList.remove('u4ie-pop-mini');
+      pop.classList.add('u4ie-pop-full');
+      var ttl = el('div', 'u4ie-pttl', '連結設定');
+      pop.appendChild(ttl);
+      if (selText && selText.trim()) {
+        var rowT = el('div', 'u4ie-prow');
+        rowT.appendChild(el('span', 'u4ie-plbl', '文字'));
+        rowT.appendChild(el('span', 'u4ie-pval', selText.length > 42 ? selText.slice(0, 42) + '…' : selText));
+        pop.appendChild(rowT);
+      }
+      var rowL = el('div', 'u4ie-prow');
+      rowL.appendChild(el('span', 'u4ie-plbl', '連結'));
+      pop.appendChild(rowL);
 
-    var ok = el('button', 'u4ie-pok', '✏️');
-    ok.type = 'button';
-    ok.title = '套用這個連結';
-    ok.setAttribute('aria-label', '套用');
-    line.appendChild(ok);
+      var line = el('div', 'u4ie-line');
+      rowL.appendChild(line);
+      var box = document.createElement('input');
+      box.type = 'text'; box.value = href0 || '';
+      box.placeholder = '打字搜尋站內頁面，或貼外部網址 https://…';
+      if (href0) { box.title = '這段文字目前的連結'; }
+      line.appendChild(box);
+      inp = box;
 
-    /* 右邊才有「取消連結」 */
-    var hasLink = !!(target && (target.tagName === 'A' || (target.closest && target.closest('a')) || href0));
-    var del = el('button', 'u4ie-pdel', '🗑');
-    del.type = 'button';
-    del.title = '取消這段文字的連結（文字保留）';
-    del.setAttribute('aria-label', '取消連結');
-    if (!hasLink) { del.classList.add('u4ie-off'); del.disabled = true; }
-    else del.onclick = function () { closePop(); toolUnlink(); };
-    line.appendChild(del);
-    pop.appendChild(line);
+      var ok = el('button', 'u4ie-pok', '✏️');
+      ok.type = 'button';
+      ok.title = '套用這個連結';
+      ok.setAttribute('aria-label', '套用');
+      line.appendChild(ok);
 
-    /* 2026-12-01 孝瓏：「打字框下面的那行字不要了」→ 說明文字整條移除，只留載入中／讀取失敗的例外提示 */
-    /* 2026-12-01 孝瓏：「站內清單讀不到那行字就不用了」→ hint 整條不建立，任何狀態都不顯示 */
-    var hint = null;
-    var sug = el('ul', 'u4ie-sug');
-    pop.appendChild(sug);
-    function setHint(msg) { /* 停用：不顯示任何提示文字 */ }
-    function baseHint() { setHint(''); }
-    baseHint();
+      var hasLink = !!(target && (target.tagName === 'A' || (target.closest && target.closest('a')) || href0));
+      var del = el('button', 'u4ie-pdel', '🗑');
+      del.type = 'button';
+      del.title = '取消這段文字的連結（文字保留）';
+      del.setAttribute('aria-label', '取消連結');
+      if (!hasLink) { del.classList.add('u4ie-off'); del.disabled = true; }
+      else del.onclick = function () { closePop(); toolUnlink(); };
+      line.appendChild(del);
+      pop.appendChild(line);
+
+      var sul = el('ul', 'u4ie-sug');
+      pop.appendChild(sul);
+
+      ok.onclick = function () {
+        var v = box.value.trim();
+        if (!v) { closePop(); return; }
+        closePop();
+        applyLink(target, selText, normalizeUrl(v));
+      };
+      box.addEventListener('input', function () {
+        var t = box.value.trim();
+        sul.innerHTML = '';
+        if (/^(https?:|mailto:|\/|#|\.\.?\/)/i.test(t) || (!t)) return;
+        elAssureIndex(function (list) {
+          var tl = t.toLowerCase();
+          list.filter(function (it) {
+            return (it.label || '').toLowerCase().indexOf(tl) >= 0 ||
+                   (it.url || '').toLowerCase().indexOf(tl) >= 0 ||
+                   (it.sub || '').toLowerCase().indexOf(tl) >= 0;
+          }).slice(0, 8).forEach(function (it) {
+            var li = el('li', 'u4ie-si');
+            li.appendChild(el('div', 'u4ie-sit', it.label || it.url || ''));
+            li.appendChild(el('div', 'u4ie-sis', it.sub || it.url || ''));
+            li.onmousedown = function (ev) {
+              ev.preventDefault();
+              closePop();
+              applyLink(target, selText, normalizeUrl(it.url || ''));
+            };
+            sul.appendChild(li);
+          });
+        });
+      });
+      box.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); ok.click(); return; }
+        if (e.key === 'Escape') closePop();
+      });
+    }
+    function elAssureIndex(cb) {
+      if (EDIT.siteIndex) return cb(EDIT.siteIndex);
+      if (EDIT._siteLoading) return;
+      EDIT._siteLoading = 1;
+      fetch('/search-index.json', { cache: 'force-cache' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var arr = (d && (d.items || d.pages || d)) || [];
+          if (!Array.isArray(arr)) arr = [];
+          EDIT.siteIndex = arr.filter(function (x) { return x && (x.url || x.href); }).map(function (x) {
+            return { url: x.url || x.href, label: x.label || x.title || '', sub: x.sub || '' };
+          });
+          EDIT._siteLoading = 0;
+          cb(EDIT.siteIndex);
+        }, function () { EDIT._siteLoading = 0; cb([]); });
+    }
+
+    document.body.appendChild(pop);
+    if (href0 && !forceFull) { buildMini(); } else { buildFull(); }
 
     document.body.appendChild(pop);
     /* ===== 2026-12-07 v86 孝瓏（第 2 次）：「連結設定的框應該那行文字下面，而不是畫面的左下」=====
@@ -1355,15 +1469,42 @@
        ✅ 全域 mousedown 判斷：點到視窗外面（也不在工具列上）→ 立刻關閉。
           工具列上的按鈕不關（按「連結」是切換用，交給 toolLink 自己處理）。 */
     try { if (EDIT && EDIT.popOut) document.removeEventListener('mousedown', EDIT.popOut, true); } catch (e) {}
+    /* ⚠️ 只有一個出口：用 reason 記錄「為什麼不關」，避免多個 return 造成面板關不掉的隱形 bug */
     EDIT.popOut = function (ev) {
-      if (!EDIT || EDIT.pop !== pop) return;
-      if (pop.contains(ev.target)) return;
-      if (EDIT.bar && EDIT.bar.contains(ev.target)) return;
+      /* 單一出口設計：用 reason 記錄「不關」的原因，函式最後只有一個 closePop() */
+      var reason = '';
+      if (!EDIT) reason = 'noEdit';
+      else if (EDIT.pop !== pop) reason = 'notYours';
+      else if (pop.contains(ev.target)) reason = 'inPop';
+      else if (EDIT.bar && EDIT.bar.contains(ev.target)) reason = 'inBar';
+      if (!reason) {
+        try {
+          if (pop.classList.contains('u4ie-pop-mini')) {
+            var a0 = (ev.target && ev.target.closest) ? ev.target.closest('a[href]') : null;
+            var ta = EDIT.popLinkA;
+            if (a0 && ta && (a0 === ta || (ta.contains && ta.contains(a0)))) reason = 'sameLink';
+          }
+        } catch (e) {}
+      }
+      if (reason) return;
       closePop();
+      /* v94d：記住「使用者主動關閉」→ 之後即使游標被移到別處，也不要自動彈回來，
+         直到使用者自己再點連結文字。 */
+      if (EDIT) {
+        var _ta2 = EDIT.popLinkA;
+        EDIT._respectA = _ta2 || null;
+        EDIT._respectClose = 1;
+        EDIT._selAt = 0;
+        EDIT._noAutoPop = 0;
+      }
     };
+    /* v94：紀錄「開啟時」的時間與路徑，debug 用（mini 模式點別處若沒關，能一眼看出是哪條路徑） */
     document.addEventListener('mousedown', EDIT.popOut, true);
-    inp.addEventListener('focus', function () { setTimeout(rePlace, 0); });
-    inp.focus();
+    /* v94b：小卡模式不搶焦點（搶焦點會把游標移出連結、面板立刻關掉，看起來「按了連結反而消失」） */
+    if (inp) {
+      inp.addEventListener('focus', function () { setTimeout(rePlace, 0); });
+      inp.focus();
+    }
 
     /* ---- 站內頁面索引（打字搜尋） ---- */
     var site = EDIT.siteIndex || null;   /* [{url,label,sub}] */
@@ -1474,6 +1615,15 @@
     if (EDIT._shiftAt && Date.now() - EDIT._shiftAt < 700) return;
     if (EDIT._selAt && Date.now() - EDIT._selAt < 3000) return;
     if (EDIT._applying) return;                                          /* v66：正在套用網址 */
+    /* ===== v94f 定案（孝瓏：「點其他地方才消失」）=====
+       使用者主動關掉面板後，進入「尊重關閉」狀態：
+         - 只有「真的點到連結文字」(mousedown 落在 a[href]) 才解除並重新開啟
+         - 單純 selectionchange（游標被瀏覽器移動）一律不自動彈
+       這樣關掉就不會自己回來；但點連結照樣會出現（含同一段連結）。 */
+    if (EDIT._respectClose) {
+      if (EDIT._clickOnLink) { EDIT._respectClose = 0; EDIT._respectA = null; EDIT._clickOnLink = null; }
+      else return;
+    }
     /* v92：冷卻只看「剛關掉的是不是同一段連結」——同一段且還在冷卻期 → 不重彈；
        游標離開過（或換到別的連結）→ 立刻可以再開 */
     var _sel0 = window.getSelection();
@@ -1489,8 +1639,19 @@
       /* 游標已離開「剛關掉的那段連結」→ 解除冷卻與記憶 */
       EDIT.lastPopA = null; EDIT.popCloseAt = 0;
     }
-    /* v92c：冷卻只在「游標沒動過、還停在剛關掉的那段連結」時擋；只要游標真的重新落到連結上就一律開。
-       也就是：不再用時間封鎖連結面板（孝瓏：再放回連結文字就該出現）。 */
+    /* ===== 2026-12-07 v94c 孝瓏：「點其他地方才消失」=====
+       ⛔ 舊版（v92）為了解決「再放回連結不出現」，把冷卻整個拿掉 →
+          使用者點別處關掉後，游標其實還停在連結上（點空白處不會移走游標），
+          下一個 selectionchange 就又把面板開回來 → 看起來「關不掉」。
+       ✅ 改成：尊重使用者的關閉動作 —— 關掉後「同一段連結 + 游標沒離開過」就不再自動重開；
+          游標離開那段連結（或移到別的連結）→ 立刻恢復（滿足「再放回連結文字就出現」）。 */
+    /* ⚠️ 順序很重要：原本先判斷 _a0===_respectA → return，才做「游標離開就解除」，
+       所以永遠解除不了（游標一直在同一段連結），面板關掉後又被開回來。
+       ✅ 改成先解除（游標離開）再判斷是否尊重。 */
+    if (EDIT._respectA && _a0 !== EDIT._respectA) { EDIT._respectA = null; EDIT._respectClose = 0; }
+    if (EDIT._respectClose && EDIT._respectA && _a0 && _a0 === EDIT._respectA) return;
+    /* 尊重關閉也涵蓋「游標被移到別處（例如標題）」→ 不要再自動彈面板；使用者點連結才會開 */
+    if (EDIT._respectClose && EDIT._respectA) return;
     EDIT.popCloseAt = 0;
     if (document.querySelector('.u4ie-pop')) return;                     /* 已經開著 */
     var bn = EDIT.barNode;
@@ -1511,9 +1672,19 @@
       EDIT.linkPopOff = null; EDIT._lastLinkedA = null;
       return;
     }
-    /* v92：不再用 linkPopOff 封鎖；冷卻判斷已在上方用 lastPopA 完成 */
+    /* ===== 2026-12-07 v94e 孝瓏：「點其他地方才消失」=====
+       ⛔ 最後一個漏洞：尊重關閉的檢查在上方，但「游標被移到別處（a 為 null）」時
+          會在上一個 if 就 return，沒有把 _respectClose 清掉；而下一輪 selectionchange
+          游標又回到某段連結（瀏覽器把 caret 留在連結裡）就會再彈一次。
+       ✅ 只要這次判斷「不是在連結上」，就一律解除尊重狀態（尊重只在游標還停在同段連結時有效）。
+       也就是：關掉後只要使用者再動游標／再點連結，就會正常重新出現。 */
     EDIT._lastLinkedA = a;
     EDIT.linkPopOff = null;
+    /* 已確定游標停在連結 a 上 → 尊重狀態解除（游標離開過又回來，代表使用者想再看） */
+    if (EDIT._respectClose && EDIT._respectA && a === EDIT._respectA) {
+      /* 同一段連結、且剛才是使用者關掉的 → 也要重新開（v94 定案：點連結就該出現） */
+      EDIT._respectClose = 0; EDIT._respectA = null;
+    }
     openLinkPop(a, (a.textContent || '').trim(), a.getAttribute('href') || '');
     EDIT.popCloseAt = 0;
   }
@@ -1532,12 +1703,26 @@
        ⛔ 舊版：關掉時把「這個連結」記進 EDIT.linkPopOff → 之後游標再回到同一段連結永遠不開。
        ✅ 改成：只記「最後開過的連結 + 關閉時間」。冷卻期內若游標還在那段連結上 → 不重彈；
           游標一旦離開（或移到別的連結）→ 立刻可以重新開啟。 */
-    if (EDIT && EDIT.pop) {
-      var ta = EDIT.popLinkA;
-      EDIT.pop.remove(); EDIT.pop = null;
-      EDIT.popCloseAt = Date.now();
-      EDIT.lastPopA = ta || null;
-      EDIT.linkPopOff = null;
+    /* ===== v94：移除面板不再以「EDIT.pop 有值」為前提 =====
+       ⛔ 舊版 mini 模式 EDIT.pop 為 null → 這段整個跳過 → 面板留在畫面上關不掉。
+       ✅ 改成直接掃畫面上的 .u4ie-pop（含殘留），並且一定清掉 EDIT.pop。 */
+    try {
+      var ta = EDIT ? EDIT.popLinkA : null;
+      var allPops = [].slice.call(document.querySelectorAll('.u4ie-pop'));
+      if (allPops.length || (EDIT && EDIT.pop)) {
+        allPops.forEach(function (x) { try { x.remove(); } catch (e) {} });
+        if (EDIT) {
+          EDIT.pop = null;
+          EDIT.popCloseAt = Date.now();
+          EDIT.lastPopA = ta || null;
+          EDIT.linkPopOff = null;
+          /* 記住「使用者剛關掉的是哪段連結」→ 游標沒離開就不再自動重開 */
+          if (ta) { EDIT._respectA = ta; EDIT._respectClose = 1; }
+          else { EDIT._respectA = null; EDIT._respectClose = 0; }
+        }
+      }
+    } catch (e) {
+      if (EDIT) { try { EDIT.pop = null; } catch (e2) {} }
     }
   }
 
@@ -1980,6 +2165,12 @@
         document.addEventListener('mousedown', function (ev) {
           if (!EDIT) return;
           if (ev.target && ev.target.closest && ev.target.closest('.u4ie-bar, .u4ie-pop')) return;
+          /* v94f：記錄這次是不是「點在連結文字上」→ autoLinkPop 判斷是否解除尊重關閉 */
+          try {
+            var _a = (ev.target && ev.target.closest) ? ev.target.closest('a[href]') : null;
+            if (_a) EDIT._clickOnLink = _a;
+            else EDIT._clickOnLink = null;
+          } catch (e) {}
           var s0 = window.getSelection();
           var hasSel = !!(s0 && s0.rangeCount && !s0.isCollapsed);
           /* ① 有反白或按著 Shift → 完全不讓瀏覽器改焦點（選取維持原樣）
