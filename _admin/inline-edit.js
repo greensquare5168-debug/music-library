@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261208ad';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261208ae';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -2074,11 +2074,8 @@
       var nm = el('span', '', main);
       nm.style.cssText = 'display:block;font-size:13px;color:#26303c;font-weight:600';
       it.appendChild(nm);
-      if (note) {
-        var nt = el('span', '', note);
-        nt.style.cssText = 'display:block;font-size:11px;color:#78838f;margin-top:2px;font-weight:400';
-        it.appendChild(nt);
-      }
+      /* ===== 2026-12-07 孝瓏：「每格的灰色文字不要了」→ 選單只留名稱，說明小字整條移除 ===== */
+      // if (note) { ... 說明小字已移除 ... }
       it.onmouseenter = function () { it.style.background = '#eef6f1'; nm.style.color = '#0f7a4a'; };
       it.onmouseleave = function () { it.style.background = '#fff'; nm.style.color = '#26303c'; };
       it.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); hideBoxMenu(); useBoxPreset(kind); };
@@ -2086,10 +2083,11 @@
     }
     /* ===== 2026-12-06 v68 孝瓏：「標題樣式應該要：一般文字／橫線標題／小標題框／大標題框」
        → 名稱改成她的說法，順序也照她寫的（小標題框在前、大標題框在後） */
-    menu.appendChild(mi('text', '一般文字', '去掉彩色框，留下純文字'));
-    menu.appendChild(mi('hr', '橫線標題', '上方一條細線（片頭曲／廣告後片段）'));
-    menu.appendChild(mi('sm', '小標題框', '小字、小內距'));
-    menu.appendChild(mi('lg', '大標題框', '大字、大內距'));
+    /* 2026-12-07 孝瓏：「每格的灰色文字不要了」→ 只給名稱，第三個參數（說明小字）不再傳 */
+    menu.appendChild(mi('text', '一般文字'));
+    menu.appendChild(mi('hr', '橫線標題'));
+    menu.appendChild(mi('sm', '小標題框'));
+    menu.appendChild(mi('lg', '大標題框'));
     drop.appendChild(menu);
     menu.style.cssText = 'position:fixed;z-index:10060;background:#fff;border:1px solid #cfd8e3;'
       + 'border-radius:8px;box-shadow:0 10px 28px rgba(20,40,30,.18);padding:0;overflow:hidden;'
