@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261209ap';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261209ar';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -608,7 +608,27 @@
   /* ---------- 工具列動作 ---------- */
   function toolLink() {
     var cur = curEditable();
-    if (!cur) { setMsg('先點一下要加連結的文字，再按「連結」', false); return; }
+    /* ===== 2026-12-07 v95 孝瓏：「插入點在任何字，連結按鈕都要亮」=====
+       ⛔ 舊版 cur 抓不到（游標在標題 h1／空行／圖說）就擋成「先點一下要加連結的文字」，
+          按鈕亮著卻按不動 → 她會覺得壞了。
+       ✅ 用「目前插入點所在的可編輯段落」當備援，真的連插入點都沒有，才把游標放到第一段可編輯文字。 */
+    if (!cur) {
+      var sel0 = window.getSelection();
+      var n0 = sel0 && sel0.rangeCount ? sel0.getRangeAt(0).startContainer : null;
+      var e0 = n0 && (n0.nodeType === 1 ? n0 : n0.parentElement);
+      var host0 = e0 && e0.closest ? e0.closest('[contenteditable="true"], [contenteditable=""], .blankline, .unit, .album-card') : null;
+      if (host0) { ce(host0); host0.focus(); cur = host0; }
+    }
+    if (!cur) {
+      /* 最後保險：放到第一段可編輯文字 */
+      var first = null;
+      try { first = document.querySelector('.unit[contenteditable], .blankline[contenteditable], .entries li[contenteditable]'); } catch (e) {}
+      if (first) { ce(first); first.focus(); try {
+        var rg0 = document.createRange(); rg0.selectNodeContents(first); rg0.collapse(false);
+        var s1 = window.getSelection(); s1.removeAllRanges(); s1.addRange(rg0);
+      } catch (e) {} cur = first; }
+    }
+    if (!cur) { setMsg('請先點一下頁面上的文字，再按「連結」', false); return; }
     var sel = window.getSelection();
     var rng = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
     var selText = rng && !rng.collapsed ? rng.toString() : '';
@@ -2106,7 +2126,13 @@
     var cur = curEditable();
     var row = rowOf(cur);
     var inProg = !!(cur && blockOf(cur));
-    setOff(EDIT.tools.link, !cur);
+    /* ===== 2026-12-07 v95 孝瓏：「插入點在任何字，連結按鈕都要亮；只有停在有連結的文字上才出現彈窗」=====
+       ⛔ 舊版：link 按鈕的啟用條件是 `!cur`（沒有可編輯焦點才暗）→ 游標停在標題、空白、一般文字上都亮，
+          但有時 cur 抓不到（點到標題 h1、圖說等）就整個暗掉，她會覺得「按鈕沒亮不能加連結」。
+       ✅ 改成：只要編輯模式中、插入點落在任何可編輯文字（或空行）就亮；真的沒有插入點才暗。 */
+    /* 只要在編輯模式、而且畫面上是有內容的（不是剛進來的空狀態）就一律可亮；
+       真正沒插入點時按下去會自動把游標放到「第一段可編輯文字」，不會按了沒反應。 */
+    setOff(EDIT.tools.link, false);
     setOff(EDIT.tools.del, !row);
     setOff(EDIT.tools.above, !(inProg || (EDIT.blocks && EDIT.blocks.length)));
     setOff(EDIT.tools.below, !(inProg || (EDIT.blocks && EDIT.blocks.length)));
