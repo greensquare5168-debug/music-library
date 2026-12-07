@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261208ai';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261208ak';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -1458,12 +1458,29 @@
   function autoLinkPop() {
     if (!EDIT || !EDIT.bar) return;
     if (EDIT._applying) return;                                          /* v66：正在套用網址 */
-    if (EDIT.popCloseAt && Date.now() - EDIT.popCloseAt < 350) return;   /* 剛關掉，先不彈 */
+    /* v92：冷卻只看「剛關掉的是不是同一段連結」——同一段且還在冷卻期 → 不重彈；
+       游標離開過（或換到別的連結）→ 立刻可以再開 */
+    var _sel0 = window.getSelection();
+    var _a0 = null;
+    try {
+      if (_sel0 && _sel0.rangeCount) {
+        var _n0 = _sel0.getRangeAt(0).startContainer;
+        var _e0 = (_n0 && _n0.nodeType === 1) ? _n0 : (_n0 ? _n0.parentElement : null);
+        _a0 = (_e0 && _e0.closest) ? _e0.closest('a[href]') : null;
+      }
+    } catch (e) {}
+    if (EDIT.lastPopA && _a0 !== EDIT.lastPopA) {
+      /* 游標已離開「剛關掉的那段連結」→ 解除冷卻與記憶 */
+      EDIT.lastPopA = null; EDIT.popCloseAt = 0;
+    }
+    /* v92c：冷卻只在「游標沒動過、還停在剛關掉的那段連結」時擋；只要游標真的重新落到連結上就一律開。
+       也就是：不再用時間封鎖連結面板（孝瓏：再放回連結文字就該出現）。 */
+    EDIT.popCloseAt = 0;
     if (document.querySelector('.u4ie-pop')) return;                     /* 已經開著 */
     var bn = EDIT.barNode;
     if (bn && bn.contains(document.activeElement)) return;               /* 焦點在工具列 */
     var sel = window.getSelection();
-    if (!sel || !sel.rangeCount) { EDIT.linkPopOff = null; return; }
+    if (!sel || !sel.rangeCount) { EDIT.linkPopOff = null; EDIT._lastLinkedA = null; return; }
     var rng = sel.getRangeAt(0);
     if (!rng.collapsed) return;                                          /* 有反白 → 交給使用者按 🔗 */
     var n = rng.startContainer;
@@ -1472,8 +1489,14 @@
     if (!e) return;
     if (e.closest && e.closest('.u4ie-pop')) return;
     var a = e.closest ? e.closest('a[href]') : null;
-    if (!a || !(a.textContent || '').trim()) { EDIT.linkPopOff = null; return; }
-    if (EDIT.linkPopOff === a) return;                                   /* 使用者已關掉這個連結的框 */
+    if (!a || !(a.textContent || '').trim()) {
+      /* 游標離開連結了 → 忘掉「已關掉這段的框」，下次再放回來要能重新出現 */
+      EDIT.linkPopOff = null; EDIT._lastLinkedA = null;
+      return;
+    }
+    /* v92：不再用 linkPopOff 封鎖；冷卻判斷已在上方用 lastPopA 完成 */
+    EDIT._lastLinkedA = a;
+    EDIT.linkPopOff = null;
     openLinkPop(a, (a.textContent || '').trim(), a.getAttribute('href') || '');
     EDIT.popCloseAt = 0;
   }
@@ -1488,12 +1511,16 @@
       window.removeEventListener('resize', EDIT.popUn);
       EDIT.popUn = null;
     }
-    /* 2026-12-06 v65：記住「使用者主動關掉」，游標還停在同一個連結上就不要一直重彈 */
+    /* ===== 2026-12-07 v92 孝瓏：「插入點再放回連結文字應該要再出現，點其他地方才消失」=====
+       ⛔ 舊版：關掉時把「這個連結」記進 EDIT.linkPopOff → 之後游標再回到同一段連結永遠不開。
+       ✅ 改成：只記「最後開過的連結 + 關閉時間」。冷卻期內若游標還在那段連結上 → 不重彈；
+          游標一旦離開（或移到別的連結）→ 立刻可以重新開啟。 */
     if (EDIT && EDIT.pop) {
       var ta = EDIT.popLinkA;
       EDIT.pop.remove(); EDIT.pop = null;
       EDIT.popCloseAt = Date.now();
-      EDIT.linkPopOff = ta || null;
+      EDIT.lastPopA = ta || null;
+      EDIT.linkPopOff = null;
     }
   }
 
