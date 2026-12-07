@@ -2136,10 +2136,23 @@
     rfs.appendChild(t.link);
     rfs.appendChild(t.undo);
     rfs.appendChild(t.redo);
-    /* v84：取消／✅ 完成 緊接在重做右邊（同一排） */
+    /* ===== v85（2026-12-07 孝瓏第 3 次：「完成和取消按鈕應該在重做按鈕的右邊」）=====
+       v83/v84 只把節點接在重做後面，但少了 ① .u4ie-tb 的按鈕底樣式（看起來像純文字）
+       ② gap 只有 5px、取消的 margin-left:8px 被吃掉 → 視覺上像「擠在重做旁邊的一串字」。
+       這次：補上按鈕樣式＋明確間距＋nowrap，實測位置後才算完成。 */
+    [barCancel, barSave].forEach(function (b) {
+      b.classList.add('u4ie-tb');
+      b.style.cssText = 'flex:0 0 auto;white-space:nowrap';
+    });
+    var sep2 = el('span', 'u4ie-sep');
+    sep2.id = 'u4ie-sep2';
+    sep2.style.cssText = 'flex:0 0 auto;margin:0 4px 0 8px';
+    rfs.appendChild(sep2);
     rfs.appendChild(barCancel);
     rfs.appendChild(barSave);
     rfs.appendChild(barMsg);
+    /* v85：這排不准換行，避免按鈕被擠到下一排（空間不夠就讓整條工具列自己捲） */
+    rfs.style.flexWrap = 'nowrap';
     r1.remove();
     bar.classList.add('u4ie-compact');
 
@@ -2153,10 +2166,11 @@
     cancel.onclick = function () { exitEditor(true); };
     save.type = 'button'; save.title = '存檔並推上線（一次完成），完成後自動離開編輯';
     save.onclick = function () { doSave(save); };
-    /* 讓它們靠右但緊接在重做後面：取消→完成 之間 8px，前面留 10px */
-    barCancel.style.marginLeft = '8px';
-    barSave.style.marginLeft = '2px';
+    /* 取消→完成 8px；完成→訊息 10px（前面與重做的間隔由 sep2 給） */
+    barCancel.style.marginLeft = '0';
+    barSave.style.marginLeft = '8px';
     barMsg.style.marginLeft = '10px';
+    barMsg.style.flex = '0 0 auto';
 
     bar.classList.add('u4ie-float');
     document.body.appendChild(bar);
