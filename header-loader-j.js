@@ -124,13 +124,17 @@
            → 已登入：強制藏住登入｜註冊（不管有沒有 chip，每次重建頁眉都先藏）
            → 未登入：把殘留的 chip 移除，讓登入｜註冊回來 */
         if(s){
-          hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){ x.style.display='none'; });
-          hdr.querySelectorAll('.navsep').forEach(function(x){ x.style.display='none'; });
+          /* 2026-12-07：不能用 style.display='none'（loader 自己的 CSS 用 #u4h ID + !important 鎖 display:flex，會把它再顯示回來）
+             → 直接移除節點，並記下來以便登出時還原 */
+          hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){
+            if(x.parentNode){ x.setAttribute('data-u4h-hidden','1'); x.parentNode.removeChild(x); }
+          });
+          hdr.querySelectorAll('.navsep').forEach(function(x){
+            if(x.parentNode){ x.parentNode.removeChild(x); }
+          });
         }else{
           var stale=hdr.querySelector('.authchip.user');
           if(stale) stale.remove();
-          hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){ x.style.display=''; });
-          hdr.querySelectorAll('.navsep').forEach(function(x){ x.style.display=''; });
           return;
         }
         if(hdr.querySelector('.authchip.user')) return;
