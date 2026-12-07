@@ -1,8 +1,14 @@
 /* ═══════════════════════════════════════════════════════════════
-   全站共用頁眉載入器 v1（2026-12-07）
-   用途：所有單元（music-library / multi-language / first-origins / animal-knowledge）
-        都只放 <div id="u4h"></div>，由本檔去抓「唯一一份」header.html 注入。
-   這樣改 header.html 一次 → 全站同步。
+   全站共用頁眉載入器 v2（2026-12-07）
+   用途：所有單元（music-library / multi-language / first-origins /
+        animal-knowledge）都只放 <div id="u4h"></div>，
+        由本檔去抓「唯一一份」header.html 注入。
+   → 改 music-library/header.html 一次 = 全站同步。
+
+   各單元差異靠 <html data-u4pad="1"> 控制：
+       有設 data-u4pad 的（例：語言學習區 body 有 padding:16px）
+       → 自動量測頁眉高度並補 body padding-top，內容不會被壓住。
+
    作者：U4
    ═══════════════════════════════════════════════════════════════ */
 (function(){
@@ -11,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261207b';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261207c';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -32,12 +38,13 @@
 
       /* ③ 標記「目前所在單元」→ 該選單按鈕 highlight（.on） */
       var p = location.pathname.toLowerCase();
-      var sec = '';
-      if(p.indexOf('/multi-language/') >= 0) sec = 'lang';
-      else if(document.documentElement.getAttribute('data-sec')) sec = document.documentElement.getAttribute('data-sec');
-      else if(/\/origin\//.test(p)) sec = 'origin';
-      else if(/\/nature\//.test(p)) sec = 'nature';
-      else if(p.indexOf('/music-library/') >= 0) sec = 'lib';
+      var sec = document.documentElement.getAttribute('data-sec') || '';
+      if(!sec){
+        if(p.indexOf('/multi-language/') >= 0) sec = 'lang';
+        else if(/\/origin\//.test(p)) sec = 'origin';
+        else if(/\/nature\//.test(p)) sec = 'nature';
+        else if(p.indexOf('/music-library/') >= 0) sec = 'lib';
+      }
       if(sec){
         var cur = hdr.querySelector('.topnav a[data-sec="'+sec+'"]');
         if(cur){ cur.classList.add('on'); cur.setAttribute('aria-current','page'); }
@@ -55,7 +62,75 @@
         });
       }
 
-      /* ⑤ 通知 app.js／其他腳本：頁眉已經畫好了（登入狀態、漢堡選單都要等它） */
+      /* ⑤ 內容留白：只有標了 data-u4pad 的單元才需要（本站 body 自帶 padding） */
+      if(document.documentElement.hasAttribute('data-u4pad')){
+        var pad = function(){
+          var h = hdr.getBoundingClientRect().height || 84;
+          document.body.style.setProperty('padding-top', (h + 20) + 'px', 'important');
+        };
+        pad();
+        window.addEventListener('resize', pad);
+        if(document.fonts && document.fonts.ready) document.fonts.ready.then(pad);
+        setTimeout(pad, 300); setTimeout(pad, 1200);
+      }
+
+      /* ⑥ 登入狀態：讀 Supabase localStorage（各單元共用同一個登入） */
+      var SB = 'https://lgsijyfahyoceicqehwf.supabase.co';
+      var ROOT = HBASE;
+      function session(){
+        try{
+          for(var i=0;i<localStorage.length;i++){
+            var k=localStorage.key(i)||'';
+            if(k.indexOf('sb-')===0 && /-auth-token/.test(k)){
+              var o=JSON.parse(localStorage.getItem(k)||'null');
+              var cand=[o];
+              if(o){['currentSession','session','data'].forEach(function(x){ if(o[x]) cand.push(o[x]); });}
+              for(var j=0;j<cand.length;j++){
+                var tt=cand[j];
+                if(tt&&tt.user&&tt.user.email) return tt;
+              }
+            }
+          }
+        }catch(e){}
+        return null;
+      }
+      function applyAuth(){
+        if(hdr.querySelector('.authchip.user')) return;
+        var s=session(); if(!s) return;
+        var grp=hdr.querySelector('.navgrp')||hdr.querySelector('.topnav');
+        if(!grp) return;
+        /* 藏掉靜態「登入｜註冊」 */
+        hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){ x.style.display='none'; });
+        hdr.querySelectorAll('.navsep').forEach(function(x){ x.style.display='none'; });
+        var meta=s.user.user_metadata||{};
+        var name=(meta.name||meta.full_name||meta.display_name||'').trim()||(s.user.email||'').split('@')[0]||'我的帳號';
+        var wrap=document.createElement('div');
+        wrap.className='authchip user';
+        wrap.style.cssText='position:relative;display:inline-flex;align-items:center';
+        wrap.innerHTML='<button type="button" class="navbtn userbtn" style="display:inline-flex;align-items:center;gap:6px">'
+          +'<span class="uname"></span><span class="ucaret">▾</span></button>'
+          +'<div class="usermenu" style="display:none;position:absolute;right:0;top:100%;margin-top:6px;background:#fff;'
+          +'border:1px solid #e3e8ee;border-radius:10px;box-shadow:0 6px 20px rgba(16,24,40,.12);min-width:130px;padding:6px;z-index:10000">'
+          +'<a href="'+ROOT+'member.html" style="display:block;padding:8px 10px;border-radius:8px;color:#1f2733">個人資料</a>'
+          +'<a href="#" class="ulogout" style="display:block;padding:8px 10px;border-radius:8px;color:#1f2733">登出</a></div>';
+        wrap.querySelector('.uname').textContent=name;
+        var menu=wrap.querySelector('.usermenu');
+        wrap.querySelector('.userbtn').addEventListener('click',function(e){
+          e.stopPropagation(); menu.style.display=(menu.style.display==='none'?'block':'none');
+        });
+        document.addEventListener('click',function(e){ if(!wrap.contains(e.target)) menu.style.display='none'; });
+        wrap.querySelector('.ulogout').addEventListener('click',function(e){
+          e.preventDefault();
+          try{ for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i)||''; if(k.indexOf('sb-')===0) localStorage.removeItem(k);} }catch(err){}
+          fetch(SB+'/auth/v1/logout',{method:'POST',headers:{'apikey':window.SUPABASE_ANON_KEY||'','Authorization':'Bearer '+(s.access_token||'')}})
+            .catch(function(){}).then(function(){ location.href=ROOT+'login.html'; });
+        });
+        grp.appendChild(wrap);
+      }
+      applyAuth();
+      [300,1200,2500].forEach(function(t){ setTimeout(applyAuth,t); });
+
+      /* ⑦ 通知 app.js／其他腳本：頁眉已經畫好了 */
       try{ document.dispatchEvent(new CustomEvent('u4h:ready')); }catch(e){}
     })
     .catch(function(){});
