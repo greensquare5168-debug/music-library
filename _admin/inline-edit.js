@@ -31,7 +31,7 @@
     /* 線上（github.io）或 file:// → 一律指回本機編輯器 */
     return 'http://127.0.0.1:' + LOCAL_PORT;
   })();
-  var V = '20261209ar';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
+  var V = '20261209av';   /* v85：去掉最左鉛筆圖示＋編輯中鎖捲動（工具列不再亂跑） */
 
   function LOCAL() {
     try {
@@ -2210,9 +2210,38 @@
               t = t.parentElement;
             }
           } catch (e) {}
-          if (hasSel || ev.shiftKey) {
+          /* ===== 2026-12-07 v96 孝瓏：「我選取後動不了了」=====
+             ⛔ 舊版只要「已有反白」就把所有 mousedown 都 preventDefault →
+                使用者選完字想換位置、想收合選取、想點別行，全部沒反應；
+                接著一打字就直接覆蓋掉整段選取（把字打進反白區）→ 像「卡住」。
+             ✅ 只在「選取中、且按下位置在選取範圍內或緊鄰範圍」時才保護（那是拖曳延伸選取）；
+                按下別的地方 → 正常放行，瀏覽器自己會把選取收合、游標移過去。 */
+          var inSel = false;
+          try {
+            if (hasSel) {
+              var rg = s0.getRangeAt(0);
+              var rects = rg.getClientRects();
+              for (var qi = 0; qi < rects.length; qi++) {
+                var R = rects[qi];
+                /* 選取範圍「下方幾行」也要算在內：跨行的反白其 client rect 常是細長條，
+                   按在它下面一行（或選取框內空白）不該被當成外面而收合 */
+                if (ev.clientX >= R.left - 6 && ev.clientX <= R.right + 6 &&
+                    ev.clientY >= R.top - 8 && ev.clientY <= R.bottom + 26) { inSel = true; break; }
+              }
+              /* Shift 延伸：只要按在「選取終點那一行」附近也放行，交給瀏覽器延伸 */
+            }
+          } catch (e) {}
+          /* ===== v96b：Shift 延伸選取一定要「放行」給瀏覽器 =====
+             ⛔ 舊版把 Shift 也 preventDefault → 瀏覽器收不到那個點擊，Shift+點完全沒反應（選取展不開）。
+             ✅ Shift 放行；只有在「選取範圍內」按下滑鼠（拖曳延伸）才 preventDefault 保護選取。 */
+          if (hasSel && inSel && !ev.shiftKey) {
             EDIT._keepSel = 1;
             ev.preventDefault();
+          } else {
+            /* 點在選取範圍外 → 主動收合選取（不要留著反白，否則一打字就把整段蓋掉） */
+            try {
+              if (hasSel && !ev.shiftKey) { window.getSelection().removeAllRanges(); }
+            } catch (e) {}
           }
         }, true);
         document.addEventListener('mouseup', function () {
