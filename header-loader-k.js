@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209zk';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209zl';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -47,7 +47,7 @@
       '#u4h header.site-head .head-row nav.topnav a.navbtn,#u4h header.site-head .head-row nav.topnav a.navbtn:hover,#u4h header.site-head .head-row nav.topnav a.navbtn:focus,#u4h header.site-head .head-row nav.topnav a.navbtn:active,#u4h header.site-head .head-row nav.topnav a.navbtn.on,#u4h header.site-head .head-row nav.topnav a.navbtn.on:hover,#u4h header.site-head .head-row nav.topnav a.navbtn.current,#u4h header.site-head .head-row nav.topnav a.navbtn.u4-nav-cur{background:none !important;background-color:transparent !important;background-image:none !important;border:0 none !important;box-shadow:none !important;outline:0 !important;border-radius:0 !important;text-decoration:none !important}',
       '#u4h header.site-head .head-row nav.topnav a.navbtn:hover,#u4h header.site-head .head-row nav.topnav a.navbtn:focus,#u4h header.site-head .head-row nav.topnav a.navbtn.on:hover,#u4h header.site-head .head-row nav.topnav a.navbtn.on{color:#15803d !important;transform:none !important;translate:none !important;position:static !important;top:auto !important;margin-top:0 !important}',
       /* 2026-12-09 22:25 孝瓏：最早的起源頁 hover 會往上跳 → 各單元舊 .navbtn:hover{transform:translateY(-2px)} 要壓掉 */
-      '#u4h header.site-head .head-row a,#u4h header.site-head .head-row a:hover,#u4h header.site-head .head-row a:focus{transform:none !important;translate:none !important;text-shadow:none !important}',
+      '#u4h header.site-head .head-row a,#u4h header.site-head .head-row a:hover,#u4h header.site-head .head-row a:focus,#u4h header.site-head .head-row nav.topnav a.navbtn:hover,#u4h header.site-head .head-row nav.topnav a.navbtn.on:hover,#u4h header.site-head .head-row nav.topnav a.navbtn.on{transform:none !important;translate:none !important;text-shadow:none !important;box-shadow:none !important}',
       '#u4h header.site-head .head-row nav.topnav a.navbtn.on{color:#1f2733 !important;font-weight:inherit !important}',
       /* 2026-12-09 22:22 孝瓏：所在頁按鈕（.on）hover 也要變綠（之前 .on 沒有 :hover 版本，壓遍 hover 綠） */
       '#u4h header.site-head .head-row nav.topnav a.navbtn.on:hover,#u4h header.site-head .head-row nav.topnav a.navbtn.on:focus,#u4h header.site-head .head-row nav.topnav a.navbtn.current:hover{color:#15803d !important;font-weight:inherit !important}',
