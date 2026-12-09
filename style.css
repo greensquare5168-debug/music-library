@@ -1921,7 +1921,9 @@ body.u4ie-mode .yt-mini{display:none!important}
   .wrap{margin-left:auto !important;margin-right:auto !important;max-width:960px}
   /* 只改 main/footer 的「外距」（不能用 padding，因為 .wrap 已有 padding:0 20px 且 box-sizing 會吃掉可用寬度）
      實測 1280/1440/1920：卡片區 874px 不變、卡片左緣離按鈕欄 33px */
-  main.wrap,footer.wrap{margin-left:max(190px, calc(50vw - 480px)) !important;margin-right:auto !important;max-width:960px}
+  main.wrap,footer.wrap{margin-left:auto !important;margin-right:auto !important;max-width:960px;height:auto}
+  /* 2026-12-09 22:5x 孝瓏：左側按鈕欄已移除 → 不再讓位（原本 max(190px, calc(50vw - 480px)) 會把內容推右 190px） */
+  html body main.wrap,html body footer.wrap{margin-left:auto !important;margin-right:auto !important;transform:none !important;position:static !important}
 }
 @media (max-width:860px){
   main.wrap,footer.wrap{padding-left:20px !important;padding-right:20px !important}
