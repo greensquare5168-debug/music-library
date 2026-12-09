@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209x';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209y';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -38,7 +38,10 @@
       '#u4h .site-head .head-row>div>a.brand,#u4h head.site-head .head-row>div>a.brand,#u4h .site-head .head-row>div .brand{background:transparent !important;border:0 !important;border-width:0 !important;box-shadow:none !important;border-radius:0 !important;padding:0 !important;outline:0 !important}',
       '#u4h .site-head .head-row>div>a.brand:hover,#u4h .site-head .head-row>div>a.brand:focus,#u4h .site-head .head-row>div>a.brand:active{background:transparent !important;border:0 !important;box-shadow:none !important;outline:0 !important}',
       '#u4h .site-head .head-row>div>a.brand:hover,#u4h .site-head .head-row>div>a.brand:focus{background:transparent !important;border:0 !important;box-shadow:none !important;text-decoration:none !important;color:#15803d !important}',
-      '#u4h .site-head .head-row .site-name:hover{background:transparent !important;box-shadow:none !important}',
+      '#u4h .site-head .head-row .site-name:hover,#u4h .site-head .head-row .site-name:focus,#u4h .site-head .head-row .site-name:active{background:transparent !important;box-shadow:none !important;text-shadow:none !important;border:0 !important;opacity:1 !important;text-decoration:none !important}',
+      '#u4h header.site-head .head-row a.site-name:hover,#u4h header.site-head .head-row a.site-name:focus{color:#15803d !important}',
+      /* 2026-12-09 18:42 孝瓏：登入/註冊 hover 只變綠字，不要底色/陰影/框 */
+      '#u4h header.site-head .head-row nav.topnav.navgrp a:hover,#u4h header.site-head .head-row nav.topnav.navgrp a:focus,#u4h header.site-head .head-row nav.topnav.navgrp a:active{background:transparent !important;background-color:transparent !important;box-shadow:none !important;text-shadow:none !important;border:0 !important;outline:0 !important;color:#15803d !important;text-decoration:none !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmore:hover{background:transparent !important;box-shadow:none !important;color:#15803d !important}',
       /* 用「#u4h header.site-head ... nav.topnav a.navbtn」四層特異度壓過 style.css 的 .site-head .head-row>nav... 規則 */
       '#u4h header.site-head .head-row nav.topnav a.navbtn,#u4h header.site-head .head-row nav.topnav a.navbtn:hover,#u4h header.site-head .head-row nav.topnav a.navbtn:focus,#u4h header.site-head .head-row nav.topnav a.navbtn:active,#u4h header.site-head .head-row nav.topnav a.navbtn.on,#u4h header.site-head .head-row nav.topnav a.navbtn.on:hover,#u4h header.site-head .head-row nav.topnav a.navbtn.current,#u4h header.site-head .head-row nav.topnav a.navbtn.u4-nav-cur{background:none !important;background-color:transparent !important;background-image:none !important;border:0 none !important;box-shadow:none !important;outline:0 !important;border-radius:0 !important;text-decoration:none !important}',
