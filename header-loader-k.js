@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209w';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209x';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -72,9 +72,8 @@
       /* 2026-12-09 17:41 孝瓏：展開框寬度要跟「圖書館音樂研究所」文字一樣寬（不可左右撐寬） */
       '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu{position:absolute !important;left:0 !important;right:0 !important;top:100% !important;margin-top:8px !important;background:#fff !important;border:1px solid #e3e8ee !important;border-radius:10px !important;box-shadow:none !important;min-width:0 !important;width:auto !important;max-width:none !important;padding:6px 0 !important;z-index:10001 !important;box-sizing:border-box !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu a{display:block !important;padding:9px 12px !important;border-radius:8px !important;color:#1f2733 !important;text-decoration:none !important;font-size:14px !important;font-weight:400 !important;text-shadow:none !important;box-shadow:none !important;background:transparent !important;overflow:hidden !important;text-overflow:clip !important;white-space:nowrap !important}',
-      '#u4h .site-head .brandmenu a:hover{background:transparent !important;color:#15803d !important;font-weight:400 !important;text-shadow:none !important}',
-      '#u4h .site-head .brandmenu a.on,#u4h .site-head .brandmenu a.on:hover{background:transparent !important;color:#1f2733 !important;font-weight:400 !important}',
-      '#u4h .site-head .brandmenu a.on:hover{color:#15803d !important}',
+      /* 2026-12-09 18:17 孝瓏：下拉兩行 hover 要變綠（用四層特異度壓過 style.css 對 .brandmenu a 的規則） */
+      '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu a:hover,#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu a:focus,#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu a:active,#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu a.on:hover{background:transparent !important;color:#15803d !important;font-weight:400 !important;text-shadow:none !important}',
       /* ===== 2026-12-09 頁眉改版：作廢 style.css 內 12/02–12/03 那批絕對定位/order/margin 微調補丁
          （它們把「知識平台網」強制拉最左、品牌 div 中間置中、並用 24.5px margin 硬湊座標 → 與新結構打架）
          全部改由 #u4h 前綴的乾淨 flex 流排版接管 */
