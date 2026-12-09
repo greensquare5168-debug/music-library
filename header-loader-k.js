@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209z';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209za';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -53,6 +53,10 @@
       '#u4h .site-head>.wrap{max-width:none !important;padding:0 20px !important}',
       '#u4h .site-head .brandmissing{}',
       '#u4h .site-head .site-name{font-weight:800 !important;font-size:17px !important;letter-spacing:.3px !important;color:#0f1720 !important;text-decoration:none !important;margin:0 4px 0 0 !important;white-space:nowrap !important}',
+      /* 2026-12-09 19:37 孝瓏：名字（知識平台網）不要陰影/文字陰影/底色/框（含所有狀態） */
+      '#u4h header.site-head .head-row .site-name,#u4h header.site-head .head-row .site-name:hover,#u4h header.site-head .head-row .site-name:focus,#u4h header.site-head .head-row .site-name:active,#u4h header.site-head .head-row .site-name:visited{text-shadow:none !important;box-shadow:none !important;background:transparent !important;background-image:none !important;border:0 none !important;outline:0 !important;text-decoration:none !important;opacity:1 !important}',
+      /* 品牌按鈕（圖書館音樂研究所／▾）也一樣不要陰影 */
+      '#u4h header.site-head .head-row nav.topnav .brandgrp,#u4h header.site-head .head-row nav.topnav .brandgrp .brand,#u4h header.site-head .head-row nav.topnav .brandgrp .brandmore{text-shadow:none !important;box-shadow:none !important;background-image:none !important;border:0 none !important;outline:0 !important}',
       '#u4h .site-head .brand{font-size:15px !important;color:#1f2733 !important;text-decoration:none !important;white-space:nowrap !important;margin-left:2px !important}',
       '#u4h .site-head .topnav{display:flex !important;align-items:center !important;gap:4px !important;margin:0 !important;padding:0 !important}',
       '#u4h .site-head .navgrp{margin-left:auto !important}',
