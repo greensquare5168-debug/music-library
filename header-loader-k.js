@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209y';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209z';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -64,9 +64,12 @@
       '#u4h header.site-head .head-row nav.topnav .brandgrp:hover{background:transparent !important;border:0 !important;border-color:transparent !important;box-shadow:none !important;outline:0 !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp.on,#u4h header.site-head .head-row nav.topnav .brandgrp.on:hover{background:transparent !important;border:0 !important;border-color:transparent !important;box-shadow:none !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp .brand{display:inline-flex !important;align-items:center !important;padding:0 !important;margin:0 !important;background:transparent !important;border:0 !important;box-shadow:none !important;font-size:14px !important;font-weight:400 !important;line-height:1.3 !important;color:#1f2733 !important;text-decoration:none !important;white-space:nowrap !important}',
-      '#u4h header.site-head .head-row nav.topnav .brandgrp:hover .brand,#u4h header.site-head .head-row nav.topnav .brandgrp:hover .brandmore{color:#15803d !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp .brand:hover{color:#15803d !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp.on .brand,#u4h header.site-head .head-row nav.topnav .brandgrp.on .brandmore{color:#1f2733 !important;font-weight:400 !important}',
-      '#u4h header.site-head .head-row nav.topnav .brandgrp:hover .brand,#u4h header.site-head .head-row nav.topnav .brandgrp:hover .brandmore,#u4h header.site-head .head-row nav.topnav .brandgrp.on:hover .brand,#u4h header.site-head .head-row nav.topnav .brandgrp.on:hover .brandmore{color:#15803d !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp .brand:hover,#u4h header.site-head .head-row nav.topnav .brandgrp .brandmore:hover{color:#15803d !important}',
+      /* 2026-12-09 18:51 孝瓏：hover 只能變綠「被碰到的」那一個，不可整組一起綠 */
+      '#u4h header.site-head .head-row nav.topnav .brandgrp .brand:not(:hover),#u4h header.site-head .head-row nav.topnav .brandgrp .brandmore:not(:hover){color:#1f2733 !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp.on .brand:not(:hover),#u4h header.site-head .head-row nav.topnav .brandgrp.on .brandmore:not(:hover){color:#1f2733 !important;font-weight:400 !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp:hover .brand,#u4h header.site-head .head-row nav.topnav .brandgrp:hover .brandmore,#u4h header.site-head .head-row nav.topnav .brandgrp.on .brand,#u4h header.site-head .head-row nav.topnav .brandgrp.on .brandmore{font-weight:400 !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmore{display:inline-flex !important;align-items:center !important;border:0 !important;background:transparent !important;box-shadow:none !important;color:#1f2733 !important;font-size:14px !important;line-height:1.3 !important;padding:0 0 0 4px !important;margin:0 !important;border-radius:0 !important;cursor:pointer !important}',
       '#u4h .site-head .navsep{color:#c6d2de !important;margin:0 4px !important}',
