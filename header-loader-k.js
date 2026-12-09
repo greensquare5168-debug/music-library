@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209c';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209d';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -53,6 +53,18 @@
       '#u4h .site-head .brandmenu a{display:block !important;padding:9px 12px !important;border-radius:8px !important;color:#1f2733 !important;text-decoration:none !important;font-size:14px !important;white-space:nowrap !important}',
       '#u4h .site-head .brandmenu a:hover{background:#eef7f1 !important;color:#15803d !important}',
       '#u4h .site-head .brandmenu a.on{background:#eef7f1 !important;color:#15803d !important;font-weight:700 !important}',
+      /* ===== 2026-12-09 頁眉改版：作廢 style.css 內 12/02–12/03 那批絕對定位/order/margin 微調補丁
+         （它們把「知識平台網」強制拉最左、品牌 div 中間置中、並用 24.5px margin 硬湊座標 → 與新結構打架）
+         全部改由 #u4h 前綴的乾淨 flex 流排版接管 */
+      '#u4h .site-head{padding:0 !important}',
+      '#u4h .site-head>.wrap{max-width:none !important;padding:0 14px !important}',
+      '#u4h .site-head .head-row{position:static !important;display:flex !important;flex-wrap:nowrap !important;align-items:center !important;justify-content:flex-start !important;gap:0 !important;min-height:0 !important;height:auto !important;padding:14px 0 12px !important;margin:0 !important}',
+      '#u4h .site-head .head-row::before{display:none !important;content:none !important;height:0 !important}',
+      '#u4h .site-head .head-row>div{position:static !important;left:auto !important;right:auto !important;top:auto !important;transform:none !important;margin:0 !important;padding:0 !important;height:auto !important;z-index:auto !important;display:flex !important;align-items:center !important;order:initial !important}',
+      '#u4h .site-head .head-row>nav.topnav:not(.navgrp){position:static !important;left:auto !important;right:auto !important;top:auto !important;transform:none !important;margin:0 0 0 18px !important;height:auto !important;z-index:auto !important;order:initial !important;align-self:center !important}',
+      '#u4h .site-head .head-row>nav.topnav.navgrp{position:static !important;left:auto !important;right:auto !important;top:auto !important;transform:none !important;margin:0 0 0 auto !important;align-self:center !important}',
+      '#u4h .site-head .head-row .site-name{position:static !important;left:auto !important;top:auto !important;transform:none !important;order:initial !important;display:inline-flex !important;align-items:center !important;height:auto !important;line-height:1.3 !important;margin:0 10px 0 0 !important;padding:0 !important;font-size:17px !important;font-weight:800 !important;letter-spacing:.3px !important;color:#0f1720 !important;white-space:nowrap !important;z-index:auto !important}',
+      '#u4h .site-head .head-row>div>a.brand{line-height:1.3 !important;padding:0 !important;margin:0 !important;font-size:15px !important;font-weight:600 !important}',
       '.sidebtns{display:none !important}',
       '@media(max-width:860px){#u4h .site-head .navtoggle{display:inline-block !important}#u4h .site-head .head-row{flex-wrap:wrap !important}#u4h .site-head .topnav{display:none !important;width:100% !important;flex-direction:column !important;align-items:stretch !important;gap:2px !important;padding:8px 0 0 !important}#u4h .site-head.nav-open .topnav{display:flex !important}#u4h .site-head .navgrp{margin-left:0 !important;width:100% !important;flex-direction:row !important;padding-top:6px !important;border-top:1px solid #eef2f6 !important;margin-top:6px !important}#u4h .site-head .navbtn{padding:10px 12px !important}}'
     ].join('\n');
