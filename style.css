@@ -2507,3 +2507,10 @@ a.site-name:hover{text-decoration:none !important;opacity:.75}
   header.site-head .head-row>nav.topnav.navgrp{align-items:center !important}
 }
 /* cache-bust 20261203T2356 */
+
+/* ===== 2026-12-09 22:40 孝瓏：圖書館音樂研究所各頁「左邊那兩顆按鈕（音樂圖書館／使用公司）不要了」
+   頁眉已經有同樣功能 → 全部移除，內容改成置中、不再為左欄讓位 ===== */
+.sidebtns,#u4-sidebtns,body>.sidebtns{display:none !important;visibility:hidden !important}
+@media(min-width:861px){
+  main.wrap,footer.wrap{max-width:960px !important;margin-left:auto !important;margin-right:auto !important;padding-left:20px !important;padding-right:20px !important}
+}
