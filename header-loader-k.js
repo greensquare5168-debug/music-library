@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209m';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209n';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -57,12 +57,12 @@
       '#u4h .site-head .navbtn:hover{background:#eef7f1 !important;color:#15803d !important;text-decoration:none !important}',
       '#u4h .site-head .navbtn.on,#u4h .site-head .navbtn.on:hover{background:#43a047 !important;color:#fff !important;border-color:#43a047 !important;font-weight:700 !important}',
       /* 2026-12-09 17:15 孝瓏：圖書館音樂研究所按鈕格式要跟語言學習區（.navbtn）完全一樣 → 整顆當 navbtn 做 */
-      '#u4h header.site-head .head-row nav.topnav .brandgrp{display:inline-flex !important;align-items:center !important;gap:0 !important;position:relative !important;padding:7px 12px !important;border-radius:9px !important;border:1px solid transparent !important;background:transparent !important;box-shadow:none !important;box-sizing:border-box !important}',
-      '#u4h header.site-head .head-row nav.topnav .brandgrp:hover{background:#eef7f1 !important;border-color:transparent !important;box-shadow:none !important}',
-      '#u4h header.site-head .head-row nav.topnav .brandgrp.on,#u4h header.site-head .head-row nav.topnav .brandgrp.on:hover{background:#43a047 !important;border-color:#43a047 !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp{display:inline-flex !important;align-items:center !important;gap:0 !important;position:relative !important;padding:7px 12px !important;border-radius:9px !important;border:0 !important;background:transparent !important;box-shadow:none !important;outline:0 !important;box-sizing:border-box !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp:hover{background:transparent !important;border:0 !important;border-color:transparent !important;box-shadow:none !important;outline:0 !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp.on,#u4h header.site-head .head-row nav.topnav .brandgrp.on:hover{background:transparent !important;border:0 !important;border-color:transparent !important;box-shadow:none !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp .brand{display:inline-flex !important;align-items:center !important;padding:0 !important;margin:0 !important;background:transparent !important;border:0 !important;box-shadow:none !important;font-size:14px !important;line-height:1.3 !important;color:#1f2733 !important;text-decoration:none !important;white-space:nowrap !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp:hover .brand,#u4h header.site-head .head-row nav.topnav .brandgrp:hover .brandmore{color:#15803d !important}',
-      '#u4h header.site-head .head-row nav.topnav .brandgrp.on .brand,#u4h header.site-head .head-row nav.topnav .brandgrp.on .brandmore{color:#fff !important;font-weight:700 !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp.on .brand,#u4h header.site-head .head-row nav.topnav .brandgrp.on .brandmore{color:#15803d !important;font-weight:700 !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmore{display:inline-flex !important;align-items:center !important;border:0 !important;background:transparent !important;box-shadow:none !important;color:#1f2733 !important;font-size:14px !important;line-height:1.3 !important;padding:0 0 0 4px !important;margin:0 !important;border-radius:0 !important;cursor:pointer !important}',
       '#u4h .site-head .navsep{color:#c6d2de !important;margin:0 4px !important}',
       '#u4h .site-head .navtoggle{display:none !important;border:0 !important;background:transparent !important;font-size:20px !important;line-height:1 !important;cursor:pointer !important;padding:4px 8px !important;margin-left:auto !important}',
