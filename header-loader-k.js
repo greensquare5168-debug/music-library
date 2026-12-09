@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261207k';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209a';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -43,6 +43,15 @@
       '#u4h .site-head .navbtn.on,#u4h .site-head .navbtn.on:hover{background:#43a047 !important;color:#fff !important;border-color:#43a047 !important;font-weight:700 !important}',
       '#u4h .site-head .navsep{color:#c6d2de !important;margin:0 4px !important}',
       '#u4h .site-head .navtoggle{display:none !important;border:0 !important;background:transparent !important;font-size:20px !important;line-height:1 !important;cursor:pointer !important;padding:4px 8px !important;margin-left:auto !important}',
+      '#u4h .site-head .brandgrp{position:relative !important;display:inline-flex !important;align-items:center !important;gap:2px !important}',
+      '#u4h .site-head .brandmore{border:0 !important;background:transparent !important;color:#64748b !important;font-size:13px !important;line-height:1 !important;padding:4px 6px !important;border-radius:6px !important;cursor:pointer !important;transition:transform .15s,background .15s}',
+      '#u4h .site-head .brandmore:hover{background:#eef7f1 !important;color:#15803d !important}',
+      '#u4h .site-head .brandmore[aria-expanded="true"]{transform:rotate(180deg) !important}',
+      '#u4h .site-head .brandmenu{position:absolute !important;left:0 !important;top:100% !important;margin-top:8px !important;background:#fff !important;border:1px solid #e3e8ee !important;border-radius:10px !important;box-shadow:0 8px 24px rgba(16,24,40,.12) !important;min-width:170px !important;padding:6px !important;z-index:10001 !important}',
+      '#u4h .site-head .brandmenu a{display:block !important;padding:9px 12px !important;border-radius:8px !important;color:#1f2733 !important;text-decoration:none !important;font-size:14px !important;white-space:nowrap !important}',
+      '#u4h .site-head .brandmenu a:hover{background:#eef7f1 !important;color:#15803d !important}',
+      '#u4h .site-head .brandmenu a.on{background:#eef7f1 !important;color:#15803d !important;font-weight:700 !important}',
+      '.sidebtns{display:none !important}',
       '@media(max-width:860px){#u4h .site-head .navtoggle{display:inline-block !important}#u4h .site-head .head-row{flex-wrap:wrap !important}#u4h .site-head .topnav{display:none !important;width:100% !important;flex-direction:column !important;align-items:stretch !important;gap:2px !important;padding:8px 0 0 !important}#u4h .site-head.nav-open .topnav{display:flex !important}#u4h .site-head .navgrp{margin-left:0 !important;width:100% !important;flex-direction:row !important;padding-top:6px !important;border-top:1px solid #eef2f6 !important;margin-top:6px !important}#u4h .site-head .navbtn{padding:10px 12px !important}}'
     ].join('\n');
     document.head.appendChild(css);
@@ -70,6 +79,33 @@
         var cur = hdr.querySelector('.topnav a[data-sec="'+sec+'"]');
         if(cur){ cur.classList.add('on'); cur.setAttribute('aria-current','page'); }
       }
+
+      /* ③-b 圖書館音樂研究所 ▾ 展開選單（2026-12-09 孝瓏：把左側兩顆按鈕收進頁眉） */
+      (function(){
+        var bm = hdr.querySelector('.brandmore');
+        var menu = hdr.querySelector('.brandmenu');
+        if(!bm || !menu) return;
+        var pth = decodeURIComponent(location.pathname);
+        var isCom = pth.indexOf('/使用公司') >= 0;
+        var isLib = !isCom && pth.indexOf('/music-library/') >= 0;
+        var links = menu.querySelectorAll('a');
+        for(var i=0;i<links.length;i++){
+          var t = (links[i].textContent||'').trim();
+          if((t === '使用公司' && isCom) || (t === '音樂圖書館' && isLib)) links[i].classList.add('on');
+        }
+        function open(v){
+          menu.hidden = !v;
+          bm.setAttribute('aria-expanded', v ? 'true' : 'false');
+        }
+        bm.addEventListener('click', function(e){
+          e.preventDefault(); e.stopPropagation();
+          open(menu.hidden);
+        });
+        document.addEventListener('click', function(e){
+          if(!bm.contains(e.target) && !menu.contains(e.target)) open(false);
+        });
+        document.addEventListener('keydown', function(e){ if(e.key === 'Escape') open(false); });
+      })();
 
       /* ④ 手機漢堡選單 */
       var tg = hdr.querySelector('.navtoggle');
