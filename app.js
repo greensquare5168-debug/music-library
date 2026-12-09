@@ -762,6 +762,13 @@ function openWin(u){
         if(location.hostname==='127.0.0.1' || location.hostname==='localhost'){
           _s.src='/_admin/inline-edit.js?local=1';
         }
+        /* ===== 2026-12-09 v108：本機編輯器會自己供應最新版編輯腳本（/admin-ie）→
+           不必等 GitHub Pages push，改了立刻生效。帶 ?v 避免快取。 ===== */
+        try{
+          if(_s.src.indexOf('/_admin/')>=0){
+            _s.src=location.protocol+'//'+location.host+'/admin-ie?t='+Date.now();
+          }
+        }catch(e){}
       }
     }catch(e){}
     /* 2026-11-27 16:06 孝瓏：「還是跳新頁了，應該直接在頁上改」
@@ -784,7 +791,14 @@ function openWin(u){
               break;
             }
           }
-          return (root||'/music-library/')+'_admin/inline-edit.js';
+          var u=(root||'/music-library/')+'_admin/inline-edit.js';
+          /* 2026-12-09 v108：本機編輯器站台 → 直接取編輯器自己供應的最新腳本（不必等 push） */
+          try{
+            if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+              u=location.protocol+'//'+location.host+'/admin-ie?t='+Date.now();
+            }
+          }catch(e){}
+          return u;
         })();
         ie.async=true;
         document.head.appendChild(ie);

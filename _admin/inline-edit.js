@@ -457,6 +457,15 @@
     } catch (e) { return false; }
   }
 
+  /* ===== 2026-12-09 v110：版本／後端徽章 =====
+     孝瓏：「為什麼都沒用」→ 之前我無法確認她瀏覽器實際跑哪一版、連哪個 port。
+     這裡直接在工具列印出「版本 ｜ 後端位址」，一眼就知道新舊。 */
+  var IE_VER = 'v112-20261209';
+  function backendOf() {
+    try { return String(LOCAL_BASE || '').replace(/^https?:\/\//, ''); } catch (e) { return '?'; }
+  }
+  window.__U4IE_VER = IE_VER;
+
   /* ---------- API ---------- */
   function post(kind, payload) {
     return fetch(LOCAL_BASE + '/save', {
@@ -571,8 +580,11 @@
   }
 
   function setMsg(t, ok) {
+    /* v110：錯誤訊息一律附上「版本／後端」，方便一眼判斷她跑的是哪一版 */
     if (!EDIT || !EDIT.msg) return;
-    EDIT.msg.textContent = t;
+    /* v110：錯誤訊息後面自動附上「版本／後端」→ 她截圖我立刻知道跑的是哪一版 */
+    var tag = ok ? '' : '  〔' + IE_VER + ' @ ' + backendOf() + '〕';
+    EDIT.msg.textContent = t + tag;
     EDIT.msg.className = 'u4ie-msg ' + (ok ? 'ok' : 'err');
   }
 
@@ -3112,7 +3124,7 @@
           /* 2026-12-07 v82：每個存檔請求最多等 45 秒，逾時視為失敗（不再一直卡「完成中…」） */
           return Promise.race([
             p.then(function (d) { return d; }, function (e) { return { error: e.message }; }),
-            new Promise(function (res) { setTimeout(function () { res({ error: '存檔逾時（45 秒）——請確認編輯器有開，或跟 U4 說' }); }, 45000); })
+            new Promise(function (res) { setTimeout(function () { res({ error: '存檔／上線等太久（2 分鐘）——請把 .editor-backups\\push.log 貼給 U4' }); }, 120000); })
           ]);
         }))
       : Promise.resolve([]);
@@ -3125,7 +3137,7 @@
         var _rel = location.pathname.replace(/^\/+/, '');
         return fetchTimeout(LOCAL_BASE + '/push', { method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rel: _rel }) }, 90000)
+          body: JSON.stringify({ rel: _rel }) }, 120000)
           .then(function (r) { return r.json(); })
           .then(function (d) {
             if (d && d.ok) return d;
@@ -3135,13 +3147,22 @@
                → /push 連線失敗先自動重試一次（多半是那一瞬間通道忙），再失敗才回報 */
             return fetchTimeout(LOCAL_BASE + '/push', { method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ rel: _rel }) }, 90000)
+              body: JSON.stringify({ rel: _rel }) }, 120000)
               .then(function (r) { return r.json(); })
               .then(function (d2) {
                 if (d2 && d2.ok) return d2;
                 throw new Error('已存檔，但上線沒成功（' + ((d2 && (d2.message || d2.error)) || '連不到編輯器') + '）→ 再按一次「完成」即可');
               }, function () {
-                throw new Error('已存檔，但上線沒成功（連不到編輯器）→ 再按一次「完成」即可');
+                /* 2026-12-09 v105：連線真的失敗時，去問本機的 /pushlog 把「為什麼」帶回來，
+                   不要再用「連不到編輯器」這種查不出病因的字眼 */
+                return fetchTimeout(LOCAL_BASE + '/pushlog', { method: 'POST' }, 8000)
+                  .then(function (r) { return r.json(); })
+                  .then(function (lg) {
+                    var tail = lg && lg.log ? String(lg.log).trim().split('\n').slice(-6).join(' ／ ') : '';
+                    throw new Error('❌ 已存檔，但推上線失敗：' + (tail || (lg && lg.remote ? 'GitHub 連線異常' : '本機 repo 沒設定遠端')) + '。詳情看 .editor-backups\push.log');
+                  }, function () {
+                    throw new Error('❌ 已存檔，但推上線失敗（本機編輯器沒回應）。請把 .editor-backups\push.log 貼給我。');
+                  });
               });
           });
       })
@@ -3172,7 +3193,7 @@
             .then(function (r) { return r.json(); })
             .then(function (d2) {
               if (d2 && d2.ok) { really = true; if (d2.reload) d0 = d2; return; }
-              throw new Error('已存檔，但推不上線' + why + '（' + ((d2 && d2.message) || '') + '）');
+              throw new Error('已存檔，但推不上線' + why + '（' + ((d2 && (d2.message || d2.error)) || '沒回應') + '）');
             });
         }
         var txt = '🚀 已上線（1–3 分鐘後官網生效）';

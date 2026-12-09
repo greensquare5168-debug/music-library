@@ -23,7 +23,13 @@ import subprocess
 import sys
 import time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, unquote
+import subprocess as _sp
+from urllib.parse import urlparse, unquote, quote
+
+# ===== 2026-12-09 v114：每次存檔/推上線都閃一個 cmd 黑窗 =====
+# 原因：Windows 上 pythonw.exe 執行 git 子程序時，會替它開一個 console 視窗。
+# 解法：所有子程序都帶 CREATE_NO_WINDOW（只在 Windows 有效，其他平台為 0）。
+_NO_WIN = 0x08000000 if sys.platform.startswith("win") else 0
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                       # …/網站demo2（git repo 根）
@@ -31,7 +37,7 @@ LIBDIR = os.path.join(ROOT, "罐頭音樂研究所")
 BACKUP_ROOT = os.path.join(ROOT, ".editor-backups")
 PORT = 8899
 ALLOWED_ORIGIN_HOSTS = ("greensquare5168-debug.github.io", "localhost", "127.0.0.1")
-SERVER_BUILD = "2026-12-07-fix10"   # 版號：/status 可確認她機器上是不是新版
+SERVER_BUILD = "2026-12-09-v115"   # 版號：/status 可確認她機器上是不是新版
 
 
 # ---------------- 共用 ----------------
@@ -97,11 +103,56 @@ def _splice_tag(html, open_pat, new_inner):
 
 
 def read(p):
-    return open(p, encoding="utf-8", errors="ignore").read()
+    # 2026-12-09 v111：有些 index.html 是 gzip 壓縮檔（伺服器回 content-encoding: gzip 但檔名是 .html）
+    # → 若偵測到 gzip 魔術數字，先解壓再交給解析器，否則整頁解析失敗（存檔就永遠失敗）
+    raw = open(p, "rb").read()
+    if raw[:2] == b"\x1f\x8b":
+        try:
+            import gzip as _gz
+            return _gz.decompress(raw).decode("utf-8", errors="ignore")
+        except Exception as e:
+            log("gzip 解壓失敗", p, e)
+    return raw.decode("utf-8", errors="ignore")
 
 
 def write(p, s):
-    open(p, "w", encoding="utf-8").write(s)
+    """2026-12-09 v111：原檔若是 gzip 壓縮（見 read()），寫回時同樣壓回 gzip，格式不變。
+       2026-12-09 v101：Windows 上檔案被別的程序（OneDrive/防毒/另一個視窗）暫鎖時
+       open(p,'w') 會直接 [WinError 32] 失敗 → 改成「先寫暫存檔、再 os.replace 換上去」，
+       並重試 5 次（每次間隔 300ms）。真的換不上去才報錯。"""
+    import tempfile
+    d = os.path.dirname(p) or "."
+    was_gz = False
+    try:
+        with open(p, "rb") as _f0:
+            was_gz = (_f0.read(2) == b"\x1f\x8b")
+    except Exception:
+        pass
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".__u4tmp_", suffix=".html")
+    try:
+        if was_gz:
+            import gzip as _gz
+            os.close(fd)
+            with _gz.open(tmp, "wb") as f:
+                f.write(s.encode("utf-8"))
+        else:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+                f.write(s)
+        last = None
+        for i in range(5):
+            try:
+                os.replace(tmp, p)
+                return
+            except OSError as e:
+                last = e
+                time.sleep(0.3)
+        raise last
+    finally:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except Exception:
+            pass
 
 
 def backup(paths):
@@ -111,7 +162,17 @@ def backup(paths):
     os.makedirs(d, exist_ok=True)
     for p in paths:
         if os.path.exists(p):
-            shutil.copy2(p, os.path.join(d, os.path.basename(p)))
+            dst = os.path.join(d, os.path.basename(p))
+            try:
+                shutil.copy2(p, dst)
+            except OSError as e:
+                # 2026-12-09：備份失敗不該擋存檔（原檔還在，等一下下再試一次就好）
+                log("備份略過（檔案被鎖）", p, e)
+                try:
+                    time.sleep(0.3)
+                    shutil.copy2(p, dst)
+                except OSError:
+                    pass
     return d
 
 
@@ -127,9 +188,13 @@ def _git_env():
     return env
 
 
+_GIT_TMO = [20]   # v107：git 整體上限（秒）；推上線另用短上限，避免把「完成」拖到 45 秒逾時
+
+
 def git(*args):
+    kw = {"creationflags": _NO_WIN} if _NO_WIN else {}
     return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True,
-                          text=True, env=_git_env(), timeout=180)
+                          text=True, env=_git_env(), timeout=_GIT_TMO[0], **kw)
 
 
 def git_commit(msg):
@@ -143,8 +208,19 @@ def git_commit(msg):
                 log("清除殘留 index.lock（%.0f 秒前）" % age)
     except Exception:
         pass
+    # 2026-12-09 v105：身分沒設好時 commit 一定失敗（她電腦就是這樣）→ 用 -c 帶身分，
+    # 不動全域設定、不需要管理員權限；順手寫一次 repo 內的 .git/config 讓之後也穩
+    try:
+        if not git("config", "user.email").stdout.strip():
+            git("config", "user.email", "editor@music-library.local")
+        if not git("config", "user.name").stdout.strip():
+            git("config", "user.name", "音樂圖書館編輯器")
+    except Exception:
+        pass
     git("add", "-A")
-    r = git("commit", "-q", "-m", msg)
+    r = git("-c", "user.email=editor@music-library.local",
+            "-c", "user.name=音樂圖書館編輯器",
+            "commit", "-q", "-m", msg)
     if r.returncode != 0 and "nothing to commit" not in (r.stdout + r.stderr):
         log("git commit 失敗:", (r.stderr or r.stdout).strip()[:200])
         return ""
@@ -153,12 +229,45 @@ def git_commit(msg):
     return h + (" (未推送)" if dirty == "" else "")
 
 
+def _plog(*a):
+    """推上線的逐步記錄（她要貼給我看 / 我遠端排查用）"""
+    try:
+        os.makedirs(BACKUP_ROOT, exist_ok=True)
+        with open(os.path.join(BACKUP_ROOT, "push.log"), "a", encoding="utf-8", errors="replace") as f:
+            f.write(time.strftime("%m-%d %H:%M:%S ") + " ".join(str(x) for x in a) + "\n")
+    except Exception:
+        pass
+
+
 def git_push():
+    _GIT_TMO[0] = 5
+    _plog("=== push 開始 build=%s" % SERVER_BUILD)
+    _plog("remote:", git("remote", "-v").stdout.strip()[:200])
+    # v107：GitHub 連不上／要登入時，git push 會卡到逾時 → 先花最多 5 秒確認連得到，
+    # 連不到就立刻回報（不再讓「完成」卡 45 秒變「存檔逾時」）
+    try:
+        rp = git("ls-remote", "origin", "HEAD")
+        if rp.returncode != 0:
+            lowp = (rp.stdout + rp.stderr).lower()
+            if "does not appear" in lowp or "not found" in lowp:
+                return False, "這台電腦的網站資料夾沒有設定 GitHub 遠端（origin）→ 請跟 U4 說"
+            if "could not read username" in lowp or "authentication" in lowp or "permission denied" in lowp:
+                return False, "GitHub 登入失效（要重新登入一次）→ 請跟 U4 說"
+            if "could not resolve host" in lowp or "timed out" in lowp or "connection" in lowp:
+                return False, "連不到 GitHub（網路／防火牆）→ 請確認網路後再試"
+            return False, "連不到 GitHub：" + (rp.stdout + rp.stderr).strip()[:200]
+    except subprocess.TimeoutExpired:
+        return False, "連到 GitHub 超過 5 秒沒回應（網路不通）→ 請確認網路後再試"
+    _GIT_TMO[0] = 40
     try:
         r = git("push", "origin", "HEAD:master")
     except subprocess.TimeoutExpired:
-        return False, "推播逾時（3 分鐘）——請檢查網路，或重新設定 GitHub 登入"
+        _GIT_TMO[0] = 20
+        return False, "推播逾時（40 秒）——請檢查網路，或重新設定 GitHub 登入"
+    finally:
+        _GIT_TMO[0] = 20
     out = (r.stdout + r.stderr).strip()
+    _plog("push rc=%s" % r.returncode, out[-300:].replace("\n", " | "))
     if r.returncode == 0:
         return True, out[-400:]
     low = out.lower()
@@ -166,9 +275,47 @@ def git_push():
         return False, "這台電腦還沒設定 GitHub 登入（無法自動推上線）→ 請跟 U4 說，我給妳一次性登入設定"
     if "user cancelled dialog" in low or "no such device" in low:
         return False, "GitHub 登入視窗被取消／無法跳出 → 請跟 U4 說，我幫妳重設登入"
-    if "rejected" in low and "fetch first" in low:
-        return False, "線上版本比這台電腦新（被別的地方更新過）→ 請跟 U4 說，我幫妳合併後再推"
+    if "rejected" in low and ("fetch first" in low or "non-fast-forward" in low):
+        # 2026-12-09 v103：非快轉（她電腦落後線上）→ 自動 rebase 再推一次，不必等她找人
+        ok2, msg2 = git_auto_rebase_and_push()
+        if ok2:
+            return True, msg2
+        return False, "線上版本比這台電腦新，自動合併沒成功：" + msg2
     return False, out[-400:]
+
+
+def git_auto_rebase_and_push():
+    """線上比本機新（non-fast-forward）時的自我修復：
+       ① 先提交本機未提交變更（保險）② fetch ③ rebase 到 origin/master
+       ④ 衝突就 abort 回原狀並回報 ⑤ 成功再推一次"""
+    try:
+        if git("status", "--porcelain").stdout.strip():
+            git_commit("editor: 推上線前自動暫存")
+        _plog("rebase 開始 origin/master")
+        git("fetch", "origin", "master")
+        import shutil as _sh
+        for _b in ("rebase-merge", "rebase-apply"):
+            _p = os.path.join(ROOT, ".git", _b)
+            if os.path.isdir(_p):
+                _sh.rmtree(_p, ignore_errors=True)
+                log("清除殘留 rebase 狀態", _b)
+        rb = git("-c", "rebase.autoStash=true",
+                 "-c", "user.name=music-library-editor",
+                 "-c", "user.email=editor@music-library.local",
+                 "rebase", "origin/master")
+        _plog("rebase rc=%s" % rb.returncode, (rb.stdout + rb.stderr).strip()[-300:].replace("\n", " | "))
+        if rb.returncode != 0:
+            git("rebase", "--abort")
+            return False, (rb.stdout + rb.stderr).strip()[-300:]
+        r = git("push", "origin", "HEAD:master")
+        _plog("rebase 後 push rc=%s" % r.returncode, (r.stdout + r.stderr).strip()[-300:].replace("\n", " | "))
+        if r.returncode == 0:
+            return True, "（線上比本機新，已自動合併後推上去）"
+        return False, (r.stdout + r.stderr).strip()[-300:]
+    except subprocess.TimeoutExpired:
+        return False, "自動合併逾時"
+    except Exception as e:
+        return False, str(e)
 
 
 # ---------------- 套用（沿用 editor_relay 的規則） ----------------
@@ -744,6 +891,15 @@ class H(BaseHTTPRequestHandler):
 
     def _serve_file(self, path):
         rel = unquote(path.lstrip("/"))
+        if rel in ("罐頭音樂研究所", "罐頭音樂研究所/"):
+            # 2026-12-09：這個資料夾沒有 index.html，但清單頁（含 ?local=1）要當轉運站 →
+            # 第一次進來就自動跳「圖書館音樂」單元頁，讓她一按 ?local=1 就能開始編輯
+            self.send_response(302)
+            self.send_header("Location", quote("/罐頭音樂研究所/圖書館音樂/") + "?local=1")
+            self.send_header("Cache-Control", "no-store")
+            self._cors()
+            self.end_headers()
+            return
         if not rel:
             # 2026-12-01 修：首頁 / 沒有 index.html（站根目錄無首頁）→ 列「罐頭音樂研究所」目錄清單
             rel = "罐頭音樂研究所"
@@ -773,10 +929,10 @@ class H(BaseHTTPRequestHandler):
                         "/" + href.lstrip("/"), _esc(n), "/" if isdir else ""))
                 html = ("<!doctype html><meta charset='utf-8'>"
                         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                        "<title>/%s/</title>"
+                        "<title>%s</title>"
                         "<style>body{font:16px/1.7 -apple-system,'Microsoft JhengHei',sans-serif;"
                         "margin:40px;max-width:760px}li{margin:4px 0}a{color:#1a5fb4}</style>"
-                        "<h2>/%s/</h2><p><a href='/'>← 回上一層</a></p><ul>%s</ul>"
+                        "<h2>%s</h2><p><a href='/'>← 回上一層</a></p><ul>%s</ul>"
                         ) % (_esc(rel), _esc(rel), "".join(items) or "<li>（空目錄）</li>")
                 body = html.encode("utf-8")
                 self.send_response(200)
@@ -805,6 +961,10 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")   # 2026-12-01：修掉跨來源被擋
+        # 2026-12-09 v112：檔案本身是 gzip（魔術 1f 8b）卻送 text/html → 瀏覽器當亂碼，
+        # 頁面變空白（她的情境）。送對 encoding。
+        if body[:2] == b"\x1f\x8b" and (ctype or "").startswith("text/"):
+            self.send_header("Content-Encoding", "gzip")
         self.end_headers()
         try:
             self.wfile.write(body)
@@ -825,6 +985,24 @@ class H(BaseHTTPRequestHandler):
             por = git("status", "--porcelain").stdout.strip()
             return self._json(200, {"ok": True, "app": "u4-local-editor", "repo": ROOT,
                                     "head": h, "uncommitted": len(por.splitlines())})
+        if path == "/admin-ie":
+            # v108：就地編輯腳本由本機編輯器供應（GET），不必等 GitHub Pages
+            try:
+                # 2026-12-09 v113：本機服務直接供應我這邊「最新版」腳本，不依賴她 repo 裡那份舊檔
+                cands = [os.path.join(HERE, "inline-edit.js"),
+                         os.path.join(ROOT, "_admin", "inline-edit.js")]
+                p = next((c for c in cands if os.path.isfile(c)), cands[-1])
+                body_ = open(p, "rb").read()
+            except Exception as e:
+                return self._json(500, {"ok": False, "error": str(e)})
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(body_)))
+            self.send_header("Cache-Control", "no-store")
+            self._cors()
+            self.end_headers()
+            self.wfile.write(body_)
+            return
         return self._serve_file(path)
 
     def do_POST(self):
@@ -854,10 +1032,27 @@ class H(BaseHTTPRequestHandler):
             # → 推完回傳 reload 網址，前端整頁重新載入＝回到純預覽（不靠前端清 DOM）
             ok, msg = git_push()
             if not ok:
-                return self._json(500, {"ok": False, "message": "推不上去：" + msg})
+                # 2026-12-09 v104：回 200 + ok:false（不要 500）→ 前端能正常讀到原因，
+                # 不會因瀏覽器把 500 連線收掉而只顯示「連不到編輯器」
+                return self._json(200, {"ok": False,
+                                        "message": "推不上去：" + str(msg)[-300:]})
             return self._json(200, {"ok": True, "message": "已推上線（1–3 分鐘後官網生效）",
                                     "reload": self._page_url(body.get("rel") or "")
                                               or self._page_url(self._rel_from_referer())})
+
+        if path == "/pushlog":
+            # 2026-12-09 v105：讓頁面直接看得到「推上線到底卡在哪」
+            try:
+                lg = os.path.join(BACKUP_ROOT, "push.log")
+                txt = open(lg, encoding="utf-8", errors="replace").read()[-4000:] if os.path.exists(lg) else "（還沒有記錄）"
+            except Exception as e:
+                txt = "讀不到 push.log：" + str(e)
+            st = git("status", "--porcelain").stdout.strip()
+            rb = git("rev-list", "--count", "origin/master..HEAD").stdout.strip()
+            rem = git("remote", "-v").stdout.strip()
+            return self._json(200, {"ok": True, "build": SERVER_BUILD, "repo": ROOT,
+                                    "remote": rem, "dirty": len([x for x in st.splitlines() if x.strip()]),
+                                    "unpushed": int(rb or 0), "log": txt})
 
         if path != "/save":
             return self._json(404, {"ok": False, "error": "not found"})
@@ -918,6 +1113,82 @@ APPLY = {
 }
 
 
+def _run_cmd(cmd):
+    """v106 一鍵診斷：把「推上線到底卡在哪」一次查清楚"""
+    L = []
+    def sec(t):
+        L.append("\n===== " + t + " =====")
+
+    sec("環境")
+    L.append("build: " + SERVER_BUILD)
+    L.append("python: " + sys.version.split()[0])
+    L.append("repo: " + ROOT)
+    sec("remote（有沒有設定 GitHub）")
+    L.append(git("remote", "-v").stdout.strip() or "（沒有遠端！）")
+    sec("git 身分")
+    L.append("user.name = " + (git("config", "user.name").stdout.strip() or "（空）"))
+    L.append("user.email = " + (git("config", "user.email").stdout.strip() or "（空）"))
+    sec("本機狀態")
+    L.append(git("status", "-sb").stdout.strip()[:1500])
+    L.append("未推送 commit 數: " + (git("rev-list", "--count", "origin/master..HEAD").stdout.strip() or "（無 origin，算不出）"))
+    sec("分支")
+    L.append(git("branch", "-vv").stdout.strip()[:800])
+    sec("憑證輔助（GCM）")
+    L.append(git("config", "--get-all", "credential.helper").stdout.strip() or "（無）")
+    sec("連得到 GitHub 嗎（git ls-remote，20 秒上限）")
+    try:
+        r = subprocess.run(["git", "ls-remote", "origin", "HEAD"], cwd=ROOT,
+                           capture_output=True, text=True, env=_git_env(), timeout=20,
+                           **({"creationflags": _NO_WIN} if _NO_WIN else {}))
+        L.append("rc=%s" % r.returncode)
+        L.append((r.stdout + r.stderr).strip()[:800] or "（無輸出）")
+    except Exception as e:
+        L.append("ls-remote 失敗: " + str(e))
+    if cmd in ("push", "autopull"):
+        sec("fetch（30 秒上限）")
+        try:
+            r = subprocess.run(["git", "fetch", "origin", "master"], cwd=ROOT,
+                               capture_output=True, text=True, env=_git_env(), timeout=30,
+                               **({"creationflags": _NO_WIN} if _NO_WIN else {}))
+            L.append("rc=%s %s" % (r.returncode, (r.stdout + r.stderr).strip()[:600]))
+        except Exception as e:
+            L.append("fetch 失敗: " + str(e))
+    if cmd == "push":
+        sec("實際推一次")
+        ok, msg = git_push()
+        L.append("ok=%s %s" % (ok, msg))
+    if cmd == "autopull":
+        sec("收下線上最新版（不覆蓋她的修改）")
+        if git("status", "--porcelain").stdout.strip():
+            L.append("本機有未存變更，先 commit: " + str(git_commit("editor: 診斷前暫存")))
+        try:
+            r = subprocess.run(["git", "-c", "user.email=editor@music-library.local",
+                                "-c", "user.name=音樂圖書館編輯器",
+                                "pull", "--rebase", "--autostash", "origin", "master"],
+                               cwd=ROOT, capture_output=True, text=True, env=_git_env(), timeout=90,
+                               **({"creationflags": _NO_WIN} if _NO_WIN else {}))
+            L.append("rc=%s %s" % (r.returncode, (r.stdout + r.stderr).strip()[:1000]))
+            if r.returncode != 0:
+                subprocess.run(["git", "rebase", "--abort"], cwd=ROOT, capture_output=True, text=True,
+                               **({"creationflags": _NO_WIN} if _NO_WIN else {}))
+                L.append("已 abort，回到原狀")
+        except Exception as e:
+            L.append("pull 失敗: " + str(e))
+    sec("push.log 最後 30 行")
+    try:
+        p = os.path.join(BACKUP_ROOT, "push.log")
+        L.append("\n".join(open(p, encoding="utf-8", errors="replace").read().splitlines()[-30:]) if os.path.exists(p) else "（沒有 push.log）")
+    except Exception as e:
+        L.append(str(e))
+    sec("伺服器 log 最後 20 行")
+    try:
+        _lp = os.path.join(BACKUP_ROOT, "server.log")
+        L.append("\n".join(open(_lp, encoding="utf-8", errors="replace").read().splitlines()[-20:]) if os.path.exists(_lp) else "（沒有 server.log）")
+    except Exception as e:
+        L.append(str(e))
+    return "\n".join(L)
+
+
 def _selftest():
     """啟動自檢：分派表每個 handler 都要存在且可呼叫（防再被誤刪）"""
     missing = [k for k, v in APPLY.items() if not callable(v)]
@@ -931,10 +1202,27 @@ def _selftest():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=PORT)
+    ap.add_argument("--cmd", default="", help="v106：一鍵診斷（pushlog / push / state / autopull）")
+    ap.add_argument("--out", default="", help="v106：診斷結果寫到這個檔案")
     a = ap.parse_args()
     if not os.path.isdir(LIBDIR):
         raise SystemExit("找不到網站資料夾：%s\n（請確認這個腳本放在 網站demo2/bin/ 裡）" % LIBDIR)
     _selftest()   # 2026-12-06：分派表自檢（APPLY 曾被誤刪 → 存檔直接炸）
+    if a.cmd:
+        # 2026-12-09 v106：不開伺服器，只跑一次診斷 → 結果同時寫檔（她只要把檔貼給我就好）
+        try:
+            res = _run_cmd(a.cmd)
+        except Exception as e:
+            res = "診斷失敗：" + str(e)
+        out = a.out or os.path.join(BACKUP_ROOT, "diag_%s.txt" % a.cmd)
+        try:
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with open(out, "w", encoding="utf-8", errors="replace") as f:
+                f.write(res)
+        except Exception:
+            pass
+        print(res)
+        return 0
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     print("=" * 56)
     print(" 🎵 網站編輯器已在你的電腦上啟動（只有這台電腦連得到）")
