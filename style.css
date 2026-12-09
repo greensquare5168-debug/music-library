@@ -1937,6 +1937,11 @@ body .sidebtns .navbtn.on{
   background:var(--link) !important;color:#fff !important;border:1px solid var(--link) !important;
   font-weight:700 !important;box-shadow:0 2px 8px rgba(26,127,55,.25) !important}
 #u4-sidebtns .navbtn.on{background:#1a7f37 !important}
+/* 2026-12-09 21:35 孝瓏：「遊戲機」碰到游標會出現陰影 → 左側按鈕 hover 一律去陰影（含 on 態） */
+#u4-sidebtns .navbtn:hover,
+body .sidebtns .navbtn:hover,
+#u4-sidebtns .navbtn.on:hover,
+body .sidebtns .navbtn.on:hover{box-shadow:none !important}
 .navsep{display:inline-flex !important;align-items:center;justify-content:center;align-self:center;
   height:18px !important;width:1px !important;margin:0 9px !important;padding:0 !important;
   background:#c3ccd8 !important;color:transparent !important;font-size:0 !important;line-height:0 !important;
