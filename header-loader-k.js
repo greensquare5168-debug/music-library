@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209h';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209i';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -41,7 +41,9 @@
       '#u4h .site-head .head-row .site-name:hover{background:transparent !important;box-shadow:none !important}',
       '#u4h .site-head .brandgrp{background:transparent !important;border:0 !important;box-shadow:none !important}',
       '#u4h .site-head .brandmore:hover{background:transparent !important;box-shadow:none !important;color:#15803d !important}',
-      '#u4h .site-head .navbtn,#u4h .site-head .navbtn:hover,#u4h .site-head .navbtn:focus,#u4h .site-head .navbtn.on{box-shadow:none !important;border:0 !important;background:transparent !important;outline:0 !important}',
+      '#u4h .site-head .navbtn,#u4h .site-head .navbtn:hover,#u4h .site-head .navbtn:focus,#u4h .site-head .navbtn:active,#u4h .site-head .navbtn.on,#u4h .site-head .navbtn.on:hover{box-shadow:none !important;border:0 !important;border-width:0 !important;background:transparent !important;background-color:transparent !important;outline:0 !important;border-radius:0 !important}',
+      '#u4h .site-head .navbtn:hover{color:#15803d !important;text-decoration:none !important}',
+      '#u4h .site-head .navbtn.on{color:#15803d !important;font-weight:700 !important}',
       '#u4h .site-head .navbtn.on{color:#15803d !important;font-weight:700 !important;background:transparent !important;border:0 !important;box-shadow:none !important}',
       '#u4h .site-head>.wrap{max-width:none !important;padding:0 14px !important}',
       '#u4h .site-head .brandmissing{}',
