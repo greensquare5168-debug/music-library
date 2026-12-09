@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209zf';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209zg';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -57,6 +57,9 @@
       '#u4h header.site-head .head-row .site-name,#u4h header.site-head .head-row .site-name:hover,#u4h header.site-head .head-row .site-name:focus,#u4h header.site-head .head-row .site-name:active,#u4h header.site-head .head-row .site-name:visited{text-shadow:none !important;box-shadow:none !important;background:transparent !important;background-image:none !important;border:0 none !important;outline:0 !important;text-decoration:none !important;opacity:1 !important}',
       /* 2026-12-09 20:31 孝瓏：知識平台網滑過不變色（保持原色），其他按鈕才變綠 */
       '#u4h header.site-head .head-row .site-name:hover,#u4h header.site-head .head-row .site-name:focus,#u4h header.site-head .head-row .site-name:active,#u4h header.site-head .head-row .site-name:visited,#u4h header.site-head .head-row>a.site-name:hover,#u4h header.site-head .head-row>a.site-name:focus,#u4h header.site-head .head-row>a.site-name:active{color:#0f1720 !important;background:transparent !important;box-shadow:none !important;text-shadow:none !important;border:0 !important;text-decoration:none !important;opacity:1 !important}',
+      /* 2026-12-09 21:50 孝瓏：登入後的名字 ▾ hover 不要「灰色底＋框」（帶框的綠底 pill 一律 flatten） */
+      '#u4h header.site-head .head-row .authchip .userbtn:hover{background:transparent !important;background-color:transparent !important;border:0 none !important;box-shadow:none !important;color:#15803d !important}',
+      '#u4h header.site-head .head-row .authchip .userbtn .uname,#u4h header.site-head .head-row .authchip .userbtn .ucaret{color:inherit !important}',
       /* 2026-12-09 20:30 孝瓏：登入後「名字 ▾」也不要任何陰影/底色/框（含 hover 全狀態） */
       '#u4h header.site-head .head-row .authchip,#u4h header.site-head .head-row .authchip .userbtn,#u4h header.site-head .head-row .authchip .userbtn .uname,#u4h header.site-head .head-row .authchip .userbtn .ucaret,#u4h header.site-head .head-row .authchip .userbtn:hover,#u4h header.site-head .head-row .authchip .userbtn:focus,#u4h header.site-head .head-row .authchip .userbtn:active{text-shadow:none !important;box-shadow:none !important;background:transparent !important;background-color:transparent !important;background-image:none !important;border:0 none !important;outline:0 !important;text-decoration:none !important;opacity:1 !important;border-radius:0 !important}',
       '#u4h header.site-head .head-row .authchip .userbtn:hover,#u4h header.site-head .head-row .authchip .userbtn:hover .uname,#u4h header.site-head .head-row .authchip .userbtn:hover .ucaret{color:#15803d !important}',
