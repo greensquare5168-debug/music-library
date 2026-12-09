@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261207j';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209m';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -34,16 +34,57 @@
     css.textContent=[
       '#u4h .site-head{background:#fff !important;border-bottom:1px solid #e3ecf3 !important;padding:14px 0 !important;position:fixed !important;top:0 !important;left:0 !important;right:0 !important;z-index:9999 !important;margin:0 !important;box-shadow:0 1px 0 rgba(16,24,40,.06) !important}',
       '#u4h .site-head .head-row{display:flex !important;align-items:center !important;gap:10px !important;flex-wrap:nowrap !important}',
-      '#u4h .site-head .site-name{font-weight:700 !important;font-size:15px !important;color:#0f1720 !important;text-decoration:none !important;margin-right:6px !important;white-space:nowrap !important}',
-      '#u4h .site-head .brand{font-size:15px !important;color:#0f1720 !important;text-decoration:none !important;white-space:nowrap !important;margin-left:6px !important}',
+      /* 2026-12-09 16:54 孝瓏：圖書館音樂研究所不要加框；滑過任何選單也不要有陰影 */
+      '#u4h .site-head .head-row>div>a.brand,#u4h head.site-head .head-row>div>a.brand,#u4h .site-head .head-row>div .brand{background:transparent !important;border:0 !important;border-width:0 !important;box-shadow:none !important;border-radius:0 !important;padding:0 !important;outline:0 !important}',
+      '#u4h .site-head .head-row>div>a.brand:hover,#u4h .site-head .head-row>div>a.brand:focus,#u4h .site-head .head-row>div>a.brand:active{background:transparent !important;border:0 !important;box-shadow:none !important;outline:0 !important}',
+      '#u4h .site-head .head-row>div>a.brand:hover,#u4h .site-head .head-row>div>a.brand:focus{background:transparent !important;border:0 !important;box-shadow:none !important;text-decoration:none !important;color:#15803d !important}',
+      '#u4h .site-head .head-row .site-name:hover{background:transparent !important;box-shadow:none !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmore:hover{background:transparent !important;box-shadow:none !important;color:#15803d !important}',
+      /* 用「#u4h header.site-head ... nav.topnav a.navbtn」四層特異度壓過 style.css 的 .site-head .head-row>nav... 規則 */
+      '#u4h header.site-head .head-row nav.topnav a.navbtn,#u4h header.site-head .head-row nav.topnav a.navbtn:hover,#u4h header.site-head .head-row nav.topnav a.navbtn:focus,#u4h header.site-head .head-row nav.topnav a.navbtn:active,#u4h header.site-head .head-row nav.topnav a.navbtn.on,#u4h header.site-head .head-row nav.topnav a.navbtn.on:hover,#u4h header.site-head .head-row nav.topnav a.navbtn.current,#u4h header.site-head .head-row nav.topnav a.navbtn.u4-nav-cur{background:none !important;background-color:transparent !important;background-image:none !important;border:0 none !important;box-shadow:none !important;outline:0 !important;border-radius:0 !important;text-decoration:none !important}',
+      '#u4h header.site-head .head-row nav.topnav a.navbtn:hover,#u4h header.site-head .head-row nav.topnav a.navbtn:focus{color:#15803d !important}',
+      '#u4h header.site-head .head-row nav.topnav a.navbtn.on{color:#15803d !important;font-weight:700 !important}',
+      '#u4h .site-head .navbtn:hover{color:#15803d !important;text-decoration:none !important}',
+      '#u4h .site-head .navbtn.on{color:#15803d !important;font-weight:700 !important}',
+      '#u4h .site-head .navbtn.on{color:#15803d !important;font-weight:700 !important;background:transparent !important;border:0 !important;box-shadow:none !important}',
+      '#u4h .site-head>.wrap{max-width:none !important;padding:0 14px !important}',
+      '#u4h .site-head .brandmissing{}',
+      '#u4h .site-head .site-name{font-weight:800 !important;font-size:17px !important;letter-spacing:.3px !important;color:#0f1720 !important;text-decoration:none !important;margin:0 4px 0 0 !important;white-space:nowrap !important}',
+      '#u4h .site-head .brand{font-size:15px !important;color:#1f2733 !important;text-decoration:none !important;white-space:nowrap !important;margin-left:2px !important}',
       '#u4h .site-head .topnav{display:flex !important;align-items:center !important;gap:4px !important;margin:0 !important;padding:0 !important}',
       '#u4h .site-head .navgrp{margin-left:auto !important}',
       '#u4h .site-head .navbtn{display:inline-flex !important;align-items:center !important;padding:7px 12px !important;border-radius:9px !important;font-size:14px !important;line-height:1.3 !important;color:#1f2733 !important;text-decoration:none !important;background:transparent !important;border:1px solid transparent !important;white-space:nowrap !important;box-sizing:border-box !important}',
       '#u4h .site-head .navbtn:hover{background:#eef7f1 !important;color:#15803d !important;text-decoration:none !important}',
       '#u4h .site-head .navbtn.on,#u4h .site-head .navbtn.on:hover{background:#43a047 !important;color:#fff !important;border-color:#43a047 !important;font-weight:700 !important}',
+      /* 2026-12-09 17:15 孝瓏：圖書館音樂研究所按鈕格式要跟語言學習區（.navbtn）完全一樣 → 整顆當 navbtn 做 */
+      '#u4h header.site-head .head-row nav.topnav .brandgrp{display:inline-flex !important;align-items:center !important;gap:0 !important;position:relative !important;padding:7px 12px !important;border-radius:9px !important;border:1px solid transparent !important;background:transparent !important;box-shadow:none !important;box-sizing:border-box !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp:hover{background:#eef7f1 !important;border-color:transparent !important;box-shadow:none !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp.on,#u4h header.site-head .head-row nav.topnav .brandgrp.on:hover{background:#43a047 !important;border-color:#43a047 !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp .brand{display:inline-flex !important;align-items:center !important;padding:0 !important;margin:0 !important;background:transparent !important;border:0 !important;box-shadow:none !important;font-size:14px !important;line-height:1.3 !important;color:#1f2733 !important;text-decoration:none !important;white-space:nowrap !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp:hover .brand,#u4h header.site-head .head-row nav.topnav .brandgrp:hover .brandmore{color:#15803d !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp.on .brand,#u4h header.site-head .head-row nav.topnav .brandgrp.on .brandmore{color:#fff !important;font-weight:700 !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmore{display:inline-flex !important;align-items:center !important;border:0 !important;background:transparent !important;box-shadow:none !important;color:#1f2733 !important;font-size:14px !important;line-height:1.3 !important;padding:0 0 0 4px !important;margin:0 !important;border-radius:0 !important;cursor:pointer !important}',
       '#u4h .site-head .navsep{color:#c6d2de !important;margin:0 4px !important}',
       '#u4h .site-head .navtoggle{display:none !important;border:0 !important;background:transparent !important;font-size:20px !important;line-height:1 !important;cursor:pointer !important;padding:4px 8px !important;margin-left:auto !important}',
-      '@media(max-width:860px){#u4h .site-head .navtoggle{display:inline-block !important}#u4h .site-head .head-row{flex-wrap:wrap !important}#u4h .site-head .topnav{display:none !important;width:100% !important;flex-direction:column !important;align-items:stretch !important;gap:2px !important;padding:8px 0 0 !important}#u4h .site-head.nav-open .topnav{display:flex !important}#u4h .site-head .navgrp{margin-left:0 !important;width:100% !important;flex-direction:row !important;padding-top:6px !important;border-top:1px solid #eef2f6 !important;margin-top:6px !important}#u4h .site-head .navbtn{padding:10px 12px !important}}'
+      '#u4h .site-head .brandmenu{position:absolute !important;left:0 !important;top:100% !important;margin-top:8px !important;background:#fff !important;border:1px solid #e3e8ee !important;border-radius:10px !important;box-shadow:0 8px 24px rgba(16,24,40,.12) !important;min-width:170px !important;padding:6px !important;z-index:10001 !important}',
+      '#u4h .site-head .brandmenu a{display:block !important;padding:9px 12px !important;border-radius:8px !important;color:#1f2733 !important;text-decoration:none !important;font-size:14px !important;white-space:nowrap !important}',
+      '#u4h .site-head .brandmenu a:hover{background:#eef7f1 !important;color:#15803d !important}',
+      '#u4h .site-head .brandmenu a.on{background:#eef7f1 !important;color:#15803d !important;font-weight:700 !important}',
+      /* ===== 2026-12-09 頁眉改版：作廢 style.css 內 12/02–12/03 那批絕對定位/order/margin 微調補丁
+         （它們把「知識平台網」強制拉最左、品牌 div 中間置中、並用 24.5px margin 硬湊座標 → 與新結構打架）
+         全部改由 #u4h 前綴的乾淨 flex 流排版接管 */
+      '#u4h .site-head{padding:0 !important}',
+      '#u4h .site-head>.wrap{max-width:none !important;padding:0 14px !important}',
+      '#u4h .site-head .head-row{position:static !important;display:flex !important;flex-wrap:nowrap !important;align-items:center !important;justify-content:flex-start !important;gap:0 !important;min-height:0 !important;height:auto !important;padding:14px 0 12px !important;margin:0 !important}',
+      '#u4h .site-head .head-row::before{display:none !important;content:none !important;height:0 !important}',
+      '#u4h .site-head .head-row>div{position:static !important;left:auto !important;right:auto !important;top:auto !important;transform:none !important;margin:0 !important;padding:0 !important;height:auto !important;z-index:auto !important;display:flex !important;align-items:center !important;order:initial !important}',
+      '#u4h .site-head .head-row>nav.topnav:not(.navgrp){position:static !important;left:auto !important;right:auto !important;top:auto !important;transform:none !important;margin:0 0 0 18px !important;height:auto !important;z-index:auto !important;order:initial !important;align-self:center !important}',
+      '#u4h .site-head .head-row>nav.topnav.navgrp{position:static !important;left:auto !important;right:auto !important;top:auto !important;transform:none !important;margin:0 0 0 auto !important;align-self:center !important}',
+      '#u4h .site-head .head-row .site-name{position:static !important;left:auto !important;top:auto !important;transform:none !important;order:initial !important;display:inline-flex !important;align-items:center !important;height:auto !important;line-height:1.3 !important;margin:0 10px 0 0 !important;padding:0 !important;font-size:17px !important;font-weight:800 !important;letter-spacing:.3px !important;color:#0f1720 !important;white-space:nowrap !important;z-index:auto !important}',
+      /* 手機版（≤860px）：知識平台網＋圖書館音樂研究所 ▾ 同一行，漢堡留在最右不換行 */
+      '@media(max-width:860px){#u4h .site-head .head-row{flex-wrap:nowrap !important;gap:0 !important;padding:12px 0 !important}#u4h .site-head .head-row>div{flex:1 1 auto !important;min-width:0 !important;flex-wrap:nowrap !important}#u4h .site-head .head-row .site-name{font-size:15px !important;margin:0 8px 0 0 !important}#u4h .site-head .head-row>div>a.brand{font-size:13px !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;max-width:150px !important}#u4h .site-head .navtoggle{display:inline-block !important;position:static !important;left:auto !important;top:auto !important;width:auto !important;height:auto !important;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;margin-left:8px !important;flex:0 0 auto !important;font-size:20px !important;padding:4px 8px !important}#u4h .site-head .topnav{order:9 !important}}',
+      '.sidebtns{display:none !important}',
+      '@media(max-width:860px){#u4h .site-head .navtoggle{display:inline-block !important}#u4h .site-head .head-row{flex-wrap:wrap !important}#u4h header.site-head .head-row nav.topnav .brandgrp{display:flex !important;align-items:center !important;justify-content:flex-start !important;width:100% !important;padding:10px 12px !important;border-radius:9px !important}#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu{position:static !important;width:100% !important;margin-top:6px !important;box-shadow:none !important;border:0 !important}#u4h .site-head .topnav{display:none !important;width:100% !important;flex-direction:column !important;align-items:stretch !important;gap:2px !important;padding:8px 0 0 !important}#u4h .site-head.nav-open .topnav{display:flex !important}#u4h .site-head .navgrp{margin-left:0 !important;width:100% !important;flex-direction:row !important;padding-top:6px !important;border-top:1px solid #eef2f6 !important;margin-top:6px !important}#u4h .site-head .navbtn{padding:10px 12px !important}}'
     ].join('\n');
     document.head.appendChild(css);
   }
@@ -67,9 +108,37 @@
         else if(p.indexOf('/music-library/') >= 0) sec = 'lib';
       }
       if(sec){
-        var cur = hdr.querySelector('.topnav a[data-sec="'+sec+'"]');
+        var cur = hdr.querySelector('.topnav a[data-sec="'+sec+'"]')
+                || hdr.querySelector('.topnav .brandgrp[data-sec="'+sec+'"]');
         if(cur){ cur.classList.add('on'); cur.setAttribute('aria-current','page'); }
       }
+
+      /* ③-b 圖書館音樂研究所 ▾ 展開選單（2026-12-09 孝瓏：把左側兩顆按鈕收進頁眉） */
+      (function(){
+        var bm = hdr.querySelector('.brandmore');
+        var menu = hdr.querySelector('.brandmenu');
+        if(!bm || !menu) return;
+        var pth = decodeURIComponent(location.pathname);
+        var isCom = pth.indexOf('/使用公司') >= 0;
+        var isLib = !isCom && pth.indexOf('/music-library/') >= 0;
+        var links = menu.querySelectorAll('a');
+        for(var i=0;i<links.length;i++){
+          var t = (links[i].textContent||'').trim();
+          if((t === '使用公司' && isCom) || (t === '音樂圖書館' && isLib)) links[i].classList.add('on');
+        }
+        function open(v){
+          menu.hidden = !v;
+          bm.setAttribute('aria-expanded', v ? 'true' : 'false');
+        }
+        bm.addEventListener('click', function(e){
+          e.preventDefault(); e.stopPropagation();
+          open(menu.hidden);
+        });
+        document.addEventListener('click', function(e){
+          if(!bm.contains(e.target) && !menu.contains(e.target)) open(false);
+        });
+        document.addEventListener('keydown', function(e){ if(e.key === 'Escape') open(false); });
+      })();
 
       /* ④ 手機漢堡選單 */
       var tg = hdr.querySelector('.navtoggle');
@@ -124,13 +193,17 @@
            → 已登入：強制藏住登入｜註冊（不管有沒有 chip，每次重建頁眉都先藏）
            → 未登入：把殘留的 chip 移除，讓登入｜註冊回來 */
         if(s){
-          hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){ x.style.display='none'; });
-          hdr.querySelectorAll('.navsep').forEach(function(x){ x.style.display='none'; });
+          /* 2026-12-07：不能用 style.display='none'（loader 自己的 CSS 用 #u4h ID + !important 鎖 display:flex，會把它再顯示回來）
+             → 直接移除節點，並記下來以便登出時還原 */
+          hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){
+            if(x.parentNode){ x.setAttribute('data-u4h-hidden','1'); x.parentNode.removeChild(x); }
+          });
+          hdr.querySelectorAll('.navsep').forEach(function(x){
+            if(x.parentNode){ x.parentNode.removeChild(x); }
+          });
         }else{
           var stale=hdr.querySelector('.authchip.user');
           if(stale) stale.remove();
-          hdr.querySelectorAll('a[href*="login.html"]').forEach(function(x){ x.style.display=''; });
-          hdr.querySelectorAll('.navsep').forEach(function(x){ x.style.display=''; });
           return;
         }
         if(hdr.querySelector('.authchip.user')) return;
