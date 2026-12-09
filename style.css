@@ -1941,7 +1941,9 @@ body .sidebtns .navbtn.on{
 #u4-sidebtns .navbtn:hover,
 body .sidebtns .navbtn:hover,
 #u4-sidebtns .navbtn.on:hover,
-body .sidebtns .navbtn.on:hover{box-shadow:none !important}
+body .sidebtns .navbtn.on:hover{box-shadow:none !important;
+  /* 2026-12-09 21:40 孝瓏：「遊戲機」碰到游標只變綠字、不要灰色框/底 */
+  background:transparent !important;background-color:transparent !important;border-color:transparent !important;color:var(--link) !important}
 .navsep{display:inline-flex !important;align-items:center;justify-content:center;align-self:center;
   height:18px !important;width:1px !important;margin:0 9px !important;padding:0 !important;
   background:#c3ccd8 !important;color:transparent !important;font-size:0 !important;line-height:0 !important;
