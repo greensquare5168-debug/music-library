@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209a';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209b';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -34,6 +34,8 @@
     css.textContent=[
       '#u4h .site-head{background:#fff !important;border-bottom:1px solid #e3ecf3 !important;padding:14px 0 !important;position:fixed !important;top:0 !important;left:0 !important;right:0 !important;z-index:9999 !important;margin:0 !important;box-shadow:0 1px 0 rgba(16,24,40,.06) !important}',
       '#u4h .site-head .head-row{display:flex !important;align-items:center !important;gap:10px !important;flex-wrap:nowrap !important}',
+      '#u4h .site-head>.wrap{max-width:none !important;padding:0 14px !important}',
+      '#u4h .site-head .brandmissing{}',
       '#u4h .site-head .site-name{font-weight:700 !important;font-size:15px !important;color:#0f1720 !important;text-decoration:none !important;margin-right:6px !important;white-space:nowrap !important}',
       '#u4h .site-head .brand{font-size:15px !important;color:#0f1720 !important;text-decoration:none !important;white-space:nowrap !important;margin-left:6px !important}',
       '#u4h .site-head .topnav{display:flex !important;align-items:center !important;gap:4px !important;margin:0 !important;padding:0 !important}',
@@ -44,7 +46,7 @@
       '#u4h .site-head .navsep{color:#c6d2de !important;margin:0 4px !important}',
       '#u4h .site-head .navtoggle{display:none !important;border:0 !important;background:transparent !important;font-size:20px !important;line-height:1 !important;cursor:pointer !important;padding:4px 8px !important;margin-left:auto !important}',
       '#u4h .site-head .brandgrp{position:relative !important;display:inline-flex !important;align-items:center !important;gap:2px !important}',
-      '#u4h .site-head .brandmore{border:0 !important;background:transparent !important;color:#64748b !important;font-size:13px !important;line-height:1 !important;padding:4px 6px !important;border-radius:6px !important;cursor:pointer !important;transition:transform .15s,background .15s}',
+      '#u4h .site-head .brandmore{border:0 !important;background:transparent !important;color:#64748b !important;font-size:13px !important;line-height:1 !important;padding:4px 8px !important;margin-left:2px !important;border-radius:6px !important;cursor:pointer !important;transition:transform .15s,background .15s}',
       '#u4h .site-head .brandmore:hover{background:#eef7f1 !important;color:#15803d !important}',
       '#u4h .site-head .brandmore[aria-expanded="true"]{transform:rotate(180deg) !important}',
       '#u4h .site-head .brandmenu{position:absolute !important;left:0 !important;top:100% !important;margin-top:8px !important;background:#fff !important;border:1px solid #e3e8ee !important;border-radius:10px !important;box-shadow:0 8px 24px rgba(16,24,40,.12) !important;min-width:170px !important;padding:6px !important;z-index:10001 !important}',
