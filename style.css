@@ -2514,3 +2514,7 @@ a.site-name:hover{text-decoration:none !important;opacity:.75}
 @media(min-width:861px){
   main.wrap,footer.wrap{max-width:960px !important;margin-left:auto !important;margin-right:auto !important;padding-left:20px !important;padding-right:20px !important}
 }
+/* 2026-12-09 22:5x：左欄已移除 → 把前面所有 .wrap / main.wrap 的 margin-left 讓位規則一併蓋掉（用更高特異度） */
+@media(min-width:861px){
+  html body main.wrap,html body footer.wrap,html body .wrap{max-width:960px !important;margin-left:auto !important;margin-right:auto !important;padding-left:20px !important;padding-right:20px !important}
+}
