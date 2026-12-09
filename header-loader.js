@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209s';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209t';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -70,7 +70,7 @@
       '#u4h .site-head .navtoggle{display:none !important;border:0 !important;background:transparent !important;font-size:20px !important;line-height:1 !important;cursor:pointer !important;padding:4px 8px !important;margin-left:auto !important}',
       /* 2026-12-09 17:38 孝瓏：下拉兩行字不要陰影、不要粗體、不要標目前頁；只要 hover 變綠 */
       /* 2026-12-09 17:41 孝瓏：展開框寬度要跟「圖書館音樂研究所」文字一樣寬（不可左右撐寬） */
-      '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu{position:absolute !important;left:0 !important;top:100% !important;margin-top:8px !important;background:#fff !important;border:1px solid #e3e8ee !important;border-radius:10px !important;box-shadow:none !important;min-width:0 !important;width:auto !important;max-width:none !important;padding:6px 0 !important;z-index:10001 !important;box-sizing:border-box !important}',
+      '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu{position:absolute !important;left:0 !important;right:0 !important;top:100% !important;margin-top:8px !important;background:#fff !important;border:1px solid #e3e8ee !important;border-radius:10px !important;box-shadow:none !important;min-width:0 !important;width:auto !important;max-width:none !important;padding:6px 0 !important;z-index:10001 !important;box-sizing:border-box !important}',
       '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu a{display:block !important;padding:9px 12px !important;border-radius:8px !important;color:#1f2733 !important;text-decoration:none !important;font-size:14px !important;font-weight:400 !important;text-shadow:none !important;box-shadow:none !important;background:transparent !important;overflow:hidden !important;text-overflow:clip !important;white-space:nowrap !important}',
       '#u4h .site-head .brandmenu a:hover{background:transparent !important;color:#15803d !important;font-weight:400 !important;text-shadow:none !important}',
       '#u4h .site-head .brandmenu a.on,#u4h .site-head .brandmenu a.on:hover{background:transparent !important;color:#1f2733 !important;font-weight:400 !important}',
