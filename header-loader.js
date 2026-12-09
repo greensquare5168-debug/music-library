@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261209q';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261209r';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -68,10 +68,12 @@
       '#u4h header.site-head .head-row nav.topnav .brandgrp .brandmore{display:inline-flex !important;align-items:center !important;border:0 !important;background:transparent !important;box-shadow:none !important;color:#1f2733 !important;font-size:14px !important;line-height:1.3 !important;padding:0 0 0 4px !important;margin:0 !important;border-radius:0 !important;cursor:pointer !important}',
       '#u4h .site-head .navsep{color:#c6d2de !important;margin:0 4px !important}',
       '#u4h .site-head .navtoggle{display:none !important;border:0 !important;background:transparent !important;font-size:20px !important;line-height:1 !important;cursor:pointer !important;padding:4px 8px !important;margin-left:auto !important}',
-      '#u4h .site-head .brandmenu{position:absolute !important;left:0 !important;top:100% !important;margin-top:8px !important;background:#fff !important;border:1px solid #e3e8ee !important;border-radius:10px !important;box-shadow:0 8px 24px rgba(16,24,40,.12) !important;min-width:170px !important;padding:6px !important;z-index:10001 !important}',
-      '#u4h .site-head .brandmenu a{display:block !important;padding:9px 12px !important;border-radius:8px !important;color:#1f2733 !important;text-decoration:none !important;font-size:14px !important;white-space:nowrap !important}',
-      '#u4h .site-head .brandmenu a:hover{background:#eef7f1 !important;color:#15803d !important}',
-      '#u4h .site-head .brandmenu a.on{background:#eef7f1 !important;color:#15803d !important;font-weight:700 !important}',
+      /* 2026-12-09 17:38 孝瓏：下拉兩行字不要陰影、不要粗體、不要標目前頁；只要 hover 變綠 */
+      '#u4h .site-head .brandmenu{position:absolute !important;left:0 !important;top:100% !important;margin-top:8px !important;background:#fff !important;border:1px solid #e3e8ee !important;border-radius:10px !important;box-shadow:none !important;min-width:170px !important;padding:6px !important;z-index:10001 !important}',
+      '#u4h .site-head .brandmenu a{display:block !important;padding:9px 12px !important;border-radius:8px !important;color:#1f2733 !important;text-decoration:none !important;font-size:14px !important;font-weight:400 !important;text-shadow:none !important;box-shadow:none !important;background:transparent !important;white-space:nowrap !important}',
+      '#u4h .site-head .brandmenu a:hover{background:transparent !important;color:#15803d !important;font-weight:400 !important;text-shadow:none !important}',
+      '#u4h .site-head .brandmenu a.on,#u4h .site-head .brandmenu a.on:hover{background:transparent !important;color:#1f2733 !important;font-weight:400 !important}',
+      '#u4h .site-head .brandmenu a.on:hover{color:#15803d !important}',
       /* ===== 2026-12-09 頁眉改版：作廢 style.css 內 12/02–12/03 那批絕對定位/order/margin 微調補丁
          （它們把「知識平台網」強制拉最左、品牌 div 中間置中、並用 24.5px margin 硬湊座標 → 與新結構打架）
          全部改由 #u4h 前綴的乾淨 flex 流排版接管 */
@@ -120,14 +122,7 @@
         var bm = hdr.querySelector('.brandmore');
         var menu = hdr.querySelector('.brandmenu');
         if(!bm || !menu) return;
-        var pth = decodeURIComponent(location.pathname);
-        var isCom = pth.indexOf('/使用公司') >= 0;
-        var isLib = !isCom && pth.indexOf('/music-library/') >= 0;
-        var links = menu.querySelectorAll('a');
-        for(var i=0;i<links.length;i++){
-          var t = (links[i].textContent||'').trim();
-          if((t === '使用公司' && isCom) || (t === '音樂圖書館' && isLib)) links[i].classList.add('on');
-        }
+        /* 2026-12-09 17:38 孝瓏：不要顯示目前頁 → 不再標 on */
         function open(v){
           menu.hidden = !v;
           bm.setAttribute('aria-expanded', v ? 'true' : 'false');
