@@ -323,7 +323,7 @@
           var st = document.createElement('style');
           st.id = 'u4crumb-css';
           st.textContent = [
-            '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}',
+            '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
             '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
             '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
             '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
