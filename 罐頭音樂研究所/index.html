@@ -7,22 +7,18 @@
 .entry-wrap{max-width:1080px;margin:0 auto;padding:6px 0 10px}
 .entry-h1{margin:4px 0 6px;font-size:28px;font-weight:800;letter-spacing:1px;color:#1f2937}
 .entry-sub{margin:0 0 22px;color:#6b7787;font-size:14px}
-.entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 @media(max-width:760px){.entry-grid{grid-template-columns:1fr}}
 .entry-card{display:flex;flex-direction:column;background:#fff;border:1px solid #e3e8ee;border-radius:16px;overflow:hidden;text-decoration:none;color:#1f2937;transition:box-shadow .16s,transform .16s,border-color .16s}
-.entry-card:hover{border-color:#c3d3e6;box-shadow:0 10px 26px rgba(20,40,70,.10);transform:translateY(-2px);text-decoration:none}
-.entry-card .ph{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;padding:22px}
-.music-ph{background:linear-gradient(135deg,#e8f0fb 0%,#f3f7fd 100%);gap:10px}
-.music-ph img{max-height:88px;max-width:88px;width:auto;height:auto;object-fit:contain;filter:saturate(.92)}
-.music-ph .logo-ph{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
-.music-ph .logo-ph img{max-height:56px;max-width:96px}
-.company-ph{background:linear-gradient(135deg,#f6f1e9 0%,#fbf8f3 100%)}
-.company-ph .logo-ph{display:grid;grid-template-columns:repeat(3,auto);gap:14px 22px;align-items:center;justify-items:center}
-.company-ph .logo-ph img{max-height:52px;max-width:104px;object-fit:contain}
-.entry-card .body{padding:16px 20px 20px;display:flex;flex-direction:column;gap:6px}
-.entry-card .t{font-size:20px;font-weight:800;letter-spacing:.5px;color:#2f6feb}
-.entry-card .d{font-size:13.5px;color:#6b7787;line-height:1.65}
-.entry-card .go{margin-top:10px;align-self:flex-start;font-size:13px;font-weight:700;color:#2f6feb}
+.entry-card:hover{border-color:#c3d3e6;box-shadow:0 12px 28px rgba(20,40,70,.12);transform:translateY(-2px);text-decoration:none}
+.entry-card .ph{position:relative;aspect-ratio:4/3;background:#0f1720 center/cover no-repeat;display:flex;align-items:flex-end;justify-content:flex-start}
+.entry-card .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,22,0) 45%,rgba(8,14,22,.72) 100%)}
+.entry-card .cap{position:relative;z-index:2;padding:14px 20px 16px;color:#fff}
+.entry-card .cap .t{display:block;font-size:23px;font-weight:800;letter-spacing:1px;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+.entry-card .cap .d{display:block;margin-top:5px;font-size:13px;color:#e3ecf7;line-height:1.55;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.entry-card .body{padding:13px 20px 16px;display:flex;align-items:center;justify-content:space-between}
+.entry-card .body .go{font-size:14px;font-weight:700;color:#2f6feb}
+.entry-card .body .meta{font-size:12px;color:#8a97a8}
 </style>
 <script>window.goatcounter=window.goatcounter||{};window.goatcounter.path=function(p){return p;};</script>
 <script data-goatcounter="https://bob51688.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -35,42 +31,27 @@
   <div class="crumb"><a href="../%E9%A6%96%E9%A0%81/">首頁</a></div>
   <div class="entry-wrap">
     <h1 class="entry-h1">圖書館音樂研究所</h1>
-    <p class="entry-sub">兩個入口：依曲庫找音樂，或依電視台／品牌找節目用過的音樂。</p>
+    <p class="entry-sub">請選擇入口：依曲庫找音樂，或依電視台／品牌找節目用過的音樂。</p>
     <div class="entry-grid">
 
       <a class="entry-card" href="./%E5%9C%96%E6%9B%B8%E9%A4%A8%E9%9F%B3%E6%A8%82/">
-        <div class="ph music-ph">
-          <span class="logo-ph">
-            <img src="../assets/brands/cpm.png" alt="CPM">
-            <img src="../assets/brands/bruton.png" alt="Bruton">
-            <img src="../assets/brands/sonoton.png" alt="Sonoton">
-            <img src="../assets/brands/kpm.png" alt="KPM">
-            <img src="../assets/brands/atmosphere.png" alt="Atmosphere">
-            <img src="../assets/brands/firstcom.png" alt="FirstCom">
+        <span class="ph" style="background-image:url('../assets/home/entry-music.jpg')">
+          <span class="cap">
+            <span class="t">音樂圖書館</span>
+            <span class="d">依製作音樂公司／廠牌瀏覽專輯與曲目，附作曲者、來源網站與「使用作品」對照。</span>
           </span>
-        </div>
-        <div class="body">
-          <span class="t">音樂圖書館</span>
-          <span class="d">依製作音樂公司／廠牌瀏覽專輯與曲目，附作曲者、來源網站與「使用作品」對照。</span>
-          <span class="go">進入 →</span>
-        </div>
+        </span>
+        <span class="body"><span class="meta">曲庫／廠牌／專輯</span><span class="go">進入 →</span></span>
       </a>
 
       <a class="entry-card" href="../%E4%BD%BF%E7%94%A8%E5%85%AC%E5%8F%B8/">
-        <div class="ph company-ph">
-          <span class="logo-ph">
-            <img src="../assets/brands/cbcyoyo.png" alt="YOYOTV">
-            <img src="../assets/brands/momo.png" alt="MOMO親子台">
-            <img src="../assets/brands/pts.png" alt="公視">
-            <img src="../assets/brands/benesse.png" alt="巧連智">
-            <img src="../assets/brands/gugushi.png" alt="古古食">
+        <span class="ph" style="background-image:url('../assets/home/entry-company.jpg')">
+          <span class="cap">
+            <span class="t">使用公司</span>
+            <span class="d">依電視台／品牌找節目，逐集列出該集使用的音樂（含段落標記與曲目連結）。</span>
           </span>
-        </div>
-        <div class="body">
-          <span class="t">使用公司</span>
-          <span class="d">依電視台／品牌找節目，逐集列出該集使用的音樂（含段落標記與曲目連結）。</span>
-          <span class="go">進入 →</span>
-        </div>
+        </span>
+        <span class="body"><span class="meta">電視台／品牌／節目集數</span><span class="go">進入 →</span></span>
       </a>
 
     </div>
