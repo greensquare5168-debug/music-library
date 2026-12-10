@@ -25,6 +25,14 @@ if ! echo "$CHK" | grep -q "異常 0 檔"; then
   exit 4
 fi
 
+echo "④b 勾叉同步檢查（專輯頁 ✓/✕ 必須＝曲目頁有無使用作品；2026-12-10 孝瓏要求）…"
+SYNC=$(python3 bin/sync_marks.py --check 2>&1); SYNC_RC=$?
+echo "$SYNC" | head -6
+if [ "$SYNC_RC" != "0" ]; then
+  echo "❌ 勾叉與內容不同步 → 先跑 python3 bin/sync_marks.py --apply 修好再 push"
+  exit 5
+fi
+
 echo "⑤ 連結健檢…"
 OUT=$(python3 bin/linkcheck_site.py | head -1)
 echo "$OUT"
