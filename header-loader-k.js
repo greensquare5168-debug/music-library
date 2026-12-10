@@ -325,7 +325,7 @@
           st.textContent = [
             '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
 /* 2026-12-10 20:46 孝瓏：麵包屑要貼「整個畫面的左側」（不是內容容器左側）→ main.wrap 的內距靠左邊界用負 margin 抵掉 */
-            'main.wrap>.u4crumb,main>.u4crumb{margin-left:calc(-1 * max(0px, (100vw - 960px)/2 + 20px)) !important;padding-left:14px !important}',
+            'main.wrap>.u4crumb,main>.u4crumb{margin-left:calc(-1 * max(0px, (100vw - 960px)/2 + 20px) + 40px) !important;padding-left:0 !important}',
             '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
             '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
             '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
