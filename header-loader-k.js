@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261210a';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261210b';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -255,6 +255,92 @@
       }
       applyAuth();
       [300,1200,2500].forEach(function(t){ setTimeout(applyAuth,t); });
+
+      /* ⑥-b 共用麵包屑（2026-12-10 孝瓏：不要每頁各自寫，像頁眉一樣共用一條；分隔用「>」） */
+      (function(){
+        var old = document.querySelector('.crumb');
+        if(!old) return;
+        var raw = old.innerHTML;         /* 各頁原本的麵包屑結構（作為資料來源） */
+        var ROOT_HREF = HBASE;
+        var home = ROOT_HREF + 'index.html';
+        var inst = ROOT_HREF + '%E7%BD%90%E9%A0%AD%E9%9F%B3%E6%A8%82%E7%A0%94%E7%A9%B6%E6%89%80/';
+        var lib  = inst + '%E5%9C%96%E6%9B%B8%E9%A4%A8%E9%9F%B3%E6%A8%82/';
+
+        /* 解析：把 <a>文字</a> 與純文字都收成項目陣列，內部「/」「›」分隔一律去掉 */
+        var tmp = document.createElement('div');
+        tmp.innerHTML = raw;
+        var items = [];
+        Array.prototype.forEach.call(tmp.childNodes, function(n){
+          if(n.nodeType===1 && n.tagName==='A'){
+            items.push({href:n.getAttribute('href')||'', text:(n.textContent||'').trim()});
+          }else if(n.nodeType===3){
+            (n.textContent||'').split('/').forEach(function(t){
+              t = t.replace(/^[\s>›·／/]+|[\s>›·／/]+$/g,'');
+              if(t) items.push({href:'', text:t});
+            });
+          }
+        });
+        items = items.filter(function(x){ return x.text; });
+
+        var p = decodeURIComponent(location.pathname);
+        var isLib = p.indexOf('/圖書館音樂/') >= 0 || p.indexOf('/使用公司/') >= 0 ||
+                    p.indexOf('/罐頭音樂研究所/') >= 0;
+
+        /* 前綴：首頁 > 圖書館音樂研究所 >（音樂圖書館再加一層） */
+        var out = [{href:home, text:'首頁'}, {href:inst, text:'圖書館音樂研究所'}];
+        if(!/\/罐頭音樂研究所\/?$/.test(p)){
+          if(items.length && items[0].text === '音樂圖書館') out.push({href:lib, text:'音樂圖書館'});
+          else if(p.indexOf('/圖書館音樂/') >= 0) out.push({href:lib, text:'音樂圖書館'});
+        }
+        /* 去掉原 crumb 已含的「音樂圖書館」重複項 */
+        items.forEach(function(it){
+          if(it.text === '音樂圖書館' && out.some(function(o){ return o.text==='音樂圖書館'; })) return;
+          if(it.text === '首頁' || it.text === '圖書館音樂研究所') return;
+          out.push(it);
+        });
+        /* 首頁 / 入口頁自己不要多餘層級 */
+        if(/\/music-library\/(index\.html)?$/.test(p) || p.indexOf('/首頁/') >= 0){
+          out = [{href:home, text:'首頁'}];
+        }
+
+        out[out.length-1].cur = true;   /* 最後一項＝目前頁（不給連結） */
+
+        var h = '';
+        out.forEach(function(it,i){
+          if(i) h += '<span class="sep">&gt;</span>';
+          var label = it.text.replace(/</g,'&lt;');
+          h += it.cur
+            ? '<span class="cur" aria-current="page">'+label+'</span>'
+            : (it.href ? '<a href="'+it.href+'">'+label+'</a>' : '<span>'+label+'</span>');
+        });
+        var box = document.createElement('nav');
+        box.className = 'u4crumb';
+        box.setAttribute('aria-label','麵包屑導航');
+        box.innerHTML = h;
+
+        /* 樣式鎖定（各單元 CSS 不得影響） */
+        if(!document.getElementById('u4crumb-css')){
+          var st = document.createElement('style');
+          st.id = 'u4crumb-css';
+          st.textContent = [
+            '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}',
+            '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
+            '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
+            '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
+            '.u4crumb .cur{color:#5c6675}'
+          ].join('\n');
+          document.head.appendChild(st);
+        }
+
+        var fresh = document.createElement('div');
+        fresh.className = 'crumb u4crumb-source';
+        fresh.style.display = 'none';
+        fresh.innerHTML = raw;           /* 保留原結構供其他腳本/建置工具判讀 */
+
+        old.parentNode.replaceChild(box, old);
+        old.remove();
+        document.body.appendChild(fresh);
+      })();
 
       /* ⑦ 通知 app.js／其他腳本：頁眉已經畫好了 */
       try{ document.dispatchEvent(new CustomEvent('u4h:ready')); }catch(e){}
