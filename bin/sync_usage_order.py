@@ -120,9 +120,16 @@ CURPAGE = [None]
 
 # 品牌內的「節目」優先次序（孝瓏 2026-12-11：點點名 → 大頭小狀元 → 童話世界 …）
 SHOW_ORDER = {
-    'yoyotv': ['yoyo點點名', '大頭小狀元', 'yoyo童話世界', 'yoyo嘻遊記', 'yoyo小狀元',
-               '狗狗週記', '料理甜甜圈'],
+    # 孝瓏 2026-12-11 17:07 指定：YOYO 依 yoyotv 頁排法（點點名、大頭小狀元、嘻遊記、童話世界、料理甜甜圈…）
+    # yoyo小狀元是大頭小狀元的集數 → 直接併入大頭小狀元（同節目相鄰）
+    'yoyotv': ['yoyo點點名', '大頭小狀元', 'yoyo嘻遊記', 'yoyo童話世界', '料理甜甜圈',
+               '超級總動員', '黑蕉fun輕鬆', '健康即時通', '阿迪牯遊客記', '科學偵探團',
+               '好好玩自然', '原來如此食物的由來', '就是要play', 'sosm大樂隊', '原來如此客語教學'],
     '巧連智': ['低年級版', '中年級版', '成長版', '學習版', '巧連智abc bubbles', '奇酷網'],
+}
+# 節目別名 → 併入同一個節目（排序時視為同一節目）
+SHOW_MERGE = {
+    'yoyo小狀元': '大頭小狀元',
 }
 
 # 品牌（＝使用公司清單第一層）→ 次序
@@ -182,6 +189,12 @@ def _episode_no(txt):
     return int(m.group(1)) * 1000 if m else 10 ** 6
 
 
+def _merge_show(show):
+    if not show:
+        return show
+    return SHOW_MERGE.get(show, show)
+
+
 def tile_key(li):
     m = re.search(r'<a href="([^"]+)"', li)
     k = tolocal(m.group(1), CURPAGE[0]) if m else None
@@ -215,6 +228,7 @@ def tile_key(li):
         r = RANK.get(k)
         # 第二層用「節目」的網站次序（優先用 RANK 差異，取不到就用節目名自然排序）；
         # 第三層是集數，確保同節目相鄰
+        show = _merge_show(show)
         so = SHOW_ORDER.get(brand, [])
         try:
             show_rank = str(so.index(show)).zfill(4) if show in so else '9' * 4
