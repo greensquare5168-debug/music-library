@@ -2520,3 +2520,27 @@ a.site-name:hover{text-decoration:none !important;opacity:.75}
 @media(min-width:861px){
   html body main.wrap,html body footer.wrap,html body .wrap{max-width:960px !important;margin-left:auto !important;margin-right:auto !important;padding-left:20px !important;padding-right:20px !important}
 }
+
+/* ===== 2026-12-11 孝瓏：「真的要空行」=====
+   空行＝整整一個曲目行的高度（line-height 1.9 + 上下 padding 5px×2）。
+   全站 .blankline 的 margin 都被壓成 calc(.2cm - 8.2px)（幾乎貼住），
+   所以她看到的「空行」不像空行。這裡改成：空行自身就是一行高。 */
+html body .blankline,
+html body .entries li.blankline,
+html body div.blankline{
+  padding:5px 0 !important;
+  margin-top:5px !important;
+  margin-bottom:5px !important;
+  min-height:1.9em !important;
+  line-height:1.9 !important;
+}
+html body .blankline + .entries,
+html body .blankline + ul,
+html body .blankline + .unit,
+html body .blankline + .unit.sm,
+body[data-show] .blankline + .unit,
+body[data-show] div.blankline + .unit.sm{margin-top:0 !important}
+html body .unit:has(+ .blankline),
+html body .unit.sm:has(+ .blankline),
+html body .entries:has(+ .blankline),
+body[data-show] .unit.sm:has(+ .blankline){margin-bottom:0 !important}
