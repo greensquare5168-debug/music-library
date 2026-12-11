@@ -2960,3 +2960,98 @@ html body[data-show] .album-card > .unit.ad{
   color:#2b3648 !important;
   margin-top:0 !important; margin-bottom:0 !important;
 }
+
+/* ==========================================================================
+   2026-12-11 20:4x 孝瓏定案（最終框樣式）：
+   ① 大框 .unit 與小框 .unit.sm 用「同一種格式」
+   ② 有顏色的框全站改「灰框白底」——不再有顏色
+   ③ 文字 / 大框 / 小框各自的大小不變（只統一框外觀）
+   本段放在檔案最末，特異度最高（含 html body[data-show][data-season] 前綴）→ 全站最後勝出。
+   ========================================================================== */
+
+/* ---- 大標題框 ---- */
+html body .album-card .unit:not(.sm):not(.ad),
+html body[data-show] .album-card .unit:not(.sm):not(.ad),
+html body[data-show][data-season] .album-card .unit:not(.sm):not(.ad),
+html body main.wrap .album-card .unit:not(.sm):not(.ad),
+html body[data-show] main.wrap .album-card .unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card .unit:not(.sm):not(.ad),
+html body .album-card .entries li .unit:not(.sm):not(.ad),
+html body[data-show] .album-card .entries li .unit:not(.sm):not(.ad){
+  background:#ffffff !important;
+  background-color:#ffffff !important;
+  background-image:none !important;
+  color:#2b3648 !important;
+  -webkit-text-stroke:0 !important;
+  text-stroke:0 !important;
+  paint-order:normal !important;
+  text-shadow:none !important;
+  box-shadow:none !important;
+  border:2px solid #8fa3bd !important;
+  border-radius:9px !important;
+  filter:none !important;
+  opacity:1 !important;
+}
+
+/* ---- 小標題框（含由橫線轉來的） ---- */
+html body .album-card .unit.sm,
+html body[data-show] .album-card .unit.sm,
+html body[data-show][data-season] .album-card .unit.sm,
+html body main.wrap .album-card .unit.sm,
+html body[data-show] main.wrap .album-card .unit.sm,
+html body[data-show][data-season] main.wrap .album-card .unit.sm,
+html body .album-card .entries li .unit.sm,
+html body[data-show] .album-card .entries li .unit.sm,
+html body[data-show][data-season] .album-card .entries li .unit.sm{
+  background:#ffffff !important;
+  background-color:#ffffff !important;
+  background-image:none !important;
+  color:#2b3648 !important;
+  -webkit-text-stroke:0 !important;
+  text-stroke:0 !important;
+  paint-order:normal !important;
+  text-shadow:none !important;
+  box-shadow:none !important;
+  border:2px solid #8fa3bd !important;
+  border-bottom:2px solid #8fa3bd !important;
+  border-radius:9px !important;
+  filter:none !important;
+  opacity:1 !important;
+}
+
+/* ---- .unit.ad（舊橫線樣式殘留）→ 一律當小框 ---- */
+html body .album-card .unit.ad,
+html body main.wrap .album-card .unit.ad,
+html body[data-show] main.wrap .album-card .unit.ad,
+html body[data-show][data-season] main.wrap .album-card .unit.ad,
+html body .album-card .entries li .unit.ad{
+  background:#ffffff !important;
+  color:#2b3648 !important;
+  border:2px solid #8fa3bd !important;
+  border-bottom:2px solid #8fa3bd !important;
+  border-radius:9px !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+  -webkit-text-stroke:0 !important;
+  padding:4px 14px !important;
+  font-size:16px !important;
+  line-height:1.4 !important;
+}
+
+/* ---- 尺寸：大框／小框各自的大小（不變，僅統一宣告避免頁面間不一致） ---- */
+html body .album-card .unit:not(.sm):not(.ad),
+html body[data-show] main.wrap .album-card .unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card .unit:not(.sm):not(.ad){
+  font-size:22px !important;
+  line-height:1.3 !important;
+  padding:8px 14px !important;
+  font-weight:800 !important;
+}
+html body .album-card .unit.sm,
+html body[data-show] main.wrap .album-card .unit.sm,
+html body[data-show][data-season] main.wrap .album-card .unit.sm{
+  font-size:16px !important;
+  line-height:1.4 !important;
+  padding:4px 14px !important;
+  font-weight:700 !important;
+}
