@@ -190,10 +190,11 @@
          （2026-12-11 修正：原本在頁眉載入前插，box.innerHTML=t 會把麵包屑蓋掉 → 看起來「根本沒加」） */
       if(!document.querySelector('.u4crumb')
          && ((document.body && document.body.getAttribute('data-crumb')) || (document.documentElement && document.documentElement.getAttribute('data-crumb')))){
-        __u4crumbInto(box, document.querySelector('[data-crumb] .wrap') || document.querySelector('.wrap') || document.body);
+        var cbox = __u4crumbInto(box, document.querySelector('[data-crumb] .wrap') || document.querySelector('.wrap') || document.body);
         var crumbPad = function(){
           try{
             var mb = box.getBoundingClientRect().bottom;
+            if(cbox && cbox.getBoundingClientRect().top >= mb) return;
             document.querySelectorAll('[data-crumb] .wrap, .wrap').forEach(function(w){
               var cb = w.querySelector('.u4crumb');
               if(!cb) return;
