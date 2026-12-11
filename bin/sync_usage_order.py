@@ -118,6 +118,13 @@ def _old_tolocal(href):
 
 CURPAGE = [None]
 
+# 品牌內的「節目」優先次序（孝瓏 2026-12-11：點點名 → 大頭小狀元 → 童話世界 …）
+SHOW_ORDER = {
+    'yoyotv': ['yoyo點點名', '大頭小狀元', 'yoyo童話世界', 'yoyo嘻遊記', 'yoyo小狀元',
+               '狗狗週記', '料理甜甜圈'],
+    '巧連智': ['低年級版', '中年級版', '成長版', '學習版', '巧連智abc bubbles', '奇酷網'],
+}
+
 # 品牌（＝使用公司清單第一層）→ 次序
 BRANDS = ['yoyotv', '巧連智', '公視', 'momo親子台', '古古食']
 BRAND_RANK = {b: i for i, b in enumerate(BRANDS)}
@@ -188,8 +195,14 @@ def tile_key(li):
         r = RANK.get(k)
         # 第二層用「節目」的網站次序（優先用 RANK 差異，取不到就用節目名自然排序）；
         # 第三層是集數，確保同節目相鄰
+        so = SHOW_ORDER.get(brand, [])
+        try:
+            show_rank = str(so.index(show)).zfill(4) if show in so else '9' * 4
+        except Exception:
+            show_rank = '9' * 4
         rk = (str(10 ** 9).zfill(8) if r is None else str(r).zfill(8))
-        return (0, str(br), _natural(show or ''), rk, str(_episode_no(txt)).zfill(8), _natural(txt), txt)
+        return (0, str(br), show_rank, _natural(show or ''), rk,
+                str(_episode_no(txt)).zfill(8), _natural(txt), txt)
     # 完全認不出 → 最後
     return (1, '99', '', '9' * 8, '9' * 8, _natural(txt), txt)
 
