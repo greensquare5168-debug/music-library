@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261211b';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261211c';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -300,13 +300,16 @@
             st0.id = 'u4crumb-css';
             st0.textContent = [
               '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
-              'main.wrap>.u4crumb,main>.u4crumb{margin-left:calc(-1 * max(0px, (100vw - 960px)/2 + 20px) + 40px) !important;padding-left:0 !important}',
+              'main.wrap>.u4crumb,main>.u4crumb{position:fixed !important;left:20px !important;right:20px !important;width:auto !important;max-width:none !important;z-index:9998 !important;margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
               '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
               '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
               '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
               '.u4crumb .cur{color:#5c6675}',
               '[data-crumb] .wrap{padding-top:4px}',
-              '[data-u4pad][data-crumb] body,body[data-crumb]{padding-top:0}'
+              '[data-u4pad][data-crumb] body,body[data-crumb]{padding-top:0}',
+              /* 2026-12-11 孝瓏「位置不同」：外部單元（語言學習區）與音樂圖書館必須同一左距 → 一律對齊頁眉左邊 20px */
+              'body>.u4crumb{margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
+              '#u4h{width:100%}'
             ].join('\n');
             document.head.appendChild(st0);
           }
@@ -381,11 +384,13 @@
           st.textContent = [
             '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
 /* 2026-12-10 20:46 孝瓏：麵包屑要貼「整個畫面的左側」（不是內容容器左側）→ main.wrap 的內距靠左邊界用負 margin 抵掉 */
-            'main.wrap>.u4crumb,main>.u4crumb{margin-left:calc(-1 * max(0px, (100vw - 960px)/2 + 20px) + 40px) !important;padding-left:0 !important}',
+            'main.wrap>.u4crumb,main>.u4crumb{position:fixed !important;left:20px !important;right:20px !important;width:auto !important;max-width:none !important;z-index:9998 !important;margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
             '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
             '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
             '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
-            '.u4crumb .cur{color:#5c6675}'
+            '.u4crumb .cur{color:#5c6675}',
+            'body>.u4crumb{margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
+            '#u4h{width:100%}'
           ].join('\n');
           document.head.appendChild(st);
         }
@@ -423,7 +428,7 @@
           st0.id = 'u4crumb-css';
           st0.textContent = [
             '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
-            'main.wrap>.u4crumb,main>.u4crumb{margin-left:calc(-1 * max(0px, (100vw - 960px)/2 + 20px) + 40px) !important;padding-left:0 !important}',
+            'main.wrap>.u4crumb,main>.u4crumb{position:fixed !important;left:20px !important;right:20px !important;width:auto !important;max-width:none !important;z-index:9998 !important;margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
             '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
             '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
             '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
