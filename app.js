@@ -814,6 +814,11 @@ function openWin(u){
   window.addEventListener('focus', add);
 })();
 
+/* ===== 2026-12-11 15:47 孝瓏：「yt的迷你播放器不要做了，保留原本yt窗口」
+   → 整段迷你播放器（右下角浮出小視窗、YT IFrame API 接管、每 400ms 巡邏搬移 iframe）停用。
+   原本頁面上的 YouTube 視窗（.ytframe iframe）照舊，不做任何搬移。
+   以下整段包在 if 內、預設不執行；要恢復把 window.U4_YT_MINI 設成 true（或改成 if(true)）。 */
+if(window.U4_YT_MINI===true){
 /* ===== 2026-12-01 孝瓏：YouTube 播放中往下捲 → 右下角浮出小視窗（不中斷播放）
    2026-12-06 孝瓏：「每頁的 yt 迷你播放器，只要畫面上下一動就停掉，應該要繼續播」
    改法：
@@ -1219,3 +1224,4 @@ try{
                      targets:players.map(function(it){var r=it.ifr.getBoundingClientRect();
                        return {top:Math.round(r.top), playing:looksPlaying(it)};})};}};
 }catch(e){ try{ console.warn('u4ytmini:',e); }catch(_){} }
+}
