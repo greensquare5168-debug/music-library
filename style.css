@@ -2744,3 +2744,31 @@ html body[data-show][data-season] main.wrap .album-card > div.unit + div.unit,
 html body[data-show][data-season] main.wrap .album-card > div.unit + .unit,
 html body[data-show][data-season] main.wrap .album-card .adsec > .unit + .unit,
 html body[data-show][data-season] main.wrap .album-card .adsec > div.unit + div.unit{margin-top:10px !important}
+
+/* 2026-12-11 19:0x 孝瓏定案（最終）
+   原話：「空行與框的間距應該是框上方與空行的間距，而不是裡面的字」
+   ── 之前我把框的 padding-top 也算進「間距」→ 看起來框貼著空行（實際是框內留白在騙眼睛）
+   正解：量測基準一律用 **框的外緣（border box）**，不是框內文字。
+   ① 空行 ↔ 框（上方）：框外緣到空行底緣 = 10px（與框↔框一致）
+   ② 框 ↔ 空行（下方）：框外緣到空行頂緣 = 10px
+   ③ 文字↔文字、空行↔文字 仍為 0 */
+html body main.wrap .album-card .blankline + .unit,
+html body main.wrap .album-card .blankline + div.unit,
+html body main.wrap .album-card .blankline + .unit.sm,
+html body main.wrap .album-card .blankline + .unit.ad,
+html body[data-show] main.wrap .album-card .blankline + .unit,
+html body[data-show] main.wrap .album-card .blankline + div.unit,
+html body[data-show][data-season] main.wrap .album-card .blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card .blankline + div.unit{margin-top:10px !important}
+
+html body main.wrap .album-card .unit + .blankline,
+html body main.wrap .album-card div.unit + .blankline,
+body[data-show] main.wrap .album-card .unit + .blankline,
+html body[data-show][data-season] main.wrap .album-card .unit + .blankline{margin-top:10px !important}
+
+/* 2026-12-11 19:0x 補：大頭小狀元（data-season）仍有 2.5px 殘留 → 壓掉 */
+html body[data-show][data-season] main.wrap .album-card .blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card .blankline + div.unit,
+html body[data-show][data-season] main.wrap .album-card .entries + .blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card .adsec > .blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card > .blankline + .unit{margin-top:10px !important}
