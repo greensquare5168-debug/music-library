@@ -2559,48 +2559,37 @@ html body .blankline{
   margin-bottom:5px !important;
 }
 html body .entries li.blankline{padding:5px 2px !important}
-/* ===================================================================
-   2026-12-11 空行間距同步器（孝瓏：「空行與上下文字的間距應該跟一般文字間距一樣」）
-   規則只有三條，全部 !important，並以 main.wrap .album-card 前綴壓過所有歷史例外：
-   1) 空行自身外距 = 0（不論 div.blankline / li.blankline / 在 .entries / .adsec / 清單相鄰）
-   2) 空行後面／前面的元素外距 = 0（標題框 .unit/.sm/.ad、清單、片頭片尾、h1~h3）
-   3) 空行高度 = 一行（min-height 1.9em，padding 5px 上下 ← 與曲目 li 完全相同）
-   歷史殘留（calc(.2cm - 8.2px)、.2cm、3px/5px/8px/12px/20px/26px/30px 等）一律被覆蓋。
-   =================================================================== */
+
+/* 2026-12-11 18:4x：依孝瓏指示 —— 空行本身不再額外佔一整行，改成「與一般文字行間距完全相同」（margin 0）
+   先前版本把空行 min-height 設 1.9em（= 一整行）→ 空行變成兩行高，被糾正「不是0，是一般間距」。 */
 html body main.wrap .album-card .blankline,
 html body main.wrap .album-card div.blankline,
 html body main.wrap .album-card li.blankline,
 html body main.wrap .album-card ul.entries > li.blankline,
-html body main.wrap .album-card .entries > li.blankline,
-html body main.wrap .album-card .adsec > .blankline,
-html body main.wrap .album-card li.blankline + li.blankline,
 html body:not(#x) main.wrap .album-card .blankline,
-html body:not(#x) main.wrap .album-card ul.entries > li.blankline,
-body[data-show] main.wrap .album-card .blankline,
-body[data-show] main.wrap .album-card ul.entries > li.blankline{
-  margin-top:0 !important; margin-bottom:0 !important;
-  height:auto !important; min-height:1.9em !important; max-height:none !important;
-  padding-top:5px !important; padding-bottom:5px !important;
-  line-height:1.9 !important;
+html body:not(#x) main.wrap .album-card .album-card > .blankline,
+html body.notexist main.wrap .album-card .blankline{margin-top:0 !important;margin-bottom:0 !important;height:auto !important;min-height:0 !important;max-height:none !important}
+/* 例外：HTML 明寫「真空行」標記 .blankline-real（孝瓏個別要求的一整行空行）→ 保留一整行高 */
+html body main.wrap .album-card .blankline-real{min-height:1.9em !important}
+
+/* 2026-12-11 18:5x：最終修正（孝瓏：空行間距＝一般文字↔文字間距，不是一整行）
+   一般相鄰曲目：每個 li padding 5px 上下、gap 0 → 「文字↔文字」視覺間距 = 10px。
+   空行要等同它 → 空行自身高度 10px（不含文字），上下外距 0。
+   做法：font-size:0 / line-height:0 讓裡面的 &nbsp; 不佔高 → 高度只剩 padding 10px。 */
+html body main.wrap .album-card .blankline,
+html body main.wrap .album-card div.blankline,
+html body main.wrap .album-card li.blankline,
+html body main.wrap .album-card ul.entries > li.blankline,
+html body main.wrap .album-card .entries > li.blankline{
+  font-size:0 !important; line-height:0 !important;
+  padding:5px 0 !important; margin:0 !important;
+  min-height:0 !important; height:auto !important; max-height:none !important;
+  border:0 !important; overflow:hidden !important;
 }
-html body main.wrap .album-card .blankline + *,
-html body main.wrap .album-card .blankline + .unit,
-html body main.wrap .album-card .blankline + .unit.sm,
-html body main.wrap .album-card .blankline + .unit.ad,
-html body main.wrap .album-card .blankline + .entries,
-html body main.wrap .album-card .blankline + ul,
-html body main.wrap .album-card .blankline + .r-outro,
-html body main.wrap .album-card .blankline + .adsec,
-html body:not(#x) main.wrap .album-card .blankline + *,
-body[data-show] main.wrap .album-card .blankline + *,
-body[data-show][data-season] main.wrap .album-card .blankline + *{margin-top:0 !important; margin-bottom:0 !important}
-html body main.wrap .album-card *:has(+ .blankline),
-html body main.wrap .album-card .unit:has(+ .blankline),
-html body main.wrap .album-card .unit.sm:has(+ .blankline),
-html body main.wrap .album-card .unit.ad:has(+ .blankline),
-html body main.wrap .album-card .entries:has(+ .blankline),
-html body main.wrap .album-card h1:has(+ .blankline),
-html body main.wrap .album-card h2:has(+ .blankline),
-html body main.wrap .album-card h3:has(+ .blankline),
-html body:not(#x) main.wrap .album-card *:has(+ .blankline),
-body[data-show] main.wrap .album-card *:has(+ .blankline){margin-bottom:0 !important}
+html body main.wrap .album-card .entries > li.blankline,
+html body main.wrap .album-card ul.entries > li.blankline{padding:5px 2px !important}
+/* 例外：HTML 明寫一整個空行（.blankline-real）→ 保留完整一行高 */
+html body main.wrap .album-card .blankline-real{
+  font-size:inherit !important; line-height:1.9 !important;
+  padding:5px 0 !important; min-height:1.9em !important; height:auto !important;
+}
