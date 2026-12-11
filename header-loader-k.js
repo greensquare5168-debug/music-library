@@ -260,7 +260,7 @@
          2026-12-11 改成函式：外部單元用 <body data-crumb="首頁>語言學習區"> 就能沿用同一條 */
       function __u4crumb(){
         var old = document.querySelector('.crumb');
-        var dc = document.body && document.body.getAttribute('data-crumb');
+        var dc = (document.body && document.body.getAttribute('data-crumb')) || (document.documentElement && document.documentElement.getAttribute('data-crumb'));
         if(!old && !dc) return;
         if(!old && dc){
           /* 外部單元（如語言學習區）：data-crumb="首頁>語言學習區" — 「首頁」自動連本站首頁，其餘純文字 */
