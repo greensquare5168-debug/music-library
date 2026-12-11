@@ -126,8 +126,28 @@ SHOW_ORDER = {
 }
 
 # 品牌（＝使用公司清單第一層）→ 次序
-BRANDS = ['yoyotv', '巧連智', '公視', 'momo親子台', '古古食']
+BRANDS = ['公視', 'yoyotv', 'momo親子台', '巧連智', '古古食']  # 預設值；實際由 _load_brands() 從使用公司頁覆寫
 BRAND_RANK = {b: i for i, b in enumerate(BRANDS)}
+
+
+def _load_brands():
+    """從『使用公司/index.html』的 a.row 讀品牌次序（與網站排法完全一致）"""
+    global BRANDS, BRAND_RANK
+    f = os.path.join(BASE, '..', '使用公司', 'index.html')
+    if not os.path.exists(f):
+        return
+    h = open(f, encoding='utf-8', errors='ignore').read()
+    got = []
+    for href in re.findall(r'<a class="row" href="([^"]+)"', h):
+        seg = [s for s in urllib.parse.unquote(href).split('/') if s]
+        if seg:
+            got.append(seg[-1])
+    if got:
+        BRANDS = got
+        BRAND_RANK = {b: i for i, b in enumerate(BRANDS)}
+
+
+_load_brands()
 # 品牌顯示名（給「使用作品」列的標題文字比對用）
 BRAND_ALIAS = {
     'yoyotv': ['YOYO點點名', 'YOYO童話世界', 'YOYO嘻遊記', 'YOYO小狀元', 'YOYO',
