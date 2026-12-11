@@ -2647,3 +2647,16 @@ html body[data-show] main.wrap .album-card .unit{margin-top:0 !important;margin-
 /* 但框「下方」緊接曲目清單時，沿用原本貼齊（0）不變 */
 html body main.wrap .album-card .unit + .entries,
 html body main.wrap .album-card .unit + ul.entries{margin-top:0 !important}
+
+/* 2026-12-11 19:2x：所有「框/清單之間」間距一併歸零（同步器收尾）
+   孝瓏的要求：整份清單的垂直節奏一致 —— 文字↔文字、文字↔框、框↔框、框↔清單 全部同一個間距（0）。 */
+html body main.wrap .album-card > *,
+html body main.wrap .album-card .unit + .entries,
+html body main.wrap .album-card .unit + ul,
+html body main.wrap .album-card .entries + .entries,
+html body main.wrap .album-card ul + ul{margin-top:0 !important;margin-bottom:0 !important}
+html body main.wrap .album-card .unit,
+html body main.wrap .album-card .entries,
+html body main.wrap .album-card ul.entries{margin-top:0 !important;margin-bottom:0 !important}
+/* 影片區塊（.ytframe）與 h1 之間的留白屬版面，不在同步範圍 → 還原 */
+html body main.wrap .album-card .ytframe{margin-top:6px !important;margin-bottom:26px !important}
