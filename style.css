@@ -2772,3 +2772,52 @@ html body[data-show][data-season] main.wrap .album-card .blankline + div.unit,
 html body[data-show][data-season] main.wrap .album-card .entries + .blankline + .unit,
 html body[data-show][data-season] main.wrap .album-card .adsec > .blankline + .unit,
 html body[data-show][data-season] main.wrap .album-card > .blankline + .unit{margin-top:10px !important}
+
+/* 2026-12-11 19:0x 孝瓏定案（最終補充）
+   原話：「如果是框下相鄰的文字要緊貼框」── 框「下面」緊接的文字（曲目清單第一行）要貼齊框，不留 10px。
+   （框上方的空行 → 框 = 10px；框↔框 = 10px；框下第一行文字 = 0） */
+html body main.wrap .album-card .unit + .entries > li:first-child,
+html body main.wrap .album-card .unit + ul.entries > li:first-child,
+html body main.wrap .album-card div.unit + ul > li:first-child,
+body[data-show] main.wrap .album-card .unit + .entries > li:first-child,
+body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child,
+html body[data-show] main.wrap .album-card .unit + .entries > li:first-child,
+html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child,
+html body[data-show][data-season] main.wrap .album-card .unit + .entries > li:first-child,
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{margin-top:0 !important;padding-top:5px !important}
+html body main.wrap .album-card .unit + .entries,
+html body main.wrap .album-card .unit + ul.entries,
+body[data-show] main.wrap .album-card .unit + .entries,
+html body[data-show][data-season] main.wrap .album-card .unit + .entries,
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries{margin-top:0 !important}
+
+/* 2026-12-11 19:1x 補：框下第一行的 10px 其實來自 li:has(+ .blankline) 或 ul 的 padding，
+   逐一壓掉（含 data-show / data-season 高特異度規則）。目標：框底 → 首行文字頂 = 0。 */
+html body main.wrap .album-card .unit + .entries,
+html body main.wrap .album-card .unit + ul,
+html body[data-show] main.wrap .album-card .unit + .entries,
+html body[data-show] main.wrap .album-card .unit + ul,
+html body[data-show][data-season] main.wrap .album-card .unit + .entries,
+html body[data-show][data-season] main.wrap .album-card .unit + ul{padding-top:0 !important;margin-top:0 !important}
+html body main.wrap .album-card .unit + .entries > li:first-child,
+html body main.wrap .album-card .unit + ul > li:first-child,
+html body[data-show] main.wrap .album-card .unit + .entries > li:first-child,
+html body[data-show] main.wrap .album-card .unit + ul > li:first-child,
+html body[data-show][data-season] main.wrap .album-card .unit + .entries > li:first-child,
+html body[data-show][data-season] main.wrap .album-card .unit + ul > li:first-child{margin-top:0 !important;padding-top:5px !important;border-top:0 !important}
+/* 框下第一行若本身是 .unit（框→框）則不受影響（上面已給 10px） */
+
+/* 2026-12-11 19:1x 最終：框下第一行文字要緊貼框（gap=0）
+   殘留 10px 來自「.unit 本身 margin-bottom:10px」＋前後框規則的複合；
+   這裡用最直接的一條：清單緊接框時，把框的 margin-bottom 收回。 */
+html body main.wrap .album-card > .unit:has(+ .entries),
+html body main.wrap .album-card > .unit:has(+ ul),
+html body main.wrap .album-card > div.unit:has(+ ul),
+html body[data-show] main.wrap .album-card > .unit:has(+ .entries),
+html body[data-show] main.wrap .album-card > .unit:has(+ ul),
+html body[data-show][data-season] main.wrap .album-card > .unit:has(+ .entries),
+html body[data-show][data-season] main.wrap .album-card > .unit:has(+ ul),
+html body[data-show][data-season] main.wrap .album-card > div.unit:has(+ ul),
+html body main.wrap .album-card .adsec > .unit:has(+ .entries),
+html body main.wrap .album-card .adsec > .unit:has(+ ul),
+html body[data-show][data-season] main.wrap .album-card .adsec > .unit:has(+ ul){margin-bottom:0 !important}
