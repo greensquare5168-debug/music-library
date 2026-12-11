@@ -2759,7 +2759,6 @@ html body main.wrap .album-card .blankline + .unit.ad,
 html body[data-show] main.wrap .album-card .blankline + .unit,
 html body[data-show] main.wrap .album-card .blankline + div.unit,
 html body[data-show][data-season] main.wrap .album-card .blankline + .unit,
-html body[data-show][data-season] main.wrap .album-card .blankline + div.unit{margin-top:10px !important}
 
 html body main.wrap .album-card .unit + .blankline,
 html body main.wrap .album-card div.unit + .blankline,
@@ -2771,7 +2770,6 @@ html body[data-show][data-season] main.wrap .album-card .blankline + .unit,
 html body[data-show][data-season] main.wrap .album-card .blankline + div.unit,
 html body[data-show][data-season] main.wrap .album-card .entries + .blankline + .unit,
 html body[data-show][data-season] main.wrap .album-card .adsec > .blankline + .unit,
-html body[data-show][data-season] main.wrap .album-card > .blankline + .unit{margin-top:10px !important}
 
 /* 2026-12-11 19:0x 孝瓏定案（最終補充）
    原話：「如果是框下相鄰的文字要緊貼框」── 框「下面」緊接的文字（曲目清單第一行）要貼齊框，不留 10px。
@@ -2821,3 +2819,87 @@ html body[data-show][data-season] main.wrap .album-card > div.unit:has(+ ul),
 html body main.wrap .album-card .adsec > .unit:has(+ .entries),
 html body main.wrap .album-card .adsec > .unit:has(+ ul),
 html body[data-show][data-season] main.wrap .album-card .adsec > .unit:has(+ ul){margin-bottom:0 !important}
+
+/* 2026-12-11 19:1x 孝瓏最終定案：「空行到框上緣的距離應該跟空行到文字的間距要一樣」
+   ── 空行 ↔ 文字 = 0，所以 空行 ↔ 框上緣 也必須是 **0**（不是 10px）
+   框↔框仍維持 10px（她 18:50 明確要求「大小框相鄰要保持間距」）；
+   框下第一行文字緊貼框（19:03 要求）。 */
+html body main.wrap .album-card .blankline + .unit,
+html body main.wrap .album-card .blankline + div.unit,
+html body main.wrap .album-card .blankline + .unit.sm,
+html body main.wrap .album-card .blankline + .unit.ad,
+body[data-show] main.wrap .album-card .blankline + .unit,
+body[data-show] main.wrap .album-card .blankline + div.unit,
+html body[data-show] main.wrap .album-card .blankline + .unit,
+html body[data-show] main.wrap .album-card .blankline + div.unit,
+html body[data-show][data-season] main.wrap .album-card .blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card .blankline + div.unit,
+html body[data-show][data-season] main.wrap .album-card .adsec > .blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card > .blankline + .unit{margin-top:0 !important}
+
+/* 2026-12-11 19:1x 補漏：`.unit{margin-bottom:10px}` 造成「空行→框」仍量到 10px
+   （前一個空行被上一框的 margin-bottom 推開）。正解：框的 margin-bottom 只在「框→框」時給，
+   其餘（框→空行、框→清單、最後一個框）全部 0。用上下 margin 成對控制。 */
+html body main.wrap .album-card .unit,
+html body main.wrap .album-card div.unit,
+body[data-show] main.wrap .album-card .unit,
+body[data-show] main.wrap .album-card div.unit,
+html body[data-show] main.wrap .album-card .unit,
+html body[data-show][data-season] main.wrap .album-card .unit,
+html body[data-show][data-season] main.wrap .album-card div.unit{margin-bottom:0 !important}
+/* 只有「框→框」才留 10px（前一個框給 margin-bottom:10px，後一個框 margin-top:0，避免 20px） */
+html body main.wrap .album-card .unit:has(+ .unit),
+html body main.wrap .album-card div.unit:has(+ div.unit),
+body[data-show] main.wrap .album-card .unit:has(+ .unit),
+html body[data-show][data-season] main.wrap .album-card .unit:has(+ .unit){margin-bottom:10px !important}
+
+/* 2026-12-11 19:2x 絕對最終（孝瓏：「空行到框上緣的距離應該跟空行到文字的間距要一樣」= 0）
+   診斷：`.unit:has(+ .unit){margin-bottom:10px}` 這條讓「空行→框」仍被前一框的 margin 推開。
+   這裡改用「後一個框自己出 margin-top」的策略，且把所有 margin-bottom 徹底歸零 —— 最後一條，特異度最高。
+   規則總表（最終）
+   ① 文字↔文字 = 0    ② 空行↔文字 = 0    ③ 空行↔框 = 0
+   ④ 框↔框 = 10px    ⑤ 框↔其下第一行文字 = 0 */
+html body main.wrap .album-card div.unit,
+html body main.wrap .album-card .unit,
+html body[data-show] main.wrap .album-card div.unit,
+html body[data-show] main.wrap .album-card .unit,
+html body[data-show][data-season] main.wrap .album-card div.unit,
+html body[data-show][data-season] main.wrap .album-card .unit,
+html body[data-show][data-season] main.wrap .album-card .adsec > div.unit,
+html body[data-show][data-season] main.wrap .album-card .adsec > .unit{margin-bottom:0 !important;margin-top:0 !important}
+
+html body main.wrap .album-card div.unit + div.unit,
+html body main.wrap .album-card div.unit + .unit,
+html body main.wrap .album-card .unit + div.unit,
+html body main.wrap .album-card .unit + .unit,
+html body main.wrap .album-card > .unit + .unit.sm,
+html body main.wrap .album-card > .unit.sm + .unit.ad,
+html body main.wrap .album-card .adsec > div.unit + div.unit,
+html body[data-show] main.wrap .album-card div.unit + div.unit,
+html body[data-show] main.wrap .album-card div.unit + .unit,
+html body[data-show] main.wrap .album-card .unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card div.unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card div.unit + .unit,
+html body[data-show][data-season] main.wrap .album-card .unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card .adsec > div.unit + div.unit{margin-top:10px !important}
+
+/* 2026-12-11 19:3x 大頭小狀元殘留 2.5px（`body[data-show="大頭小狀元"] .unit` 系列有更高特異度） */
+html body[data-show="大頭小狀元"] main.wrap .album-card .blankline + .unit,
+html body[data-show="大頭小狀元"] main.wrap .album-card .blankline + div.unit,
+html body[data-show="大頭小狀元"][data-season] main.wrap .album-card .blankline + .unit,
+html body[data-show="大頭小狀元"][data-season] main.wrap .album-card .blankline + div.unit,
+html body[data-show="大頭小狀元"] main.wrap .album-card .adsec > .blankline + .unit,
+html body[data-show="大頭小狀元"][data-season] main.wrap .album-card .adsec > .blankline + .unit{margin-top:0 !important}
+
+/* 2026-12-11 19:3x 最終：空行的 margin-bottom 殘留（大頭小狀元 2.56px 等歷史例外）
+   → 空行上下外距一律 0，確保「空行→框」= 0，與「空行→文字」一致。 */
+html body main.wrap .album-card .blankline,
+html body main.wrap .album-card div.blankline,
+html body main.wrap .album-card li.blankline,
+html body main.wrap .album-card .entries > li.blankline,
+html body[data-show] main.wrap .album-card .blankline,
+html body[data-show] main.wrap .album-card div.blankline,
+html body[data-show] main.wrap .album-card li.blankline,
+html body[data-show][data-season] main.wrap .album-card .blankline,
+html body[data-show][data-season] main.wrap .album-card div.blankline,
+html body[data-show][data-season] main.wrap .album-card li.blankline{margin-top:0 !important;margin-bottom:0 !important}
