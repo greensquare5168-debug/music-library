@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261211d';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261211g';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -255,6 +255,106 @@
       }
       applyAuth();
       [300,1200,2500].forEach(function(t){ setTimeout(applyAuth,t); });
+
+
+      /* ⑧ 共用麵包屑（2026-12-11 孝瓏：圖書館音樂研究所與語言學習區都用同一條）
+         來源：① body/html 的 data-crumb="首頁>語言學習區"（語言學習區等外部單元）
+               ② 頁面原本的 .crumb（各音樂圖書館內頁，當資料來源）
+         輸出：全站只有一個 .u4crumb，插在 #u4h 之後、對齊頁面左緣（不吃左欄判斷） */
+      (function(){
+        var dc = (document.body && document.body.getAttribute('data-crumb')) ||
+                 (document.documentElement && document.documentElement.getAttribute('data-crumb'));
+        var old = document.querySelector('.crumb');
+        if(!dc && !old) return;
+        var HOME = HBASE + 'index.html';
+        var INST = HBASE + '%E7%BD%90%E9%A0%AD%E9%9F%B3%E6%A8%82%E7%A0%94%E7%A9%B6%E6%89%80/';
+        var LIB  = INST + '%E5%9C%96%E6%9B%B8%E9%A4%A8%E9%9F%B3%E6%A8%82/';
+        var out = [];
+        function splitTxt(t){
+          (t||'').split(/[>›／]/).forEach(function(x){
+            x = x.replace(/^[\s>›·／/]+|[\s>›·／/]+$/g,'');
+            if(x) out.push({text:x});
+          });
+        }
+        if(dc){
+          splitTxt(dc);
+        }else{
+          var tmp = document.createElement('div');
+          tmp.innerHTML = old.innerHTML;
+          Array.prototype.forEach.call(tmp.childNodes, function(n){
+            if(n.nodeType===1 && n.tagName==='A') out.push({href:n.getAttribute('href')||'', text:(n.textContent||'').trim()});
+            else if(n.nodeType===1 && n.tagName==='SPAN') out.push({text:(n.textContent||'').trim()});
+            else if(n.nodeType===3) splitTxt(n.textContent);
+          });
+        }
+        out = out.filter(function(x){ return x.text; });
+        if(!out.length) return;
+
+        /* 補前綴：音樂圖書館單元一律 首頁 > 圖書館音樂研究所 [> 音樂圖書館] */
+        var pp = decodeURIComponent(location.pathname);
+        var isLib = pp.indexOf('/圖書館音樂/') >= 0 || pp.indexOf('/使用公司/') >= 0 || pp.indexOf('/罐頭音樂研究所/') >= 0;
+        if(isLib){
+          var body = out.filter(function(x){ return x.text!=='首頁' && x.text!=='圖書館音樂研究所' && x.text!=='音樂圖書館'; });
+          if(pp.indexOf('/圖書館音樂/') >= 0 && !/\/罐頭音樂研究所\/?$/.test(pp)){
+            body = body.filter(function(x){ return x.text!=='音樂圖書館'; });
+            body.unshift({href:LIB, text:'音樂圖書館'});
+          }
+          out = [{href:HOME, text:'首頁'}, {href:INST, text:'圖書館音樂研究所'}].concat(body);
+        }else if(!/\/首頁\//.test(pp) && !/\/(music-library|multi-language)\/?(index\.html)?$/.test(pp)){
+          var out2 = out.filter(function(x){ return x.text!=='首頁'; });
+          if(out2.length) out = [{href:HOME, text:'首頁'}].concat(out2);
+        }
+        if(!out.length) return;
+        out[out.length-1].cur = true;
+
+        if(!document.getElementById('u4crumb-css')){
+          var st = document.createElement('style');
+          st.id = 'u4crumb-css';
+          st.textContent = [
+            '.u4crumb{font-size:13.5px;line-height:1.5;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;white-space:nowrap;box-sizing:border-box;max-width:100%}',
+            '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
+            '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
+            '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
+            '.u4crumb .cur{color:#5c6675}',
+            '.u4crumbbar{max-width:1100px;margin:0 auto;padding:10px 20px 0;box-sizing:border-box}',
+            '@media(max-width:860px){.u4crumbbar{padding:8px 16px 0}.u4crumb{white-space:normal}}'
+          ].join('\n');
+          document.head.appendChild(st);
+        }
+
+        var h = '';
+        out.forEach(function(it,i){
+          if(i) h += '<span class="sep">&gt;</span>';
+          var lbl = it.text.replace(/</g,'&lt;');
+          if(it.cur) h += '<span class="cur" aria-current="page">'+lbl+'</span>';
+          else if(it.href) h += '<a href="'+it.href+'">'+lbl+'</a>';
+          else h += '<span>'+lbl+'</span>';
+        });
+        var nav = document.createElement('nav');
+        nav.className = 'u4crumb';
+        nav.setAttribute('aria-label','麵包屑導航');
+        nav.innerHTML = h;
+        var bar = document.createElement('div');
+        bar.className = 'u4crumbbar';
+        bar.appendChild(nav);
+
+        /* 移除各頁原本的 .crumb（含舊版留下的） */
+        Array.prototype.forEach.call(document.querySelectorAll('.crumb, .u4crumb'), function(n){ if(n!==nav) n.parentNode && n.parentNode.removeChild(n); });
+
+        var hdr = document.getElementById('u4h');
+        if(hdr && hdr.parentNode) hdr.parentNode.insertBefore(bar, hdr.nextSibling);
+        else document.body.insertBefore(bar, document.body.firstChild);
+        /* 舊資料來源節點補回留白，避免頁面內容被固定頁眉蓋住 */
+        var hb = document.getElementById('u4h');
+        try{
+          var bot = (hb ? hb.getBoundingClientRect().bottom : 68) + bar.getBoundingClientRect().height;
+          var m = document.querySelector('main.wrap') || document.querySelector('main');
+          if(m && m.getBoundingClientRect().top < bot){
+            var cs = getComputedStyle(m);
+            m.style.setProperty('padding-top', (parseFloat(cs.paddingTop)||0) + Math.ceil(bot - m.getBoundingClientRect().top) + 'px', 'important');
+          }
+        }catch(e){}
+      })();
 
       /* ⑦ 通知 app.js／其他腳本：頁眉已經畫好了 */
       try{ document.dispatchEvent(new CustomEvent('u4h:ready')); }catch(e){}
