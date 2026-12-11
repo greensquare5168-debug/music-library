@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261211u';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261211w';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -321,7 +321,7 @@
             '.u4crumbbar{box-shadow:0 6px 10px -6px rgba(30,60,40,.10) !important}',
             '.u4crumbbar .u4crumb{background:#fff !important;margin:0 !important}',
             /* 麵包屑變高後（白底＋上下留白），main 的第一行要再往下讓開，否則卡片會貼到白條底緣 */
-            'main.wrap>.u4crumbbar+*,main>.u4crumbbar+*{scroll-margin-top:0}',
+            '[data-u4bar]+*{scroll-margin-top:0}',
             '@media(max-width:860px){.u4crumbbar{padding:8px 16px !important;max-width:none !important;width:auto !important;margin:0 !important}.u4crumb{white-space:normal}}'
           ].join('\n');
           document.head.appendChild(st);
@@ -341,6 +341,7 @@
         nav.innerHTML = h;
         var bar = document.createElement('div');
         bar.className = 'u4crumbbar';
+        bar.setAttribute('data-u4bar','1');
         bar.appendChild(nav);
 
         /* 移除各頁原本的 .crumb（含舊版留下的） */
@@ -356,8 +357,17 @@
           try{
             var hb = document.getElementById('u4h');
             /* 外部單元（語言學習區／最早的起源…）沒有 <main>，內容直接在 .wrap → 以 .wrap 為對象 */
-            var m = bar.nextElementSibling;
-            while(m && m.nodeType!==1) m = m.nextElementSibling;
+            var m = document.querySelector('main.wrap') || document.querySelector('main');
+            if(!m){
+              m = document.querySelector('.wrap');
+              /* .wrap 預設在麵包屑上方（頁面開頭）→ 這種情況改成對「麵包屑後面那個元素」補留白 */
+              if(!m || m === bar) m = null;
+              else if(m.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 40){
+                var nx = bar.nextElementSibling;
+                while(nx && nx.nodeType!==1) nx = nx.nextElementSibling;
+                m = nx;
+              }
+            }
             if(!hb || !m) return;
             /* 頁眉是 fixed → 以「頁眉底緣＋麵包屑高度＋間距」算 main 需要的起始 y（視窗座標） */
             var needTop = hb.getBoundingClientRect().bottom + bar.getBoundingClientRect().height + 10;
@@ -366,6 +376,11 @@
             var diff = needTop - (mr.top + cur);
             if(diff > 0.5){
               m.style.setProperty('padding-top', (cur + Math.ceil(diff)) + 'px', 'important');
+              /* 直接掛在 body 的 .wrap 往下推時，body 留白會一起疊上去 → 扣掉等量，避免被推太遠 */
+              if(m.parentNode === document.body){
+                var bp = parseFloat(window.getComputedStyle(document.body).paddingTop) || 0;
+                document.body.style.setProperty('padding-top', Math.max(0, bp - Math.ceil(diff)) + 'px', 'important');
+              }
             }
           }catch(e){}
         }
