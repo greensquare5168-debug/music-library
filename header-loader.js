@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261211n';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261211q';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -316,7 +316,7 @@
             '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
             '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
             '.u4crumb .cur{color:#5c6675}',
-            '.u4crumbbar{width:auto !important;max-width:none !important;margin:0 !important;padding:10px 20px 0 !important;box-sizing:border-box;display:block;float:none !important;position:relative !important;left:0 !important;right:auto !important;transform:none !important}',
+            '.u4crumbbar{width:auto !important;max-width:none !important;margin:0 !important;padding:10px 20px 0 !important;box-sizing:border-box;display:block;float:none !important;position:fixed !important;top:var(--u4h,68px) !important;left:0 !important;right:0 !important;transform:none !important;z-index:59 !important}',
             '@media(max-width:860px){.u4crumbbar{padding:8px 16px 0 !important;max-width:none !important;width:auto !important;margin:0 !important}.u4crumb{white-space:normal}}'
           ].join('\n');
           document.head.appendChild(st);
