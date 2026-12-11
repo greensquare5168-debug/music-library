@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261211g';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261211h';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -344,16 +344,27 @@
         var hdr = document.getElementById('u4h');
         if(hdr && hdr.parentNode) hdr.parentNode.insertBefore(bar, hdr.nextSibling);
         else document.body.insertBefore(bar, document.body.firstChild);
-        /* 舊資料來源節點補回留白，避免頁面內容被固定頁眉蓋住 */
-        var hb = document.getElementById('u4h');
-        try{
-          var bot = (hb ? hb.getBoundingClientRect().bottom : 68) + bar.getBoundingClientRect().height;
-          var m = document.querySelector('main.wrap') || document.querySelector('main');
-          if(m && m.getBoundingClientRect().top < bot){
-            var cs = getComputedStyle(m);
-            m.style.setProperty('padding-top', (parseFloat(cs.paddingTop)||0) + Math.ceil(bot - m.getBoundingClientRect().top) + 'px', 'important');
-          }
-        }catch(e){}
+        /* 每個子單元都獨立寫死頁眉＋麵包屑留白（120px），但字體/載入時序不同會浮動
+           → 用實測結果校正：以「文件座標」算出頁眉底緣＋麵包屑高度，強制 main 第一行元素從那裡開始
+           這樣圖書館音樂研究所與音樂圖書館的麵包屑 y 座標必定一致 */
+        function syncPad(){
+          try{
+            var hb = document.getElementById('u4h');
+            var m = document.querySelector('main.wrap') || document.querySelector('main');
+            if(!hb || !m) return;
+            /* 頁眉是 fixed → 以「頁眉底緣＋麵包屑高度＋間距」算 main 需要的起始 y（視窗座標） */
+            var needTop = hb.getBoundingClientRect().bottom + bar.getBoundingClientRect().height + 10;
+            var mr = m.getBoundingClientRect();
+            var cur = parseFloat(window.getComputedStyle(m).paddingTop) || 0;
+            var diff = needTop - (mr.top + cur);
+            if(diff > 0.5){
+              m.style.setProperty('padding-top', (cur + Math.ceil(diff)) + 'px', 'important');
+            }
+          }catch(e){}
+        }
+        syncPad();
+        [120,500,1200].forEach(function(t){ setTimeout(syncPad, t); });
+        if(document.fonts && document.fonts.ready) document.fonts.ready.then(syncPad);
       })();
 
       /* ⑦ 通知 app.js／其他腳本：頁眉已經畫好了 */
