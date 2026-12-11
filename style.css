@@ -2903,3 +2903,60 @@ html body[data-show] main.wrap .album-card li.blankline,
 html body[data-show][data-season] main.wrap .album-card .blankline,
 html body[data-show][data-season] main.wrap .album-card div.blankline,
 html body[data-show][data-season] main.wrap .album-card li.blankline{margin-top:0 !important;margin-bottom:0 !important}
+
+/* 2026-12-11 20:2x 孝瓏：「全站所有橫線標題都改成小標題框」→ 已用 bin/conv_hr_titles.py 批次轉檔（974 頁 / 1,913 條）
+   ⚠️ 但小標題框樣式原本只寫在 `.album-card > .unit.sm`（只認 .album-card 直接子元素），
+      這批新的框在 <ul class="entries"><li> 裡面 → 完全沒吃到框樣式（實測 border 0px、14.5px）。
+      這裡放寬到「任何位置的 .unit.sm」，套用同一套小框樣式。 */
+html body .unit.sm,
+html body .album-card .unit.sm,
+html body main.wrap .album-card .unit.sm,
+html body main.wrap .album-card .entries li .unit.sm,
+html body[data-show] main.wrap .album-card .unit.sm,
+html body[data-show] main.wrap .album-card .entries li .unit.sm,
+html body[data-show][data-season] main.wrap .album-card .unit.sm,
+html body[data-show][data-season] main.wrap .album-card .entries li .unit.sm{
+  display:block !important;
+  box-sizing:border-box !important;
+  width:auto !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  line-height:24px !important;
+  font-size:16px !important;
+  font-weight:700 !important;
+  padding:4px 14px !important;
+  border:2px solid #8fa3bd !important;
+  border-radius:9px !important;
+  background:#ffffff !important;
+  color:#2b3648 !important;
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+  text-align:left !important;
+}
+/* 框下曲目貼齊框 */
+html body main.wrap .album-card .entries li .unit.sm + a,
+html body main.wrap .album-card .entries li .unit.sm ~ a{text-decoration:none}
+
+/* 2026-12-11 20:3x 孝瓏：`.unit.ad`（廣告後片段／片頭曲 這類橫線標題）全站一律改「小標題框」樣式
+   ── 已在 HTML 層轉掉 1,913 條；但仍有 <div class="unit ad"> 舊樣式（置中／底線）→ 統一成 .sm 外觀 */
+html body .unit.ad,
+html body main.wrap .album-card .unit.ad,
+html body[data-show] main.wrap .album-card .unit.ad,
+html body[data-show][data-season] main.wrap .album-card .unit.ad,
+html body[data-show] .album-card > .unit.ad{
+  display:block !important;
+  text-align:left !important;
+  box-sizing:border-box !important;
+  height:auto !important; min-height:0 !important; max-height:none !important;
+  line-height:24px !important;
+  font-size:16px !important;
+  font-weight:700 !important;
+  padding:4px 14px !important;
+  border:2px solid #8fa3bd !important;
+  border-bottom:2px solid #8fa3bd !important;
+  border-radius:9px !important;
+  background:#ffffff !important;
+  color:#2b3648 !important;
+  margin-top:0 !important; margin-bottom:0 !important;
+}
