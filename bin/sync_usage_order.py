@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""曲目頁「使用作品」自動同步排序器（孝瓏 2026-12-11 要求）
+
+規則（＝網站排法）：
+  1. 走「使用公司/index.html」的 a.row 清單，DFS 順序即網站在各品牌下的顯示順序
+  2. 同一個作品（作品頁）在清單裡的順序 → 決定曲目頁「使用作品」列的先後
+  3. 任何在清單中找不到的（外部連結、缺頁）→ 依名稱排在最後，不亂動相對次序
+  4. 只搬「使用作品」的 <li>；來源連結（srccap/srcframe/ytframe）與空行（blankline）留在原位置
+
+用法（在 網站demo2/罐頭音樂研究所 下）：
+  python3 ../../bin/sync_usage_order.py            # 預覽（dry-run）
+  python3 ../../bin/sync_usage_order.py --apply    # 實際寫入（走 safe_html）
+  python3 ../../bin/sync_usage_order.py --apply --from 圖書館音樂/cpm   # 只掃某子目錄
+  python3 ../../bin/sync_usage_order.py --report   # 只統計：幾頁需要重排
+"""
+import re, os, sys, glob, json, urllib.parse
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from safe_html import safe_write
+except Exception:
+    safe_write = None
+
+APPLY = '--apply' in sys.argv
+REPORT = '--report' in sys.argv
+SUB = None
+if '--from' in sys.argv:
+    SUB = sys.argv[sys.argv.index('--from') + 1]
+
+BASE = os.getcwd()  # 罐頭音樂研究所
+RANK_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'usage_order_rank.json')
+
+
+def norm(base, href):
+    href = href.split('#')[0].split('?')[0]
+    if href.startswith('http') or href.startswith('mailto:'):
+        return None
+    if href.startswith('/music-library/'):
+        p = href[len('/music-library/'):]
+    elif href.startswith('/'):
+        return None
+    else:
+        p = os.path.join(os.path.dirname(base), href)
+    p = os.path.normpath(urllib.parse.unquote(p).replace('\\', '/'))
+    if not p.endswith('.html'):
+        p = os.path.join(p, 'index.html')
+    return p
+
+
+def build_rank():
+    """DFS 使用公司/index.html 的 a.row 清單 → 作品頁 → 排序號"""
+    rank, n = {}, [0]
+    site = os.path.normpath(os.path.join(BASE, '..'))
+    os.chdir(site)
+    roots = ['使用公司/index.html', 'index.html']
+
+    def walk(rel, d=0):
+        if rel in rank or d > 12 or not os.path.exists(rel):
+            return
+        rank[rel] = n[0]
+        n[0] += 1
+        try:
+            h = open(rel, encoding='utf-8', errors='ignore').read()
+        except Exception:
+            return
+        for href in re.findall(r'<a class="row" href="([^"]+)"', h):
+            t = norm(rel, href)
+            if t:
+                walk(t, d + 1)
+
+    for r in roots:
+        if os.path.exists(r):
+            walk(r)
+    return rank
+
+
+RANK = build_rank()
+
+
+def _rel_path(href, page=None):
+    """任何形式的 href（絕對 /music-library/… 或相對 ../）→ 站根相對路徑"""
+    path = href.split('#')[0].split('?')[0]
+    if path.startswith('http') or path.startswith('mailto:'):
+        return None
+    if path.startswith('/music-library/'):
+        # 絕對站台路徑：直接對站根（不依頁面位置）
+        p = urllib.parse.unquote(path[len('/music-library/'):])
+    elif path.startswith('/'):
+        return None
+    else:
+        base_rel = os.path.dirname(os.path.relpath(page, os.getcwd())) if page else ''
+        p = os.path.normpath(os.path.join(base_rel, urllib.parse.unquote(path)))
+    p = p.replace('\\', '/')
+    if not p.endswith('.html'):
+        p = os.path.join(p, 'index.html')
+    return os.path.normpath(p)
+
+
+def tolocal(href, page=None):
+    """作品頁連結 → 站根相對路徑（含 罐頭音樂研究所/ 前綴，與 build_rank 的 key 對齊）"""
+    q = _rel_path(href, page)
+    if q is None:
+        return None
+    return q if os.path.exists(q) else os.path.join('罐頭音樂研究所', q)
+
+
+def _old_tolocal(href):
+    if not href.startswith('/music-library/'):
+        return None
+    q = urllib.parse.unquote(href.split('#')[0][len('/music-library/'):])
+    if not q.endswith('.html'):
+        q = os.path.join(q, 'index.html')
+    q = os.path.normpath(q)
+    # build_rank 的 key 是「站根相對（含 罐頭音樂研究所/）」；/music-library/ 省略了這一層
+    return q if os.path.exists(q) else os.path.join('罐頭音樂研究所', q)
+
+
+CURPAGE = [None]
+
+
+def tile_key(li):
+    m = re.search(r'<a href="([^"]+)"', li)
+    k = tolocal(m.group(1), CURPAGE[0]) if m else None
+    r = RANK.get(k)
+    txt = re.sub('<[^>]+>', '', li).strip()
+    return (0, r, txt) if r is not None else (1, 10 ** 9, txt)
+
+
+UL = re.compile(r'(<ul class="entries">)((?:(?!</ul>).)*)(</ul>)', re.S)
+pattern = '罐頭音樂研究所/' + (SUB or '圖書館音樂') + '/**/index.html'
+changed, checked = [], 0
+for p in sorted(glob.glob(pattern, recursive=True)):
+    try:
+        h = open(p, encoding='utf-8').read()
+    except Exception:
+        continue
+    if '<h1>' not in h:
+        continue
+    checked += 1
+    CURPAGE[0] = p
+
+    def fix(m):
+        body = m.group(2)
+        # 找出 body 內所有「使用作品」<li>（含位置），非使用類（srccap/srcframe/ytframe/blankline）不搬但保留原位
+        spans = []
+        for lm in re.finditer(r'<li[^>]*>.*?</li>', body, re.S):
+            frag = lm.group(0)
+            kind = 'src' if ('srccap' in frag or 'srcframe' in frag or 'ytframe' in frag) else ('blank' if 'blankline' in frag else 'use')
+            spans.append((lm.start(), lm.end(), kind, frag))
+        uses = [f for _, _, k, f in spans if k == 'use']
+        if len(uses) < 2:
+            return m.group(0)
+        # 兩段排序：① 有網站順序的照 rank ② 沒有 rank 的維持原相對次序排最後
+        r_uses = [u for u in uses if tile_key(u)[1] != 10 ** 9]
+        u_uses = [u for u in uses if tile_key(u)[1] == 10 ** 9]
+        tgt = sorted(r_uses, key=tile_key) + sorted(u_uses, key=lambda u: tile_key(u)[2])
+        if tgt == uses:
+            return m.group(0)                    # 已排序 → 完全不動
+        # 重拼：使用作品槽位依序填排序後內容，非使用槽位與其餘文字（空白）原樣保留
+        out, pos, ui = [], 0, 0
+        for st, en, k, frag in spans:
+            out.append(body[pos:st])             # 槽位前的原始文字（含空白/影片框）
+            out.append(tgt[ui] if k == 'use' else frag)
+            if k == 'use':
+                ui += 1
+            pos = en
+        out.append(body[pos:])
+        return m.group(1) + ''.join(out) + m.group(3)
+
+    new, pos = [], 0
+    for mm in UL.finditer(h):
+        new.append(h[pos:mm.start()]); new.append(fix(mm)); pos = mm.end()
+    new.append(h[pos:])
+    new = ''.join(new)
+    if new != h:
+        changed.append(p)
+        if APPLY:
+            if safe_write:
+                safe_write(p, new)  # p 為站根相對路徑
+            else:
+                open(p, 'w', encoding='utf-8').write(new)
+
+tag = '✅ 已寫入' if APPLY else '（預覽，未寫入）'
+print(f'{tag}｜掃描 {checked} 頁｜需重排 {len(changed)} 頁｜作品排序來源 {len(RANK)} 筆')
+if not REPORT:
+    for c in changed[:40]:
+        print('  ', c)
+    if len(changed) > 40:
+        print(f'   …還有 {len(changed) - 40} 頁（省略顯示）')
+if APPLY and changed:
+    json.dump({k: v for k, v in sorted(RANK.items(), key=lambda x: x[1])},
+              open(RANK_CACHE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(f'排序表已存：{RANK_CACHE}')
+print('提示：寫完請跑 python3 ../../bin/sync_marks.py --check 驗勾叉')
