@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261211w';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261211x';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -359,13 +359,20 @@
             /* 外部單元（語言學習區／最早的起源…）沒有 <main>，內容直接在 .wrap → 以 .wrap 為對象 */
             var m = document.querySelector('main.wrap') || document.querySelector('main');
             if(!m){
-              m = document.querySelector('.wrap');
-              /* .wrap 預設在麵包屑上方（頁面開頭）→ 這種情況改成對「麵包屑後面那個元素」補留白 */
-              if(!m || m === bar) m = null;
-              else if(m.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 40){
+              /* 外部單元（語言學習區…）：頁眉裡面也有一組 .wrap（head-row）→ 必須排除 #u4h 內的
+                 真正的內容容器 = body 底下、且不在 #u4h 內的那個 .wrap */
+              var cands = document.querySelectorAll('body > .wrap, body > div.wrap');
+              for(var ci=0; ci<cands.length; ci++){
+                var c0 = cands[ci];
+                if(c0 === bar) continue;
+                if(hb && hb.contains(c0)) continue;
+                m = c0; break;
+              }
+              /* .wrap 在麵包屑上方（頁面開頭）→ 改成對「麵包屑後面那個元素」補留白 */
+              if(m && m.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 40){
                 var nx = bar.nextElementSibling;
                 while(nx && nx.nodeType!==1) nx = nx.nextElementSibling;
-                m = nx;
+                if(nx) m = nx;
               }
             }
             if(!hb || !m) return;
