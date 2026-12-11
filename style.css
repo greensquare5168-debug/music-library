@@ -2615,3 +2615,35 @@ html body[data-show="健康即時通"] main.wrap .album-card .adsec > .blankline
 html body[data-show="健康即時通"] main.wrap .album-card .adsec > .blankline + div.unit,
 html body.notexist-x main.wrap .album-card .adsec > .blankline + .unit:not(.sm):not(.ad),
 html body.notexist-x main.wrap .album-card .blankline + div.unit:not(.sm):not(.ad){margin-top:0 !important}
+
+/* 2026-12-11 18:5x：相鄰兩個曲目清單（.entries + .entries）之間也有 16px（style.css:1000）
+   → 孝瓏看到「Slinky 下方特別大的空白」。同步器原則：上下間距一律 0。 */
+html body main.wrap .album-card .entries + .entries,
+html body main.wrap .album-card ul.entries + ul.entries{margin-top:0 !important}
+
+/* 2026-12-11 19:0x：剩下的 2.5px（大標題框 → 小標題框）與 10px（橫線標題 → 大標題框）
+   同步器原則：一律與一般曲目間距相同（0）。最後一組放在檔案最末確保勝出。 */
+html body main.wrap .album-card .unit + .unit,
+html body main.wrap .album-card .unit + .unit.sm,
+html body main.wrap .album-card .unit + .unit.ad,
+html body main.wrap .album-card .unit.sm + .unit,
+html body main.wrap .album-card .unit.ad + .unit,
+html body main.wrap .album-card .unit.ad + .unit.sm,
+body[data-show] main.wrap .album-card .unit + .unit,
+body[data-show] main.wrap .album-card .unit + .unit.sm,
+body[data-show] main.wrap .album-card .unit.ad + .unit,
+html body[data-show] main.wrap .album-card .unit + .unit,
+html body[data-show] main.wrap .album-card .unit + .unit.sm,
+html body[data-show] main.wrap .album-card .unit.ad + .unit,
+html body[data-show] main.wrap .album-card .unit.ad + div.unit,
+html body[data-show] main.wrap .album-card div.unit + div.unit{margin-top:0 !important;margin-bottom:0 !important}
+
+/* 2026-12-11 19:1x：`.unit{margin-bottom:-5px}`（style.css 早期規則）造成框與框重疊 -5px
+   → 同步器：標題框外距一律 0（與一般文字列一致）。 */
+html body main.wrap .album-card .unit,
+html body main.wrap .album-card div.unit,
+body[data-show] main.wrap .album-card .unit,
+html body[data-show] main.wrap .album-card .unit{margin-top:0 !important;margin-bottom:0 !important}
+/* 但框「下方」緊接曲目清單時，沿用原本貼齊（0）不變 */
+html body main.wrap .album-card .unit + .entries,
+html body main.wrap .album-card .unit + ul.entries{margin-top:0 !important}
