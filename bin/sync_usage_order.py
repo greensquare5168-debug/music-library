@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """曲目頁「使用作品」自動同步排序器（孝瓏 2026-12-11 要求）
 
-規則（＝網站排法）：
-  1. 走「使用公司/index.html」的 a.row 清單，DFS 順序即網站在各品牌下的顯示順序
-  2. 同一個作品（作品頁）在清單裡的順序 → 決定曲目頁「使用作品」列的先後
-  3. 任何在清單中找不到的（外部連結、缺頁）→ 依名稱排在最後，不亂動相對次序
-  4. 只搬「使用作品」的 <li>；來源連結（srccap/srcframe/ytframe）與空行（blankline）留在原位置
+排序規則（2026-12-11 孝瓏定案：「先依品牌，再依集數，同節目要相鄰」）：
+  1. **第一層：品牌**（YOYO/巧連智/公視/momo/古古食…）→ 依「使用公司」清單裡的品牌次序
+  2. **第二層：節目**（童話世界、嘻遊記、狗狗週記、料理甜甜圈…）→ 同品牌內依網站節目次序；**同節目的集數必須相鄰**
+  3. **第三層：集數／季／週次**（第02集 < 第21集；第1季 < 第2季）→ 數字自然排序
+  4. 找不到對應的（外部連結、不在網站清單的作品）→ 排最後，彼此維持原相對次序
+  5. 只搬「使用作品」的 <li>；來源連結（srccap/srcframe/ytframe）與空行（blankline）留在原位置
 
 用法（在 網站demo2/罐頭音樂研究所 下）：
   python3 ../../bin/sync_usage_order.py            # 預覽（dry-run）
@@ -117,13 +118,80 @@ def _old_tolocal(href):
 
 CURPAGE = [None]
 
+# 品牌（＝使用公司清單第一層）→ 次序
+BRANDS = ['yoyotv', '巧連智', '公視', 'momo親子台', '古古食']
+BRAND_RANK = {b: i for i, b in enumerate(BRANDS)}
+# 品牌顯示名（給「使用作品」列的標題文字比對用）
+BRAND_ALIAS = {
+    'yoyotv': ['YOYO點點名', 'YOYO童話世界', 'YOYO嘻遊記', 'YOYO小狀元', 'YOYO',
+               '狗狗週記', '料理甜甜圈'],
+    '公視': ['公視'], 'momo親子台': ['momo'], '巧連智': ['巧連智'], '古古食': ['古古食'],
+}
+
+
+def _brand_of(path):
+    if not path:
+        return None
+    parts = path.split('/')
+    if '罐頭音樂研究所' in parts:
+        i = parts.index('罐頭音樂研究所')
+        if len(parts) > i + 1:
+            return parts[i + 1]
+    return None
+
+
+def _natural(txt):
+    """文字內的數字自然排序鍵（第02集 → 2）；回傳字串（可與數字混比）"""
+    return re.sub(r'\d+', lambda m: m.group(0).zfill(8), txt or '')
+
+
+def _episode_no(txt):
+    """取『集／週／期』數字（童話世界第21集 → 21；狗狗週記第25週 → 25）"""
+    for pat in (r'第\s*(\d+)\s*集', r'第\s*(\d+)\s*週', r'第\s*(\d+)\s*期', r'第\s*(\d+)\s*話'):
+        m = re.search(pat, txt)
+        if m:
+            return int(m.group(1))
+    m = re.search(r'第\s*(\d+)\s*季', txt)
+    return int(m.group(1)) * 1000 if m else 10 ** 6
+
 
 def tile_key(li):
     m = re.search(r'<a href="([^"]+)"', li)
     k = tolocal(m.group(1), CURPAGE[0]) if m else None
-    r = RANK.get(k)
     txt = re.sub('<[^>]+>', '', li).strip()
-    return (0, r, txt) if r is not None else (1, 10 ** 9, txt)
+
+    # ── ① 先認作品頁的實際位置（最可靠）
+    brand = _brand_of(k) if k else None
+    show = None
+    if k:
+        parts = k.split('/')
+        if len(parts) > 3:
+            show = parts[3] if parts[2] == '圖書館音樂' else parts[3]
+    # 作品頁路徑：罐頭音樂研究所/<品牌>/<節目>/...
+    if k:
+        seg = k.split('/')
+        if '罐頭音樂研究所' in seg:
+            i = seg.index('罐頭音樂研究所')
+            if len(seg) > i + 2:
+                brand = seg[i + 1]
+                show = seg[i + 2]
+
+    # ── ② 認不到就用標題文字比對品牌別名
+    if brand not in BRAND_RANK:
+        for b, aliases in BRAND_ALIAS.items():
+            if any(txt.startswith(a) or a == txt[:len(a)] for a in aliases):
+                brand = b
+                break
+
+    if brand in BRAND_RANK:
+        br = BRAND_RANK[brand]
+        r = RANK.get(k)
+        # 第二層用「節目」的網站次序（優先用 RANK 差異，取不到就用節目名自然排序）；
+        # 第三層是集數，確保同節目相鄰
+        rk = (str(10 ** 9).zfill(8) if r is None else str(r).zfill(8))
+        return (0, str(br), _natural(show or ''), rk, str(_episode_no(txt)).zfill(8), _natural(txt), txt)
+    # 完全認不出 → 最後
+    return (1, '99', '', '9' * 8, '9' * 8, _natural(txt), txt)
 
 
 UL = re.compile(r'(<ul class="entries">)((?:(?!</ul>).)*)(</ul>)', re.S)
@@ -151,9 +219,9 @@ for p in sorted(glob.glob(pattern, recursive=True)):
         if len(uses) < 2:
             return m.group(0)
         # 兩段排序：① 有網站順序的照 rank ② 沒有 rank 的維持原相對次序排最後
-        r_uses = [u for u in uses if tile_key(u)[1] != 10 ** 9]
-        u_uses = [u for u in uses if tile_key(u)[1] == 10 ** 9]
-        tgt = sorted(r_uses, key=tile_key) + sorted(u_uses, key=lambda u: tile_key(u)[2])
+        known = [u for u in uses if tile_key(u)[0] == 0]
+        unknown = [u for u in uses if tile_key(u)[0] != 0]
+        tgt = sorted(known, key=tile_key) + sorted(unknown, key=tile_key)
         if tgt == uses:
             return m.group(0)                    # 已排序 → 完全不動
         # 重拼：使用作品槽位依序填排序後內容，非使用槽位與其餘文字（空白）原樣保留
