@@ -256,10 +256,48 @@
       applyAuth();
       [300,1200,2500].forEach(function(t){ setTimeout(applyAuth,t); });
 
-      /* ⑥-b 共用麵包屑（2026-12-10 孝瓏：不要每頁各自寫，像頁眉一樣共用一條；分隔用「>」） */
-      (function(){
+      /* ⑥-b 共用麵包屑（2026-12-10 孝瓏：不要每頁各自寫，像頁眉一樣共用一條；分隔用「>」）
+         2026-12-11 改成函式：外部單元用 <body data-crumb="首頁>語言學習區"> 就能沿用同一條 */
+      function __u4crumb(){
         var old = document.querySelector('.crumb');
-        if(!old) return;
+        var dc = document.body && document.body.getAttribute('data-crumb');
+        if(!old && !dc) return;
+        if(!old && dc){
+          /* 外部單元（如語言學習區）：data-crumb="首頁>語言學習區" — 「首頁」自動連本站首頁，其餘純文字 */
+          var box0 = document.createElement('nav');
+          box0.className = 'u4crumb';
+          box0.setAttribute('aria-label','麵包屑導航');
+          var parts = dc.split('>').map(function(t){ return t.trim(); }).filter(function(t){ return t; });
+          var h0 = '';
+          parts.forEach(function(t,i){
+            if(i) h0 += '<span class="sep">&gt;</span>';
+            var lbl = t.replace(/</g,'&lt;');
+            if(i === parts.length-1) h0 += '<span class="cur" aria-current="page">'+lbl+'</span>';
+            else if(t === '首頁') h0 += '<a href="'+HBASE+'index.html">'+lbl+'</a>';
+            else h0 += '<span>'+lbl+'</span>';
+          });
+          box0.innerHTML = h0;
+          if(!document.getElementById('u4crumb-css')){
+            var st0 = document.createElement('style');
+            st0.id = 'u4crumb-css';
+            st0.textContent = [
+              '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
+              'main.wrap>.u4crumb,main>.u4crumb{margin-left:calc(-1 * max(0px, (100vw - 960px)/2 + 20px) + 40px) !important;padding-left:0 !important}',
+              '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
+              '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
+              '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
+              '.u4crumb .cur{color:#5c6675}',
+              '[data-crumb] .wrap{padding-top:4px}',
+              '[data-u4pad][data-crumb] body,body[data-crumb]{padding-top:0}'
+            ].join('\n');
+            document.head.appendChild(st0);
+          }
+          var hdr0 = document.getElementById('u4h');
+          var host0 = document.querySelector('[data-crumb] .wrap') || document.querySelector('.wrap') || document.body;
+          if(hdr0 && hdr0.parentNode) hdr0.parentNode.insertBefore(box0, hdr0.nextSibling);
+          else host0.insertBefore(box0, host0.firstChild);
+          return;
+        }
         var raw = old.innerHTML;         /* 各頁原本的麵包屑結構（作為資料來源） */
         var ROOT_HREF = HBASE;
         var home = ROOT_HREF + 'index.html';
@@ -342,7 +380,8 @@
         old.parentNode.replaceChild(box, old);
         old.remove();
         document.body.appendChild(fresh);
-      })();
+      }
+      __u4crumb();
 
       /* ⑦ 通知 app.js／其他腳本：頁眉已經畫好了 */
       try{ document.dispatchEvent(new CustomEvent('u4h:ready')); }catch(e){}
