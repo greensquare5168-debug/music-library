@@ -2559,3 +2559,48 @@ html body .blankline{
   margin-bottom:5px !important;
 }
 html body .entries li.blankline{padding:5px 2px !important}
+/* ===================================================================
+   2026-12-11 空行間距同步器（孝瓏：「空行與上下文字的間距應該跟一般文字間距一樣」）
+   規則只有三條，全部 !important，並以 main.wrap .album-card 前綴壓過所有歷史例外：
+   1) 空行自身外距 = 0（不論 div.blankline / li.blankline / 在 .entries / .adsec / 清單相鄰）
+   2) 空行後面／前面的元素外距 = 0（標題框 .unit/.sm/.ad、清單、片頭片尾、h1~h3）
+   3) 空行高度 = 一行（min-height 1.9em，padding 5px 上下 ← 與曲目 li 完全相同）
+   歷史殘留（calc(.2cm - 8.2px)、.2cm、3px/5px/8px/12px/20px/26px/30px 等）一律被覆蓋。
+   =================================================================== */
+html body main.wrap .album-card .blankline,
+html body main.wrap .album-card div.blankline,
+html body main.wrap .album-card li.blankline,
+html body main.wrap .album-card ul.entries > li.blankline,
+html body main.wrap .album-card .entries > li.blankline,
+html body main.wrap .album-card .adsec > .blankline,
+html body main.wrap .album-card li.blankline + li.blankline,
+html body:not(#x) main.wrap .album-card .blankline,
+html body:not(#x) main.wrap .album-card ul.entries > li.blankline,
+body[data-show] main.wrap .album-card .blankline,
+body[data-show] main.wrap .album-card ul.entries > li.blankline{
+  margin-top:0 !important; margin-bottom:0 !important;
+  height:auto !important; min-height:1.9em !important; max-height:none !important;
+  padding-top:5px !important; padding-bottom:5px !important;
+  line-height:1.9 !important;
+}
+html body main.wrap .album-card .blankline + *,
+html body main.wrap .album-card .blankline + .unit,
+html body main.wrap .album-card .blankline + .unit.sm,
+html body main.wrap .album-card .blankline + .unit.ad,
+html body main.wrap .album-card .blankline + .entries,
+html body main.wrap .album-card .blankline + ul,
+html body main.wrap .album-card .blankline + .r-outro,
+html body main.wrap .album-card .blankline + .adsec,
+html body:not(#x) main.wrap .album-card .blankline + *,
+body[data-show] main.wrap .album-card .blankline + *,
+body[data-show][data-season] main.wrap .album-card .blankline + *{margin-top:0 !important; margin-bottom:0 !important}
+html body main.wrap .album-card *:has(+ .blankline),
+html body main.wrap .album-card .unit:has(+ .blankline),
+html body main.wrap .album-card .unit.sm:has(+ .blankline),
+html body main.wrap .album-card .unit.ad:has(+ .blankline),
+html body main.wrap .album-card .entries:has(+ .blankline),
+html body main.wrap .album-card h1:has(+ .blankline),
+html body main.wrap .album-card h2:has(+ .blankline),
+html body main.wrap .album-card h3:has(+ .blankline),
+html body:not(#x) main.wrap .album-card *:has(+ .blankline),
+body[data-show] main.wrap .album-card *:has(+ .blankline){margin-bottom:0 !important}
