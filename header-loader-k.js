@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261211e';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261211aa';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -175,6 +175,8 @@
       {
         var pad = function(){
           var h = hdr.getBoundingClientRect().height || 84;
+          document.documentElement.style.setProperty('--u4h', Math.round(h) + 'px');
+          __u4setLeft();
           var want = h + 10;
           var cur = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
           /* 2026-12-11 孝瓏：麵包屑要和頁眉「共用同一個留白預算」
@@ -276,6 +278,22 @@
 
       /* ⑥-b 共用麵包屑（2026-12-10 孝瓏：不要每頁各自寫，像頁眉一樣共用一條；分隔用「>」）
          2026-12-11 改成函式：外部單元用 <body data-crumb="首頁>語言學習區"> 就能沿用同一條 */
+      /* 是否有左側固定欄（本載入器定義：main.wrap 左緣 > 140px） */
+      function __u4hasRail(){
+        try{
+          var m = document.querySelector('main.wrap') || document.querySelector('main');
+          return !!(m && m.getBoundingClientRect().left > 140);
+        }catch(e){ return false; }
+      }
+      function __u4setLeft(){
+        try{
+          if(__u4hasRail()) return;
+          var m = document.querySelector('main.wrap') || document.querySelector('main');
+          var mL = m ? m.getBoundingClientRect().left : 20;
+          document.documentElement.style.setProperty('--u4hleft', Math.max(0, Math.round(mL)) + 'px');
+        }catch(e){}
+      }
+
       function __u4crumb(){
         var old = document.querySelector('.crumb');
         var dc = (document.body && document.body.getAttribute('data-crumb')) || (document.documentElement && document.documentElement.getAttribute('data-crumb'));
@@ -299,8 +317,9 @@
             var st0 = document.createElement('style');
             st0.id = 'u4crumb-css';
             st0.textContent = [
-              '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
-              'main.wrap>.u4crumb,main>.u4crumb{position:fixed !important;top:auto !important;bottom:auto !important;left:20px !important;right:20px !important;width:auto !important;max-width:none !important;margin:0 !important;transform:none !important;z-index:9998 !important;margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
+              '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%;white-space:nowrap;box-sizing:border-box;max-width:none}',
+              'main.wrap>.u4crumb,main>.u4crumb{position:fixed !important;top:calc(var(--u4h,68px) + 12px) !important;left:20px !important;right:auto !important;width:auto !important;max-width:none !important;min-width:0 !important;white-space:nowrap !important;margin:0 !important;transform:none !important;z-index:9998 !important;margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
+              '.u4-noRail>main.wrap>.u4crumb,.u4-noRail>main>.u4crumb{left:var(--u4hleft,20px) !important}',
               '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
               '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
               '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
@@ -308,11 +327,13 @@
               '[data-crumb] .wrap{padding-top:4px}',
               '[data-u4pad][data-crumb] body,body[data-crumb]{padding-top:0}',
               /* 2026-12-11 孝瓏「位置不同」：外部單元（語言學習區）與音樂圖書館必須同一左距 → 一律對齊頁眉左邊 20px */
-              'body>.u4crumb{margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
+              'body>.u4crumb{margin-left:0 !important;margin-right:0 !important;padding-left:var(--u4hleft,16px) !important;box-sizing:border-box}',
               '#u4h{width:100%}'
             ].join('\n');
             document.head.appendChild(st0);
           }
+          if(!__u4hasRail()){ try{ document.documentElement.classList.add('u4-noRail'); }catch(e){} }
+          __u4setLeft();
           var host0 = document.querySelector('[data-crumb] .wrap') || document.querySelector('.wrap') || document.body;
           var hdr0 = document.getElementById('u4h');
           if(hdr0 && hdr0.parentNode) hdr0.parentNode.insertBefore(box0, hdr0.nextSibling);
@@ -382,19 +403,22 @@
           var st = document.createElement('style');
           st.id = 'u4crumb-css';
           st.textContent = [
-            '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
+            '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%;white-space:nowrap;box-sizing:border-box;max-width:none}',
 /* 2026-12-10 20:46 孝瓏：麵包屑要貼「整個畫面的左側」（不是內容容器左側）→ main.wrap 的內距靠左邊界用負 margin 抵掉 */
-            'main.wrap>.u4crumb,main>.u4crumb{position:fixed !important;top:auto !important;bottom:auto !important;left:20px !important;right:20px !important;width:auto !important;max-width:none !important;margin:0 !important;transform:none !important;z-index:9998 !important;margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
+            'main.wrap>.u4crumb,main>.u4crumb{position:fixed !important;top:calc(var(--u4h,68px) + 12px) !important;left:20px !important;right:auto !important;width:auto !important;max-width:none !important;min-width:0 !important;white-space:nowrap !important;margin:0 !important;transform:none !important;z-index:9998 !important;margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
+              '.u4-noRail>main.wrap>.u4crumb,.u4-noRail>main>.u4crumb{left:var(--u4hleft,20px) !important}',
             '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
             '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
             '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
             '.u4crumb .cur{color:#5c6675}',
-            'body>.u4crumb{margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
+            'body>.u4crumb{margin-left:0 !important;margin-right:0 !important;padding-left:var(--u4hleft,16px) !important;box-sizing:border-box}',
             '#u4h{width:100%}'
           ].join('\n');
           document.head.appendChild(st);
         }
 
+        if(!__u4hasRail()){ try{ document.documentElement.classList.add('u4-noRail'); }catch(e){} }
+        __u4setLeft();
         var fresh = document.createElement('div');
         fresh.className = 'crumb u4crumb-source';
         fresh.style.display = 'none';
@@ -427,8 +451,9 @@
           var st0 = document.createElement('style');
           st0.id = 'u4crumb-css';
           st0.textContent = [
-            '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
-            'main.wrap>.u4crumb,main>.u4crumb{position:fixed !important;top:auto !important;bottom:auto !important;left:20px !important;right:20px !important;width:auto !important;max-width:none !important;margin:0 !important;transform:none !important;z-index:9998 !important;margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
+            '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%;white-space:nowrap;box-sizing:border-box;max-width:none}',
+            'main.wrap>.u4crumb,main>.u4crumb{position:fixed !important;top:calc(var(--u4h,68px) + 12px) !important;left:20px !important;right:auto !important;width:auto !important;max-width:none !important;min-width:0 !important;white-space:nowrap !important;margin:0 !important;transform:none !important;z-index:9998 !important;margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;box-sizing:border-box}',
+              '.u4-noRail>main.wrap>.u4crumb,.u4-noRail>main>.u4crumb{left:var(--u4hleft,20px) !important}',
             '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
             '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
             '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
