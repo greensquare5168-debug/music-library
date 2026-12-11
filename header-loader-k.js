@@ -177,6 +177,20 @@
           var h = hdr.getBoundingClientRect().height || 84;
           var want = h + 10;
           var cur = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+          /* 2026-12-11 孝瓏：麵包屑要和頁眉「共用同一個留白預算」
+             做法：body 留白先歸零 → 量頁眉與麵包屑的「文件座標」bottom（不受 padding 影響）→ 一次設到最底那條的下方
+             （先前用視窗座標相加，padding 一加上去就互相追高 → 留白暴增到 270px） */
+          var hostEl = document.getElementById('u4h');
+          var hdrEl = hostEl ? hostEl.querySelector('.site-head') : null;
+          var crEl = hostEl ? hostEl.querySelector('.u4crumb') : document.querySelector('.u4crumb');
+          if(crEl){
+            document.body.style.setProperty("padding-top", "0px", "important");
+            var base = window.pageYOffset || 0;
+            var hH = hdrEl ? hdrEl.getBoundingClientRect().height : 84;
+            var need0 = Math.max(hH, crEl.getBoundingClientRect().bottom + base) + 10;
+            document.body.style.setProperty("padding-top", (need0 + 16) + "px", "important");
+            return;
+          }
           /* data-u4pad 的單元 body 本身有留白（例：16px）→ 以現值為底再往上加；否則直接設 want */
           document.body.style.setProperty("padding-top", (document.documentElement.hasAttribute('data-u4pad') ? want + 16 : want) + "px", "important");
         };
@@ -186,25 +200,9 @@
         setTimeout(pad, 300); setTimeout(pad, 1200);
       }
 
-      /* ⑥-a 外部單元麵包屑（語言學習區等）：頁眉已經插進 #u4h，再補在它下面
-         （2026-12-11 修正：原本在頁眉載入前插，box.innerHTML=t 會把麵包屑蓋掉 → 看起來「根本沒加」） */
-      if(!document.querySelector('.u4crumb')
-         && ((document.body && document.body.getAttribute('data-crumb')) || (document.documentElement && document.documentElement.getAttribute('data-crumb')))){
-        /* #u4h 本身就是掛麵包屑的容器（頁眉插在裡面）→ 直接 append 在頁眉後面 */
-        var cbox = __u4crumbInto(null, box);
-        /* 麵包屑雖然在 #u4h（fixed）裡，但它下面要接到 .wrap 內容 → 補一段 body 留白，
-           讓 .wrap 從麵包屑下緣開始（否則內容會疊在麵包屑上） */
-        var crumbPad = function(){
-          try{
-            var cr = (cbox && cbox.getBoundingClientRect) ? cbox.getBoundingClientRect().bottom : 0;
-            var head = box.querySelector('.site-head');
-            var hb = head ? head.getBoundingClientRect().height : 0;
-            var need = Math.max(cr - hb, 0) + 10;
-            if(need > 0) document.body.style.setProperty('padding-top', (need + 16) + 'px', 'important');
-          }catch(e){}
-        };
-        crumbPad(); setTimeout(crumbPad, 400); setTimeout(crumbPad, 1200);
-      }
+      /* ⑥-a 外部單元麵包屑已整合進 __u4crumb()（見下方單一入口）
+         2026-12-11 修正：原本這裡先插一條、__u4crumb() 又插一條 → 語言學習區出現兩行「首頁 >」
+         現在只留 __u4crumb() 一個入口，避免重複 */
 
       /* ⑥ 登入狀態：讀 Supabase localStorage（各單元共用同一個登入） */
       var SB = 'https://lgsijyfahyoceicqehwf.supabase.co';
@@ -400,6 +398,8 @@
         old.parentNode.replaceChild(box, old);
         old.remove();
         document.body.appendChild(fresh);
+        /* 麵包屑進 DOM 後重算 body 留白（頁眉 + 麵包屑一起算，見 ⑤ 的 pad） */
+        try{ window.dispatchEvent(new Event('resize')); }catch(e){}
       }
       /* 通用：在頁眉下方插入一條麵包屑（2026-12-11 改成「頁眉載入後才插」，之前提早插會被 header.html 覆蓋掉） */
       function __u4crumbInto(hdrNode, mountHost){
