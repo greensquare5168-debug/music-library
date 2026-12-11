@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261211r';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261211s';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -318,7 +318,7 @@
             '.u4crumb .cur{color:#5c6675}',
             /* 2026-12-11 孝瓏：麵包屑可凍結，但文字下方不能透出卡片 → 整條白底不透明（比頁眉低一層），文字下另給白底 */
             '.u4crumbbar{width:auto !important;max-width:none !important;margin:0 !important;padding:9px 20px 9px !important;box-sizing:border-box;display:block;float:none !important;position:fixed !important;top:var(--u4h,68px) !important;left:0 !important;right:0 !important;transform:none !important;z-index:59 !important;background:#fff !important;background-color:#fff !important}',
-            '.u4crumbbar:after{content:"";position:absolute;left:0;right:0;top:100%;height:8px;background:linear-gradient(to bottom,rgba(255,255,255,.95),rgba(255,255,255,0));pointer-events:none}'.replace('}','') + '}',
+            '.u4crumbbar{box-shadow:0 6px 10px -6px rgba(30,60,40,.10) !important}',
             '.u4crumbbar .u4crumb{background:#fff !important;margin:0 !important}',
             /* 麵包屑變高後（白底＋上下留白），main 的第一行要再往下讓開，否則卡片會貼到白條底緣 */
             'main.wrap>.u4crumbbar+*,main>.u4crumbbar+*{scroll-margin-top:0}',
