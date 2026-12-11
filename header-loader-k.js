@@ -190,20 +190,17 @@
          （2026-12-11 修正：原本在頁眉載入前插，box.innerHTML=t 會把麵包屑蓋掉 → 看起來「根本沒加」） */
       if(!document.querySelector('.u4crumb')
          && ((document.body && document.body.getAttribute('data-crumb')) || (document.documentElement && document.documentElement.getAttribute('data-crumb')))){
-        var cbox = __u4crumbInto(box, document.querySelector('[data-crumb] .wrap') || document.querySelector('.wrap') || document.body);
+        /* #u4h 本身就是掛麵包屑的容器（頁眉插在裡面）→ 直接 append 在頁眉後面 */
+        var cbox = __u4crumbInto(null, box);
+        /* 麵包屑雖然在 #u4h（fixed）裡，但它下面要接到 .wrap 內容 → 補一段 body 留白，
+           讓 .wrap 從麵包屑下緣開始（否則內容會疊在麵包屑上） */
         var crumbPad = function(){
           try{
-            var mb = box.getBoundingClientRect().bottom;
-            if(cbox && cbox.getBoundingClientRect().top >= mb) return;
-            document.querySelectorAll('[data-crumb] .wrap, .wrap').forEach(function(w){
-              var cb = w.querySelector('.u4crumb');
-              if(!cb) return;
-              var top = cb.getBoundingClientRect().top;
-              var need = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
-              if(top < mb + 6){
-                document.body.style.setProperty('padding-top', (need + (mb + 6 - top)) + 'px', 'important');
-              }
-            });
+            var cr = (cbox && cbox.getBoundingClientRect) ? cbox.getBoundingClientRect().bottom : 0;
+            var head = box.querySelector('.site-head');
+            var hb = head ? head.getBoundingClientRect().height : 0;
+            var need = Math.max(cr - hb, 0) + 10;
+            if(need > 0) document.body.style.setProperty('padding-top', (need + 16) + 'px', 'important');
           }catch(e){}
         };
         crumbPad(); setTimeout(crumbPad, 400); setTimeout(crumbPad, 1200);
@@ -278,43 +275,6 @@
       }
       applyAuth();
       [300,1200,2500].forEach(function(t){ setTimeout(applyAuth,t); });
-
-      /* 通用：在頁眉下方插入一條麵包屑（2026-12-11 改成「頁眉載入後才插」，之前提早插會被 header.html 覆蓋掉） */
-      function __u4crumbInto(hdrNode, mountHost){
-        var dc = (document.body && document.body.getAttribute('data-crumb')) || (document.documentElement && document.documentElement.getAttribute('data-crumb'));
-        if(!dc) return null;
-        var box0 = document.createElement('nav');
-        box0.className = 'u4crumb';
-        box0.setAttribute('aria-label','麵包屑導航');
-        var parts = dc.split('>').map(function(t){ return t.trim(); }).filter(function(t){ return t; });
-        var h0 = '';
-        parts.forEach(function(t,i){
-          if(i) h0 += '<span class="sep">&gt;</span>';
-          var lbl = t.replace(/</g,'&lt;');
-          if(i === parts.length-1) h0 += '<span class="cur" aria-current="page">'+lbl+'</span>';
-          else if(t === '首頁') h0 += '<a href="'+HBASE+'index.html">'+lbl+'</a>';
-          else h0 += '<span>'+lbl+'</span>';
-        });
-        box0.innerHTML = h0;
-        if(!document.getElementById('u4crumb-css')){
-          var st0 = document.createElement('style');
-          st0.id = 'u4crumb-css';
-          st0.textContent = [
-            '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
-            'main.wrap>.u4crumb,main>.u4crumb{margin-left:calc(-1 * max(0px, (100vw - 960px)/2 + 20px) + 40px) !important;padding-left:0 !important}',
-            '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
-            '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
-            '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
-            '.u4crumb .cur{color:#5c6675}',
-            '[data-crumb] .wrap{padding-top:4px}',
-            '[data-u4pad][data-crumb] body,body[data-crumb]{padding-top:0}'
-          ].join('\n');
-          document.head.appendChild(st0);
-        }
-        if(hdrNode && hdrNode.parentNode) hdrNode.parentNode.insertBefore(box0, hdrNode.nextSibling);
-        else if(mountHost) mountHost.insertBefore(box0, mountHost.firstChild);
-        return box0;
-      }
 
       /* ⑥-b 共用麵包屑（2026-12-10 孝瓏：不要每頁各自寫，像頁眉一樣共用一條；分隔用「>」）
          2026-12-11 改成函式：外部單元用 <body data-crumb="首頁>語言學習區"> 就能沿用同一條 */
@@ -441,6 +401,43 @@
         old.remove();
         document.body.appendChild(fresh);
       }
+      /* 通用：在頁眉下方插入一條麵包屑（2026-12-11 改成「頁眉載入後才插」，之前提早插會被 header.html 覆蓋掉） */
+      function __u4crumbInto(hdrNode, mountHost){
+        var dc = (document.body && document.body.getAttribute('data-crumb')) || (document.documentElement && document.documentElement.getAttribute('data-crumb'));
+        if(!dc) return null;
+        var box0 = document.createElement('nav');
+        box0.className = 'u4crumb';
+        box0.setAttribute('aria-label','麵包屑導航');
+        var parts = dc.split('>').map(function(t){ return t.trim(); }).filter(function(t){ return t; });
+        var h0 = '';
+        parts.forEach(function(t,i){
+          if(i) h0 += '<span class="sep">&gt;</span>';
+          var lbl = t.replace(/</g,'&lt;');
+          if(i === parts.length-1) h0 += '<span class="cur" aria-current="page">'+lbl+'</span>';
+          else if(t === '首頁') h0 += '<a href="'+HBASE+'index.html">'+lbl+'</a>';
+          else h0 += '<span>'+lbl+'</span>';
+        });
+        box0.innerHTML = h0;
+        if(!document.getElementById('u4crumb-css')){
+          var st0 = document.createElement('style');
+          st0.id = 'u4crumb-css';
+          st0.textContent = [
+            '.u4crumb{font-size:13.5px;line-height:1.5;margin:2px 0 12px;color:#1a7f37;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:0 6px;width:100%}',
+            'main.wrap>.u4crumb,main>.u4crumb{margin-left:calc(-1 * max(0px, (100vw - 960px)/2 + 20px) + 40px) !important;padding-left:0 !important}',
+            '.u4crumb a{color:#1a7f37;text-decoration:none;cursor:pointer}',
+            '.u4crumb a:hover{color:#15803d;text-decoration:underline}',
+            '.u4crumb .sep{color:#9aa5b1;margin:0 2px}',
+            '.u4crumb .cur{color:#5c6675}',
+            '[data-crumb] .wrap{padding-top:4px}',
+            '[data-u4pad][data-crumb] body,body[data-crumb]{padding-top:0}'
+          ].join('\n');
+          document.head.appendChild(st0);
+        }
+        if(hdrNode && hdrNode.parentNode) hdrNode.parentNode.insertBefore(box0, hdrNode.nextSibling);
+        else if(mountHost) mountHost.insertBefore(box0, mountHost.firstChild);
+        return box0;
+      }
+
       __u4crumb();
 
       /* ⑦ 通知 app.js／其他腳本：頁眉已經畫好了 */
