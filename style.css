@@ -2544,3 +2544,18 @@ html body .unit:has(+ .blankline),
 html body .unit.sm:has(+ .blankline),
 html body .entries:has(+ .blankline),
 body[data-show] .unit.sm:has(+ .blankline){margin-bottom:0 !important}
+
+/* ===== 2026-12-11 17:5x 修正：外層 .blankline 被內層 .blankline 規則抵銷 =====
+   原因：.entries li.blankline{height:auto !important;padding:5px 2px !important}
+   特異度 (0,2,1) > (0,1,1)，把 div.blankline 的 min-height 蓋掉 → 空行塌成 0。
+   解法：height:auto 改成 min-height（不覆蓋高度），並用同級特異度補回 min-height。 */
+html body .entries li.blankline,
+html body div.blankline,
+html body .blankline{
+  height:auto !important;
+  min-height:1.9em !important;
+  padding:5px 0 !important;
+  margin-top:5px !important;
+  margin-bottom:5px !important;
+}
+html body .entries li.blankline{padding:5px 2px !important}
