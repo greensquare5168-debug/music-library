@@ -17,7 +17,7 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261211c';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261211d';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
@@ -109,16 +109,7 @@
       '#u4h .site-head .head-row .site-name{position:static !important;left:auto !important;top:auto !important;transform:none !important;order:initial !important;display:inline-flex !important;align-items:center !important;height:auto !important;line-height:1.3 !important;margin:0 10px 0 0 !important;padding:0 !important;font-size:17px !important;font-weight:800 !important;letter-spacing:.3px !important;color:#0f1720 !important;white-space:nowrap !important;z-index:auto !important}',
       /* 手機版（≤860px）：知識平台網＋圖書館音樂研究所 ▾ 同一行，漢堡留在最右不換行 */
       '@media(max-width:860px){#u4h .site-head .head-row{flex-wrap:nowrap !important;gap:0 !important;padding:12px 0 !important}#u4h .site-head .head-row>div{flex:1 1 auto !important;min-width:0 !important;flex-wrap:nowrap !important}#u4h .site-head .head-row .site-name{font-size:15px !important;margin:0 8px 0 0 !important}#u4h .site-head .head-row>div>a.brand{font-size:13px !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;max-width:150px !important}#u4h .site-head .navtoggle{display:inline-block !important;position:static !important;left:auto !important;top:auto !important;width:auto !important;height:auto !important;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;margin-left:8px !important;flex:0 0 auto !important;font-size:20px !important;padding:4px 8px !important}#u4h .site-head .topnav{order:9 !important}}',
-      /* 2026-12-11 孝瓏：音樂圖書館／語言學習區要恢復左側欄（先用兩顆按鈕版，等確認再補樹狀清單） */
-      'body{--u4h-side:236px !important}',
-      /* 位置與舊 .treebox 一致：left 0／top 76px（頁眉下緣）／width 236px；面板樣式搬自 style.css:181 */
-      '#u4h-sidebar{position:fixed !important;left:0 !important;top:76px !important;width:236px !important;max-height:calc(100vh - 104px) !important;box-sizing:border-box !important;display:flex !important;flex-direction:column !important;gap:8px !important;padding:16px 14px !important;background:#fff !important;border:1px solid #e3e8ee !important;border-left:0 none !important;border-radius:0 12px 12px 0 !important;box-shadow:none !important;overflow:auto !important;z-index:55 !important}',
-      '#u4h-sidebar .hsbtn{display:flex !important;align-items:center !important;justify-content:center !important;padding:15px 0 !important;border-radius:12px !important;border:1px solid #e3e8ee !important;box-shadow:0 2px 8px rgba(16,24,40,.06) !important;font-size:14px !important;color:#1f2733 !important;text-decoration:none !important;white-space:nowrap !important}',
-      '#u4h-sidebar .hsbtn:hover{color:#15803d !important;border-color:#bfe6cd !important;box-shadow:none !important;text-decoration:none !important}',
-      '#u4h-sidebar .hsbtn.on{background:#1a7f37 !important;color:#fff !important;border-color:#1a7f37 !important;font-weight:700 !important}',
-      '@media(min-width:861px){html body main.wrap,html body footer.wrap{max-width:960px !important;margin-left:auto !important;margin-right:auto !important;padding-left:calc(236px + 20px) !important;padding-right:20px !important}}',
-      /* 手機版：跟舊規則一樣收起來 */
-      '@media(max-width:860px){#u4h-sidebar{display:none !important}}',
+      '.sidebtns{display:none !important}',
       '@media(max-width:860px){#u4h .site-head .navtoggle{display:inline-block !important}#u4h .site-head .head-row{flex-wrap:wrap !important}#u4h header.site-head .head-row nav.topnav .brandgrp{display:flex !important;align-items:center !important;justify-content:flex-start !important;width:100% !important;padding:10px 12px !important;border-radius:9px !important}#u4h header.site-head .head-row nav.topnav .brandgrp .brandmenu{position:static !important;width:auto !important;margin-top:6px !important;box-shadow:none !important;border:0 !important;padding:6px 0 !important}#u4h .site-head .topnav{display:none !important;width:100% !important;flex-direction:column !important;align-items:stretch !important;gap:2px !important;padding:8px 0 0 !important}#u4h .site-head.nav-open .topnav{display:flex !important}#u4h .site-head .navgrp{margin-left:0 !important;width:100% !important;flex-direction:row !important;padding-top:6px !important;border-top:1px solid #eef2f6 !important;margin-top:6px !important}#u4h .site-head .navbtn{padding:10px 12px !important}}'
     ].join('\n');
     document.head.appendChild(css);
@@ -147,31 +138,6 @@
                 || hdr.querySelector('.topnav .brandgrp[data-sec="'+sec+'"]');
         if(cur){ cur.classList.add('on'); cur.setAttribute('aria-current','page'); }
       }
-
-      /* ③-a 左側欄（2026-12-11 孝瓏：音樂圖書館、語言學習區都要有左側欄）
-         位置/寬度/樣式沿用舊 .treebox（left 0、top 76px、236px 寬、圓角面板），
-         內容＝原本那兩顆按鈕（音樂圖書館／使用公司），當前單元反白。 */
-      (function(){
-        if(document.getElementById('u4h-sidebar')) return;
-        var R = HBASE;
-        var items = [
-          {k:'lib',  label:'音樂圖書館', href:R + '%E7%BD%90%E9%A0%AD%E9%9F%B3%E6%A8%82%E7%A0%94%E7%A9%B6%E6%89%80/%E5%9C%96%E6%9B%B8%E9%A4%A8%E9%9F%B3%E6%A8%82/'},
-          {k:'co',   label:'使用公司',   href:R + '%E4%BD%BF%E7%94%A8%E5%85%AC%E5%8F%B8/'}
-        ];
-        var cur = sec;
-        if(!cur){ if(p.indexOf('/%e4%bd%bf%e7%94%a8%e5%85%ac%e5%8f%b8/') >= 0 || p.indexOf('/使用公司/') >= 0) cur = 'co'; }
-        var sb = document.createElement('div');
-        sb.id = 'u4h-sidebar';
-        items.forEach(function(it){
-          var a = document.createElement('a');
-          a.className = 'hsbtn' + (it.k === cur ? ' on' : '');
-          a.href = it.href; a.textContent = it.label;
-          if(it.k === cur) a.setAttribute('aria-current','page');
-          sb.appendChild(a);
-        });
-        var host = box.parentNode || document.body;
-        host.insertBefore(sb, box.nextSibling);
-      })();
 
       /* ③-b 圖書館音樂研究所 ▾ 展開選單（2026-12-09 孝瓏：把左側兩顆按鈕收進頁眉） */
       (function(){
