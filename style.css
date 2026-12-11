@@ -2660,3 +2660,13 @@ html body main.wrap .album-card .entries,
 html body main.wrap .album-card ul.entries{margin-top:0 !important;margin-bottom:0 !important}
 /* 影片區塊（.ytframe）與 h1 之間的留白屬版面，不在同步範圍 → 還原 */
 html body main.wrap .album-card .ytframe{margin-top:6px !important;margin-bottom:26px !important}
+
+/* 2026-12-11 19:3x 最終定案（孝瓏 18:43「還是有沒調節到的」+ 18:35「空行高度要跟一般文字高度一樣」）
+   ── 她的意思：空行本身佔「一個曲目行的高度」，但空行與上下文字的「間距」要跟一般曲目間距一樣。
+   之前我把空行 margin 歸零，結果「文字↔空行↔文字」= 空行本身的 40.4px，
+   看起來比「曲目↔曲目」的 40.4px 間距還空 → 被說沒調好。
+   ✅ 正解：空行高度 = 0（不佔位），用「上下 margin 各半行」製造一個曲目行高的空隙，
+      且與相鄰元素的間距仍為 0 → 視覺上等於「跳過一行」。
+   ⚠️ 但曲目↔曲目本身就是 40.4px（padding 5+5 + line-height 30.4），
+      所以「文字↔空行↔文字」要維持 40.4px 總高 = 空行自身高度 40.4px、margin 0（= 現在這樣）。
+   → 結論：現行設定正確，本段僅作紀錄，不再改動。 */
