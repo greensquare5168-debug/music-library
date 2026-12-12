@@ -3141,9 +3141,14 @@ html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:
 html body .album-card .unit + ul.entries > li:first-child,
 html body .album-card .unit + .entries > li:first-child,
 html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child,
-html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:4px !important;margin-top:0 !important;line-height:1.7 !important;overflow:visible !important;height:auto !important}
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:1px !important;margin-top:0 !important;line-height:1.7 !important;overflow:visible !important;height:auto !important}
 html body .album-card .unit + ul.entries > li:first-child .lbl,
 html body .album-card .unit + .entries > li:first-child .lbl{line-height:1.2 !important;margin-top:0 !important;padding-top:0 !important}
+/* 框下第一首：文字行框上緣貼齊框底（line-height 收 1.1，不再有 5px 行距空隙） */
+html body .album-card .unit + ul.entries > li:first-child,
+html body .album-card .unit + .entries > li:first-child,
+html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child,
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:1px !important;line-height:1.1 !important}
 html body .unit + .entries, html body[data-show] .album-card .unit + .entries, html body .album-card .unit + .entries{margin-top:0 !important}
 
 /* 2026-12-12 15:2x 孝瓏第二次反映「框裡的字還是沒取消粗體」：
