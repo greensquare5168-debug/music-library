@@ -1,19 +1,42 @@
 #!/usr/bin/env python3
-"""勾叉自動同步：專輯頁 ✓/✕ 一律由「曲目頁有沒有使用作品」實際推導
+"""勾叉自動同步（孝瓏 2026-12-10 規則 + 2026-12-12 名詞釐清）
 
-孝瓏 2026-12-10：「應該做一個可以偵測是否有作品的功能，不然的話勾叉和內容不同步」
-→ 勾叉不再人工填，唯一標準：
-   曲目頁「使用作品」清單 ≥1 筆 → 專輯列 ✓「有」
-   沒有使用作品                → 專輯列 ✕「無」
-   舊的 ↻（mark-dup）廢除，改成 ✓ 或 ✕
+唯一標準：一律由「曲目頁有沒有使用作品」實際推導，不人工填
+
+術語（孝瓏 2026-12-12 定調）：
+  - 「專輯」＝音樂庫的專輯（albumhero 頁）
+  - 「品牌」＝圖書館音樂/atmosphere 這類廠牌頁
+  - 「一張／一張專輯」＝曲目頁（track page）                     ← 決定勾叉的最小單位
+  - 「作品目錄頁」＝在「使用公司」裡的節目頁（YOYOTV、巧連智…）
+
+規則：
+  1. 專輯頁（含曲目清單）：每一列（曲目頁）自己算
+        曲目頁「使用作品」≥1 筆 → ✓
+        沒有使用作品            → ✕
+  2. 品牌頁（廠牌頁，列的是專輯）：只要旗下**任一張專輯**有被使用 → ✓；
+        全部專輯都沒使用 → ✕
+  3. 作品目錄頁（使用公司 → 品牌 → 節目…）：只要旗下**任一曲目頁**有被使用 → ✓；
+        完全沒有 → ✕
+  （舊的 ↻ mark-dup 廢除，改成 ✓ 或 ✕）
 
 用法：
   python3 bin/sync_marks.py --check    # 只檢查（有不一致 exit 1）
-  python3 bin/sync_marks.py --apply    # 修正專輯頁並寫回
+  python3 bin/sync_marks.py --apply    # 修正並寫回（走 safe_html）
+  python3 bin/sync_marks.py --apply --show 巧連智   # 只看／只修某子路徑
 """
-import argparse, glob, os, re, sys
+import argparse
+import glob
+import os
+import re
+import sys
 from collections import Counter
 from urllib.parse import unquote
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from safe_html import safe_write
+except Exception:  # pragma: no cover
+    safe_write = None
 
 ROOT = '罐頭音樂研究所'
 MARK_OK = ('<span class="mark" title="有" style="display:inline-flex;align-items:center;'
@@ -21,16 +44,26 @@ MARK_OK = ('<span class="mark" title="有" style="display:inline-flex;align-item
            'background:#eaf7ef;color:#12894a;border:1px solid #bfe6cd">✓</span>')
 MARK_X = ('<span class="mark mark-x" title="無" style="display:inline-flex;align-items:center;'
           'justify-content:center;width:18px;height:18px;padding:0;line-height:1;font-size:11px">✕</span>')
-ROW_A = re.compile(r'<a class="row" href="(/music-library/[^"]+)">')
-MARK_RE = re.compile(r'<span class="mark(?: mark-\w+)?"[^>]*>[^<]*</span>')
+ROW_A = re.compile(r'<a class="row" href="([^"]+)">')
+MARK_RE = re.compile(r'<span class="mark(?: mark-\w+)?"[^>]*>(?:[^<]*)</span>')
+MUTED_RE = re.compile(r'<span class="muted"(?:\s[^>]*)?></span>')
 
 
 def norm_track(u):
-    u = unquote(u)
+    u = unquote(u).split('#')[0].split('?')[0]
     if u.startswith('/music-library/'):
         u = u[len('/music-library/'):]
-    u = u.split('?')[0].rstrip('/') + '/index.html'   # 去掉 ?v= 版本參數
-    return u
+    u = u.rstrip('/')
+    if not u.endswith('.html'):
+        u += '/index.html'
+    return os.path.normpath(u)
+
+
+def is_work_page(h):
+    """作品頁（使用公司的集數頁）：有 ytframe 或 unit 區塊、沒有曲目清單"""
+    if 'albumlist' in h or 'albumhero' in h:
+        return False
+    return 'class="ytframe"' in h or '<div class="unit' in h
 
 
 def track_has_usage(h):
@@ -50,89 +83,174 @@ def cur_mark(seg):
     return 'x' if 'mark-x' in s else 'ok'
 
 
+def is_brand_page(h):
+    """品牌頁＝列的是專輯（廠牌頁）；作品目錄頁列的是曲目頁／節目頁"""
+    return 'albumlist cards' in h or 'cover logo' in h
+
+
+def write(p, html):
+    if safe_write:
+        safe_write(p, html)
+    else:
+        open(p, 'w', encoding='utf-8').write(html)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--apply', action='store_true')
+    ap.add_argument('--show')
     a = ap.parse_args()
     if not (a.check or a.apply):
         a.check = True
 
-    has_usage, n_tracks = set(), 0
+    # ---- 1. 掃全部頁面 ----
+    pages = {}
     for p in glob.glob(os.path.join(ROOT, '**', 'index.html'), recursive=True):
+        p = os.path.normpath(p)
         try:
-            h = open(p, encoding='utf-8').read()
+            pages[p] = open(p, encoding='utf-8').read()
         except Exception:
             continue
-        if 'class="albumartist"' in h and 'albumhero' not in h:
-            n_tracks += 1
-            if track_has_usage(h):
-                has_usage.add(os.path.normpath(p))
 
-    albums = []
-    for p in glob.glob(os.path.join(ROOT, '**', 'index.html'), recursive=True):
-        try:
-            h = open(p, encoding='utf-8').read()
-        except Exception:
-            continue
+    tracks, albums, lists = {}, [], []
+    for p, h in pages.items():
         if 'albumhero' in h:
-            albums.append((p, h))
+            albums.append(p)
+        elif 'class="albumartist"' in h:
+            tracks[p] = track_has_usage(h)
+        elif 'albumlist' in h:
+            lists.append(p)
 
-    fixes, broken = [], []
-    for ap_, h in albums:
-        for m in ROW_A.finditer(h):
-            t = os.path.normpath(norm_track(m.group(1)))
-            k = m.start()
-            end = h.find('</li>', k)
-            if end < 0:
-                continue
-            c = cur_mark(h[k:end])
-            want = 'ok' if t in has_usage else 'x'
-            if not os.path.exists(t):
-                broken.append(t)
-            if c != want:
-                fixes.append((ap_, t, c, want, k))
+    # ---- 2. 專輯是否「有使用」＝任一曲目頁有使用 ----
+    album_rows = {}
+    album_any = {}
+    for p in albums:
+        rows = [norm_track(os.path.join(os.path.dirname(p), x)) for x in ROW_A.findall(pages[p])]
+        album_rows[p] = rows
+        album_any[p] = any(tracks.get(r, False) for r in rows)
 
-    print(f'曲目頁 {n_tracks}｜有使用作品 {len(has_usage)}｜專輯頁 {len(albums)}')
-    print(f'① 勾叉不一致：{len(fixes)}  {dict(Counter(f"{c}→{w}" for _, _, c, w, _ in fixes))}')
-    for f in fixes[:10]:
-        print(f'   {f[2]:4}→{f[3]:2}  {f[1].split("/")[-2][:58]}')
-    if len(fixes) > 10:
-        print(f'   …另有 {len(fixes)-10} 筆')
-    print(f'② 專輯列連到不存在的曲目頁：{len(broken)}')
+    # ---- 3. 逐頁算期望值 ----
+    plans = []          # (page, want, note)
+    for p in lists:
+        # 這兩頁是入口頁，本來就沒有勾叉
+        rel = p.replace(os.sep, '/')
+        if rel.endswith('使用公司/index.html') or rel.endswith('罐頭音樂研究所/index.html'):
+            continue
+        h = pages[p]
+        rows = [norm_track(os.path.join(os.path.dirname(p), x)) for x in ROW_A.findall(h)]
+        if not rows:
+            continue
+        # 純品牌頁（列的全是廠牌、且這些廠牌有專輯）→ 一頁一個勾
+        if is_brand_page(h) and any(r in album_any for r in rows):
+            known = [r for r in rows if r in album_any]
+            if not known:                     # 這頁列的是曲目頁 → 逐列處理
+                plans.append((p, 'rows', 'leaf'))
+            else:
+                plans.append((p, 'ok' if any(album_any[r] for r in known) else 'x', 'brand'))
+        else:
+            plans.append((p, 'rows', 'leaf'))
 
-    if a.apply and fixes:
+    # ---- 4. 比對現況 ----
+    fixes, broken, skipped = [], [], []      # fixes: (page, want, cur, abs_start)
+    head_bad = []               # (page, want, cur)  頁首單一勾叉
+    for p, want, kind in plans:
+        h = pages[p]
+        base = os.path.dirname(p)
+        if want == 'rows':
+            for m in ROW_A.finditer(h):
+                t = norm_track(os.path.join(base, m.group(1)))
+                k = m.start()
+                end = h.find('</li>', k)
+                if end < 0:
+                    continue
+                c = cur_mark(h[k:end])
+                w = 'ok' if tracks.get(t, False) else 'x'
+                if not os.path.exists(t):
+                    broken.append(t)
+                if c != w:
+                    fixes.append((p, w, c, k))
+        else:
+            marks = ['ok' if 'mark-x' not in x else 'x' for x in MARK_RE.findall(h)]
+            cur = marks[0] if marks else 'none'
+            if cur != want:
+                head_bad.append((p, want, cur))
+
+    if a.show:
+        key = a.show
+        fixes = [f for f in fixes if key in f[0]]
+        head_bad = [f for f in head_bad if key in f[0]]
+
+    n_leaf = sum(1 for _, w, k in plans if w == 'rows')
+    n_brand = sum(1 for _, w, k in plans if w != 'rows')
+    print(f'曲目頁 {len(tracks)}｜有使用作品 {sum(tracks.values())}｜專輯 {len(albums)}'
+          f'（有使用 {sum(album_any.values())}）｜清單頁 {n_leaf + n_brand}'
+          f'（逐列 {n_leaf}／品牌單叉 {n_brand}）')
+    print(f'① 逐列勾叉不一致：{len(fixes)}  '
+          f'{dict(Counter(f"{c}→{w}" for _, w, c, _ in fixes))}')
+    for f in fixes[:8]:
+        print(f'   {f[2]:4}→{f[1]:2}  {f[0].split(os.sep)[-2][:56]}')
+    if len(fixes) > 8:
+        print(f'   …另有 {len(fixes) - 8} 筆')
+    print(f'② 頁首／品牌勾叉不一致：{len(head_bad)}  '
+          f'{dict(Counter(f"{c}→{w}" for _, w, c in head_bad))}')
+    for f in head_bad[:8]:
+        print(f'   {f[2]:4}→{f[1]:2}  {f[0]}')
+    print(f'③ 連到不存在的曲目頁（只列出前 5 筆，供修連結參考）：{len(broken)}')
+    for b in list(dict.fromkeys(broken))[:5]:
+        print(f'   {b}')
+    if skipped:
+        print(f'④ 找不到可插入位置（已跳過）的頁面：{len(set(skipped))}')
+
+    if a.apply and (fixes or head_bad):
+        # 逐列：從後往前改
         per = {}
         for f in fixes:
             per.setdefault(f[0], []).append(f)
         fixed = 0
-        for ap_, h in albums:
-            if ap_ not in per:
-                continue
-            out = h
-            for _, _, _, want, k in sorted(per[ap_], key=lambda x: -x[4]):
+        for p, items in per.items():
+            out = pages[p]
+            for _, want, _, k in sorted(items, key=lambda x: -x[3]):
                 end = out.find('</li>', k)
                 if end < 0:
                     continue
                 seg = out[k:end]
-                # mark 必須在本列（srcb 之前），且搜尋範圍不含本列開頭 <a ...> 之前
                 cut = seg.find('class="srcb"')
                 mk = MARK_RE.search(seg, seg.find('</span>'), cut if cut > 0 else len(seg))
                 new = MARK_OK if want == 'ok' else MARK_X
+                # 舊版直接找 class="muted"；'class="muted"></span>' 這種寫法（換行後有空白）
+                # 會搜不到 → 勾叉被跳過。改用「本列唯一那個 muted 空槽」定位。
                 if mk:
                     s, e = k + mk.start(), k + mk.end()
                     out = out[:s] + new + out[e:]
-                else:
-                    mt = re.search(r'<span class="muted"></span>', seg)
-                    if not mt:
-                        continue
+                    fixed += 1
+                    continue
+                mt = MUTED_RE.search(seg)
+                if mt:
                     s = k + mt.end()
-                    out = out[:s] + new + out[s:]
+                else:
+                    # 沒有勾叉也沒有 muted 空槽（例：Parry 舊格式）→ 放在 › 之前
+                    go = re.search(r'<span class="go"[^>]*>', seg)
+                    if not go:
+                        skipped.append(p)
+                        continue
+                    s = k + go.start()
+                out = out[:s] + new + out[s:]
                 fixed += 1
-            open(ap_, 'w', encoding='utf-8').write(out)
-        print(f'✅ 已修正 {fixed} 個勾叉（{len(per)} 個專輯頁）')
+            write(p, out)
+        # 頁首／品牌：只換第一個勾叉
+        head_fixed = 0
+        for p, want, _ in head_bad:
+            h = open(p, encoding='utf-8').read()
+            m = MARK_RE.search(h)
+            new = MARK_OK if want == 'ok' else MARK_X
+            if m:
+                h = h[:m.start()] + new + h[m.end():]
+                write(p, h)
+                head_fixed += 1
+        print(f'✅ 已修正：逐列 {fixed} 個、品牌頁 {head_fixed} 個')
 
-    sys.exit(1 if (fixes or broken) else 0)
+    sys.exit(1 if (fixes or head_bad or broken) else 0)
 
 
 if __name__ == '__main__':

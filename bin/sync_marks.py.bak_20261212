@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""勾叉自動同步：專輯頁 ✓/✕ 一律由「曲目頁有沒有使用作品」實際推導
+
+孝瓏 2026-12-10：「應該做一個可以偵測是否有作品的功能，不然的話勾叉和內容不同步」
+→ 勾叉不再人工填，唯一標準：
+   曲目頁「使用作品」清單 ≥1 筆 → 專輯列 ✓「有」
+   沒有使用作品                → 專輯列 ✕「無」
+   舊的 ↻（mark-dup）廢除，改成 ✓ 或 ✕
+
+用法：
+  python3 bin/sync_marks.py --check    # 只檢查（有不一致 exit 1）
+  python3 bin/sync_marks.py --apply    # 修正專輯頁並寫回
+"""
+import argparse, glob, os, re, sys
+from collections import Counter
+from urllib.parse import unquote
+
+ROOT = '罐頭音樂研究所'
+MARK_OK = ('<span class="mark" title="有" style="display:inline-flex;align-items:center;'
+           'justify-content:center;width:18px;height:18px;padding:0;line-height:1;font-size:11px;'
+           'background:#eaf7ef;color:#12894a;border:1px solid #bfe6cd">✓</span>')
+MARK_X = ('<span class="mark mark-x" title="無" style="display:inline-flex;align-items:center;'
+          'justify-content:center;width:18px;height:18px;padding:0;line-height:1;font-size:11px">✕</span>')
+ROW_A = re.compile(r'<a class="row" href="(/music-library/[^"]+)">')
+MARK_RE = re.compile(r'<span class="mark(?: mark-\w+)?"[^>]*>[^<]*</span>')
+
+
+def norm_track(u):
+    u = unquote(u)
+    if u.startswith('/music-library/'):
+        u = u[len('/music-library/'):]
+    u = u.split('?')[0].rstrip('/') + '/index.html'   # 去掉 ?v= 版本參數
+    return u
+
+
+def track_has_usage(h):
+    body = h.split('<h1>', 1)[-1]
+    return bool(re.search(r'<li><a href="/music-library/[^"]+">', body))
+
+
+def cur_mark(seg):
+    cut = seg.find('class="srcb"')
+    mkseg = seg[:cut] if cut > 0 else seg
+    m = MARK_RE.search(mkseg)
+    if not m:
+        return 'none'
+    s = m.group(0)
+    if 'mark-dup' in s:
+        return 'dup'
+    return 'x' if 'mark-x' in s else 'ok'
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--check', action='store_true')
+    ap.add_argument('--apply', action='store_true')
+    a = ap.parse_args()
+    if not (a.check or a.apply):
+        a.check = True
+
+    has_usage, n_tracks = set(), 0
+    for p in glob.glob(os.path.join(ROOT, '**', 'index.html'), recursive=True):
+        try:
+            h = open(p, encoding='utf-8').read()
+        except Exception:
+            continue
+        if 'class="albumartist"' in h and 'albumhero' not in h:
+            n_tracks += 1
+            if track_has_usage(h):
+                has_usage.add(os.path.normpath(p))
+
+    albums = []
+    for p in glob.glob(os.path.join(ROOT, '**', 'index.html'), recursive=True):
+        try:
+            h = open(p, encoding='utf-8').read()
+        except Exception:
+            continue
+        if 'albumhero' in h:
+            albums.append((p, h))
+
+    fixes, broken = [], []
+    for ap_, h in albums:
+        for m in ROW_A.finditer(h):
+            t = os.path.normpath(norm_track(m.group(1)))
+            k = m.start()
+            end = h.find('</li>', k)
+            if end < 0:
+                continue
+            c = cur_mark(h[k:end])
+            want = 'ok' if t in has_usage else 'x'
+            if not os.path.exists(t):
+                broken.append(t)
+            if c != want:
+                fixes.append((ap_, t, c, want, k))
+
+    print(f'曲目頁 {n_tracks}｜有使用作品 {len(has_usage)}｜專輯頁 {len(albums)}')
+    print(f'① 勾叉不一致：{len(fixes)}  {dict(Counter(f"{c}→{w}" for _, _, c, w, _ in fixes))}')
+    for f in fixes[:10]:
+        print(f'   {f[2]:4}→{f[3]:2}  {f[1].split("/")[-2][:58]}')
+    if len(fixes) > 10:
+        print(f'   …另有 {len(fixes)-10} 筆')
+    print(f'② 專輯列連到不存在的曲目頁：{len(broken)}')
+
+    if a.apply and fixes:
+        per = {}
+        for f in fixes:
+            per.setdefault(f[0], []).append(f)
+        fixed = 0
+        for ap_, h in albums:
+            if ap_ not in per:
+                continue
+            out = h
+            for _, _, _, want, k in sorted(per[ap_], key=lambda x: -x[4]):
+                end = out.find('</li>', k)
+                if end < 0:
+                    continue
+                seg = out[k:end]
+                # mark 必須在本列（srcb 之前），且搜尋範圍不含本列開頭 <a ...> 之前
+                cut = seg.find('class="srcb"')
+                mk = MARK_RE.search(seg, seg.find('</span>'), cut if cut > 0 else len(seg))
+                new = MARK_OK if want == 'ok' else MARK_X
+                if mk:
+                    s, e = k + mk.start(), k + mk.end()
+                    out = out[:s] + new + out[e:]
+                else:
+                    mt = re.search(r'<span class="muted"></span>', seg)
+                    if not mt:
+                        continue
+                    s = k + mt.end()
+                    out = out[:s] + new + out[s:]
+                fixed += 1
+            open(ap_, 'w', encoding='utf-8').write(out)
+        print(f'✅ 已修正 {fixed} 個勾叉（{len(per)} 個專輯頁）')
+
+    sys.exit(1 if (fixes or broken) else 0)
+
+
+if __name__ == '__main__':
+    main()
