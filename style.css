@@ -4011,4 +4011,31 @@ html body .album-card li.r-intro > .unit,
 html body .album-card li.r-outro > .unit{
   margin-bottom:3px !important;
 }
+
+/* ④ 空行（.blankline）：高度＝一般文字行高（與 .entries li 文字一致）
+   2026-12-12 孝瓏：「我發現空行的高度跟文字高度不同，空行也要當作一般文字，空行應該跟文字高度一樣」
+   ── 實測：一般曲目文字列 li 高度 40.4px（line-height 30.4px＝1.9em，padding 5px 上下）
+   ── 空行原本 div 為 40.4px 正確，但 li.blankline 被壓成 30.4px（padding 0/5px）→ 不一致
+   ── 統一：高度 40.4px、line-height 30.4px、padding 5px 0，div／li 兩種空行完全同高 = 與文字列相同 */
+html body .album-card .blankline,
+html body .album-card li.blankline,
+html body .album-card div.blankline,
+html body .album-card .entries li.blankline,
+html body main.wrap .album-card .blankline,
+html body main.wrap .album-card li.blankline,
+html body[data-show] .album-card .blankline,
+html body[data-show] main.wrap .album-card .blankline,
+html body[data-show][data-season] main.wrap .album-card .blankline,
+html body[data-show][data-season] main.wrap .album-card li.blankline{
+  height:40.4px !important;
+  min-height:40.4px !important;
+  max-height:40.4px !important;
+  line-height:30.4px !important;
+  font-size:16px !important;
+  padding:5px 0 !important;
+  border:0 !important;
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+  box-sizing:border-box !important;
+}
 /* ==== UNIT-SIZE-SYNC END ==== */
