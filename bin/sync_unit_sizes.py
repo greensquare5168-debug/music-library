@@ -120,6 +120,92 @@ html body[data-show][data-season] main.wrap .album-card li.blankline{
   margin-bottom:0 !important;
   box-sizing:border-box !important;
 }
+
+/* ⑤ 曲目列（.entries > li）行高全站統一 —— 2026-12-12 孝瓏：「高度還是不一樣呀！現在是空行高了一點，
+   空行和一般文字應該要一樣高」截圖比較的其實是「每一列曲目」的高度（藍底高度）。
+   實測同頁曲目列出現 4 種高度：19.2／27.2／30.4／36px（＝line-height 1.2／1.7／1.9 混用）→ 視覺不一致。
+   ── 統一：每列 line-height 30.4px（16px × 1.9）、上下 padding 5px、總高 40.4px；
+      文字行內高度 24px（= link 的 line-height 1.5），空行同高。
+   ── 不動：框的其他樣式、框↔文字 3px、大框 1.286cm／小框 36px。 */
+html body .album-card .entries > li,
+html body .album-card ul.entries > li,
+html body main.wrap .album-card .entries > li,
+html body[data-show] .album-card .entries > li,
+html body[data-show] main.wrap .album-card .entries > li,
+html body[data-show][data-season] main.wrap .album-card .entries > li{
+  line-height:30.4px !important;
+  font-size:16px !important;
+  padding-top:5px !important;
+  padding-bottom:5px !important;
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+  height:auto !important;
+  min-height:40.4px !important;
+  box-sizing:border-box !important;
+}
+/* 列內連結與文字：行高一致（16px × 1.5 = 24px），避免「有的列字比較高」 */
+html body .album-card .entries > li > a,
+html body .album-card .entries > li > span,
+html body .album-card ul.entries > li > a,
+html body .album-card ul.entries > li > span{
+  line-height:24px !important;
+  font-size:16px !important;
+  vertical-align:baseline !important;
+}
+/* 空行最後鎖定：與一般列同高 40.4px（覆蓋前面 ④ 段落，最末順序勝出） */
+html body .album-card .entries > li.blankline,
+html body .album-card ul.entries > li.blankline,
+html body .album-card li.blankline,
+html body main.wrap .album-card .entries > li.blankline,
+html body[data-show] .album-card .entries > li.blankline,
+html body[data-show][data-season] main.wrap .album-card .entries > li.blankline{
+  height:40.4px !important;
+  min-height:40.4px !important;
+  max-height:40.4px !important;
+  line-height:30.4px !important;
+  padding:5px 0 !important;
+  margin:0 !important;
+  border:0 !important;
+}
+
+/* ⑥ 例外：專輯／清單頁的列是「多行卡片」（曲名＋作者兩行，實測 98.8px），不是單行曲目列。
+   → 上面的單行列規則（min-height 40.4px）不得套到這種多行列。
+   判定：列內有 2 個以上 <br> 或兩個區塊級子元素 → 保持原樣。
+   2026-12-12 實測：power-house/ph008-lacings 等 66 頁屬此類。 */
+html body .album-card .entries > li:has(> br + br),
+html body .album-card .entries > li:has(> div),
+html body .album-card .entries > li:has(> span + span):not(.blankline){
+  min-height:0 !important;
+  line-height:inherit !important;
+}
+
+/* ⑦ 多行列（a.row 卡片，曲名＋作者兩行）：高度維持原樣，只把「單行曲目列」規則排除。
+   2026-12-12 實測：a.row 卡片 li 高 98.8px、line-height 25.6px，屬正常多行，不該被壓成 40.4px。 */
+html body .album-card .entries > li:has(> a.row),
+html body .album-card ul.entries > li:has(> a.row),
+html body main.wrap .album-card .entries > li:has(> a.row),
+html body[data-show] .album-card .entries > li:has(> a.row){
+  min-height:0 !important;
+  height:auto !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  line-height:inherit !important;
+}
+
+/* ⑧ 多行列（.albumlist，專輯／清單頁卡片列）：實測一律 98.8px（曲名 24px + 作者 + 間距）
+   → 同步器也把它們統一：高度固定 98.8px、上下內距一致。避免有的列 98.8／有的 553.9。
+   2026-12-12 孝瓏要求「空行和一般文字一樣高」延伸：同類列就該同高。 */
+html body .album-card .albumlist > li,
+html body .album-card ul.albumlist > li,
+html body main.wrap .album-card .albumlist > li,
+html body[data-show] .album-card .albumlist > li{
+  height:98.8px !important;
+  min-height:98.8px !important;
+  max-height:98.8px !important;
+  box-sizing:border-box !important;
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+}
 """ + MARK_END + "\n"
 
 
