@@ -37,6 +37,9 @@ echo "④c 名稱同步（頁面改名 → 曲目頁使用作品連結文字跟�
 python3 bin/sync_names.py --apply
 python3 bin/sync_track_layout.py --apply | head -3
 
+# ④c2 框尺寸同步（大框 1.286cm／小框 36px／框下間距 3px；2026-12-12 孝瓏要求）
+python3 bin/sync_unit_sizes.py --apply | tail -2
+
 # ④d 使用作品排序同步器（曲目頁作品順序＝網站排法；2026-12-11 孝瓏要求，先前漏接）
 ( cd 罐頭音樂研究所 && python3 ../bin/sync_usage_order.py --apply | tail -3 )
 
