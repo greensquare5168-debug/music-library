@@ -3055,3 +3055,32 @@ html body[data-show][data-season] main.wrap .album-card .unit.sm{
   padding:4px 14px !important;
   font-weight:700 !important;
 }
+
+/* 2026-12-12 12:1x 孝瓏：「框內文字不要粗體，都要取消粗體」→ 全站大小框（含框內 span/子元素）一律 400
+   放在檔案最後，特異性拉到最高，蓋掉前面所有 font-weight:700/800 的框規則。 */
+html body .unit,
+html body .unit *,
+html body div.unit,
+html body div.unit *,
+html body div.unit .zy,
+html body div.unit .hb,
+html body div.unit .hx,
+html body div.unit span,
+html body .album-card .unit,
+html body .album-card .unit *,
+html body main.wrap .album-card .unit,
+html body main.wrap .album-card .unit *,
+html body main.wrap .album-card .entries li .unit,
+html body main.wrap .album-card .entries li .unit *,
+html body[data-show] main.wrap .album-card .unit,
+html body[data-show] main.wrap .album-card .unit *,
+html body[data-show] main.wrap .album-card .entries li .unit,
+html body[data-show] main.wrap .album-card .entries li .unit *,
+html body[data-show][data-season] main.wrap .album-card .unit,
+html body[data-show][data-season] main.wrap .album-card .unit *,
+html body[data-show][data-season] main.wrap .album-card .entries li .unit,
+html body[data-show][data-season] main.wrap .album-card .entries li .unit *,
+html body .unit.sm, html body .unit.sm *,
+html body .unit.ad, html body .unit.ad *,
+html body .unit.bigtitle, html body .unit.bigtitle *,
+html body .plainlabel{font-weight:400 !important}
