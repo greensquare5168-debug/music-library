@@ -147,6 +147,85 @@ def tag_unit_neighbors():
             changed += 1
     print(f"✅ 標記框前後列：{changed} 頁")
 
+# ─────────────────────────────────────────────────────────────
+# 2026-12-12 23:59 孝瓏：「所有空行的反白左側都要跟一般文字左側對齊」
+# 清單列（.entries li）inline style 的「左右內距」一律歸零（上下內距保留）。
+# 原因：舊規則 `.entries li{padding:5px 2px !important}` 與 inline style 會讓
+#       選取反白比文字 ink 右移 2px（白底看不出，反白才露）。
+# ─────────────────────────────────────────────────────────────
+LI_TAG_RE = re.compile(r'<li\b[^>]*>')
+
+
+def _zero_lr(style: str):
+    changed = False
+
+    def fix_pad(m):
+        nonlocal changed
+        parts = m.group(2).split()
+        if len(parts) < 2:
+            return m.group(0)
+        if len(parts) == 2:
+            if parts[1] == '0':
+                return m.group(0)
+            changed = True
+            return f'{m.group(1)}:{parts[0]} 0'
+        if len(parts) == 3:
+            if parts[1] == '0':
+                return m.group(0)
+            changed = True
+            return f'{m.group(1)}:{parts[0]} 0 {parts[2]}'
+        if parts[1] == '0' and parts[3] == '0':
+            return m.group(0)
+        changed = True
+        return f'{m.group(1)}:{parts[0]} 0 {parts[2]} 0'
+
+    new = re.sub(r'\b(padding)(?!-)\s*:\s*([^;!]+?)\s*(?=(?:!important)?(?:;|$))', fix_pad, style)
+
+    def fix_lr(m):
+        nonlocal changed
+        if m.group(2).strip() in ('0', '0px'):
+            return m.group(0)
+        changed = True
+        return f'{m.group(1)}:0'
+
+    new = re.sub(r'(padding-(?:left|right))\s*:\s*([^;!]+?)\s*(?=(?:!important)?(?:;|$))', fix_lr, new)
+    return new, (changed or new != style)
+
+
+def zero_entry_padding():
+    """清單列左右內距歸零（讓空行反白左緣＝文字左緣）"""
+    n_files = 0
+    n_lis = 0
+    for f in ROOT.rglob('index.html'):
+        if '.aside-backup' in str(f) or '_admin' in str(f):
+            continue
+        try:
+            html = f.read_text(encoding='utf-8', errors='ignore')
+        except Exception:
+            continue
+        if 'entries' not in html:
+            continue
+        stat = {'n': 0}
+
+        def repl(m):
+            tag = m.group(0)
+            sm = re.search(r'style="([^"]*)"', tag)
+            if not sm:
+                return tag
+            new_style, ch = _zero_lr(sm.group(1))
+            if not ch:
+                return tag
+            stat['n'] += 1
+            return tag[:sm.start(1)] + new_style + tag[sm.end(1):]
+
+        new_html = LI_TAG_RE.sub(repl, html)
+        if new_html != html:
+            f.write_text(new_html, encoding='utf-8')
+            n_files += 1
+            n_lis += stat['n']
+    print(f'✅ 清單列左右內距歸零：{n_files} 頁 / {n_lis} 個 li')
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true")
@@ -159,5 +238,6 @@ if __name__ == "__main__":
     if a.apply:
         apply()
         tag_unit_neighbors()
+        zero_entry_padding()
         sys.exit(check())
     sys.exit(check())

@@ -3663,6 +3663,8 @@ html body[data-show][data-season] main.wrap .album-card ul > li.r-outro > div.un
 /* 2026-12-12 23:5x 重寫（孝瓏定案；Playwright 實測像素）
    ✔ 框左緣 = 影片框左緣 = 曲目文字 ink 左緣（同一條垂直線）
    ✔ 空行（選取反白）左緣 = 同一條線
+   ※ HTML 每列有 inline style（padding:5px 2px 5px 或 padding-top/bottom），
+     inline !important 會贏本表 → 空行規則一律用 `:not(.x) … [style]` 提高優先權硬壓掉
    ✔ 空行底邊 → 框上緣（border 外緣）= 15px
    ✔ 框↔框 3px；框↔其下第一列貼齊；文字↔文字 6px padding
    實作：ul.entries 左右 padding 0；li 左右 padding 0；.unit margin 0；
@@ -3684,9 +3686,7 @@ html body .album-card .entries > li:not(.blankline):not(.r-intro):not(.r-outro){
   font-size:16px !important;
 }
 
-/* ---- ② 空行：左右 0（反白左緣＝文字 ink 左緣）、上下 5px ----
-   注意：HTML 內每列常帶 inline style（padding:5px 2px 5px、padding-top/bottom 6/3px），
-   inline !important 會贏過本表（同 !important 時 inline 優先）→ 必須用更高優先權壓掉。 */
+/* ---- ② 空行：左右 0（反白左緣＝文字 ink 左緣）、上下 5px ---- */
 html body .album-card ul.entries > li.blankline,
 html body .album-card .entries > li.blankline,
 html body .album-card div.blankline,
@@ -3694,12 +3694,8 @@ html body .album-card .blankline,
 html body:not(.x) .album-card ul.entries > li.blankline[style],
 html body:not(.x) .album-card .entries > li.blankline[style],
 html body:not(.x) .album-card div.blankline[style],
-html body:not(.x) .album-card .blankline[style],
-html body:not(.x) .album-card .entries > li.blankline[style],
-html body:not(.x) .album-card ul.entries > li.blankline[style],
-html body:not(.x) .album-card .entries > li.blankline[style]:not(.r-intro):not(.r-outro){
+html body:not(.x) .album-card .blankline[style]{
   display:block !important;
-  box-sizing:border-box !important;
   padding-left:0 !important;
   padding-right:0 !important;
   padding-top:5px !important;
@@ -3776,7 +3772,10 @@ html body[data-show] main.wrap .album-card .entries > li.blankline:has(+ .unit),
 html body[data-show][data-season] main.wrap .album-card ul.entries > li.blankline:has(+ .unit),
 html body[data-show][data-season] main.wrap .album-card .entries > li.blankline:has(+ .unit),
 html body[data-show] main.wrap .album-card .blankline:has(+ .unit),
-html body[data-show][data-season] main.wrap .album-card .blankline:has(+ .unit){
+html body[data-show][data-season] main.wrap .album-card .blankline:has(+ .unit),
+html body:not(.x) .album-card ul.entries > li.blankline[style]:has(+ .unit),
+html body:not(.x) .album-card .entries > li.blankline[style]:has(+ .unit),
+html body:not(.x) .album-card .blankline[style]:has(+ .unit){
   padding-bottom:10px !important;
   margin-bottom:0 !important;
 }
@@ -3856,47 +3855,6 @@ html body:not(.x) .album-card .blankline:has(+ div.unit) + div.unit{
 /* 片頭／片尾框的第一個框（框直接是 li 的第一個子節點）不需要額外上外距 */
 html body .album-card li.r-intro > .unit:first-child,
 html body .album-card li.r-outro > .unit:first-child{margin-top:0 !important}
-
-/* ---- ⑧ 總控（放最後、最高優先權）：清單列左右內距 0 ----
-   .entries li{padding:8px 2px 0} / {padding:0 2px !important} 等規則的 2px 左右內距
-   會讓「選取反白」比文字 ink 右移 2px（白底看不出，反白才露） → 一律歸零。
-   用 html body:not(.x) …[style] 提高優先權，壓過所有同 !important 的舊規則與 inline style。 */
-html body:not(.x) .album-card ul.entries > li[style],
-html body:not(.x) .album-card .entries > li[style],
-html body:not(.x) .album-card ul.entries > li,
-html body:not(.x) .album-card .entries > li{
-  padding-left:0 !important;
-  padding-right:0 !important;
-  margin-left:0 !important;
-}
-
-/* ---- ⑨ 舊規則中和（放最後，最高優先權）----
-   1107 / 1317 兩條 `.entries li{padding:5px 2px !important}` 是單位寫在選擇器裡（0,1,1），
-   比 ⑧ 的 `html body:not(.x) .album-card .entries > li`（0,3,3）低 → ⑧ 會在，但為了**空行反白左緣**
-   一定貼齊文字 ink 左緣，這裡再用 `html body:not(.x) .entries li` 明確覆蓋一次。
-   上下內距（5px）不動；只把左右 2px 歸零（白底看不到，但選取反白會露 2px）。 */
-html body:not(.x) .entries > li,
-html body:not(.x) .entries > li[style],
-html body:not(.x) .album-card .entries > li,
-html body:not(.x) .album-card .entries > li[style]{
-  padding-left:0 !important;
-  padding-right:0 !important;
-}
-
-/* ---- ⑩ RTL 免疫總控：空行（選取反白）左右內距 0 ----
-   即使舊的 `.entries li{padding … 2px … !important}` 或 inline style 還在，
-   用 direction:rtl 讓 padding-left 在視覺左側無效（文字/內容再切回 ltr，視覺不變），
-   確保反白左緣 = 文字 ink 左緣（不改任何行距與上下間距）。 */
-html body:not(.x) .album-card .entries > li.blankline,
-html body:not(.x) .album-card ul.entries > li.blankline,
-html body:not(.x) .album-card .entries > li.blankline[style],
-html body:not(.x) .album-card ul.entries > li.blankline[style]{
-  direction:rtl !important;
-  text-align:left !important;
-}
-html body:not(.x) .album-card .entries > li.blankline > *,
-html body:not(.x) .album-card ul.entries > li.blankline > *{
-  direction:ltr !important;
-  unicode-bidi:isolate !important;
-}
+/* ==== UNIT-SIZE-SYNC END ==== */
+/* ==== UNIT-SIZE-SYNC END ==== */
 /* ==== UNIT-SIZE-SYNC END ==== */

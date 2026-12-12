@@ -2,3 +2,4 @@
 # 2026-12-01 左欄備份不需要進版控（本地保留）
 .aside-backup/
 .editor-backups/
+bin/__pycache__/
