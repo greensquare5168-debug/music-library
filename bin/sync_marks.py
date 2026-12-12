@@ -80,7 +80,10 @@ def cur_mark(seg):
     s = m.group(0)
     if 'mark-dup' in s:
         return 'dup'
-    return 'x' if 'mark-x' in s else 'ok'
+    if 'mark-x' in s:
+        return 'x'
+    inner = re.sub(r'<[^>]+>', '', s)          # 只留標記的內容文字
+    return 'ok' if inner.strip() else 'empty'  # 空殼（只有 ✓ 沒有樣式）＝未設定
 
 
 def is_brand_page(h):
@@ -168,6 +171,9 @@ def main():
                 w = 'ok' if tracks.get(t, False) else 'x'
                 if not os.path.exists(t):
                     broken.append(t)
+                if c == 'empty':       # 空殼標記：不管內容是什麼，一律重寫成有樣式的 ✓/✕
+                    fixes.append((p, w, c, k))
+                    continue
                 if c != w:
                     fixes.append((p, w, c, k))
         else:
@@ -216,7 +222,9 @@ def main():
                     continue
                 seg = out[k:end]
                 cut = seg.find('class="srcb"')
-                mk = MARK_RE.search(seg, seg.find('</span>'), cut if cut > 0 else len(seg))
+                # 直接找「本列的 mark 標記」（不從 </span> 之後找：像圖像單元頁
+                # 開頭的 <span class="cover" …></span> 會讓搜尋起點越過真正的 mark）
+                mk = MARK_RE.search(seg[:cut] if cut > 0 else seg)
                 new = MARK_OK if want == 'ok' else MARK_X
                 # 舊版直接找 class="muted"；'class="muted"></span>' 這種寫法（換行後有空白）
                 # 會搜不到 → 勾叉被跳過。改用「本列唯一那個 muted 空槽」定位。
