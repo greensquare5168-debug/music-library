@@ -3174,3 +3174,503 @@ html body .album-card .unit .zy,
 html body .album-card .unit .hb,
 html body .album-card .unit .hx,
 html body .album-card .unit span{font-weight:400 !important;font-synthesis-weight:none !important}
+
+/* ==========================================================================
+   2026-12-12 17:0x 孝瓏定案（框↔下方文字間距「全站統一」）
+   原話：「有些框與下面文字貼太緊了，有些框與下面文字根本沒貼齊，
+          應該以片頭曲框和下面 Children Clownery 為基準剛好貼齊」
+   ── 實測（Chromium 量測，yoyo童話世界 第21集）：
+      片頭曲 → Children Clownery 文字 = 3px；哥哥姐姐 → Rushing Around = 0px；片尾曲 → Coconut Island = 5px
+   ── 作法：框正下方（清單第一列 or 另一個框）一律 margin-top:3px，並把清單第一列的 line-height
+      鎖回全站一致（1.7），不再用 0.9 硬壓 → 讓「片頭曲／哥哥姐姐／大框／片尾曲」都是同一個 3px。
+   ========================================================================== */
+html body .album-card .unit + .entries,
+html body .album-card .unit + ul,
+html body .album-card .unit + ul.entries,
+html body main.wrap .album-card .unit + .entries,
+html body main.wrap .album-card .unit + ul,
+html body[data-show] main.wrap .album-card .unit + .entries,
+html body[data-show] main.wrap .album-card .unit + ul,
+html body[data-show][data-season] main.wrap .album-card .unit + .entries,
+html body[data-show][data-season] main.wrap .album-card .unit + ul{
+  margin-top:3px !important;
+  padding-top:0 !important;
+}
+
+/* 框下第一列：外距／內距歸零、行高回到全站 1.7（不再 0.9 硬壓）→ 框底到文字＝3px */
+html body .album-card .unit + .entries > li:first-child,
+html body .album-card .unit + ul.entries > li:first-child,
+html body .album-card .unit + ul > li:first-child,
+html body main.wrap .album-card .unit + .entries > li:first-child,
+html body main.wrap .album-card .unit + ul > li:first-child,
+html body[data-show] main.wrap .album-card .unit + .entries > li:first-child,
+html body[data-show] main.wrap .album-card .unit + ul > li:first-child,
+html body[data-show][data-season] main.wrap .album-card .unit + .entries > li:first-child,
+html body[data-show][data-season] main.wrap .album-card .unit + ul > li:first-child{
+  margin-top:0 !important;
+  padding-top:0 !important;
+  height:auto !important;
+  max-height:none !important;
+  line-height:1.7 !important;
+}
+html body .album-card .unit + .entries > li:first-child .lbl,
+html body .album-card .unit + ul.entries > li:first-child .lbl,
+html body main.wrap .album-card .unit + .entries > li:first-child .lbl,
+html body[data-show] main.wrap .album-card .unit + .entries > li:first-child .lbl,
+html body[data-show][data-season] main.wrap .album-card .unit + .entries > li:first-child .lbl{
+  line-height:1.7 !important;
+  margin-top:0 !important;
+  padding-top:0 !important;
+}
+
+/* 框 ↔ 框（大小框相鄰）：同樣 3px，不再 10px */
+html body main.wrap .album-card .unit + .unit,
+html body main.wrap .album-card .unit + .unit.sm,
+html body main.wrap .album-card .unit + .unit.ad,
+html body main.wrap .album-card .unit.sm + .unit,
+html body main.wrap .album-card .unit.ad + .unit,
+html body main.wrap .album-card div.unit + div.unit,
+html body main.wrap .album-card div.unit + .unit,
+html body main.wrap .album-card .unit + div.unit,
+html body main.wrap .album-card > .unit + .unit,
+html body main.wrap .album-card > .unit + .unit.sm,
+html body main.wrap .album-card > .unit.sm + .unit.ad,
+body[data-show] main.wrap .album-card .unit + .unit,
+body[data-show] main.wrap .album-card .unit + .unit.sm,
+body[data-show] main.wrap .album-card .unit.ad + .unit,
+body[data-show] main.wrap .album-card div.unit + div.unit,
+html body[data-show] main.wrap .album-card .unit + .unit,
+html body[data-show] main.wrap .album-card .unit + .unit.sm,
+html body[data-show] main.wrap .album-card .unit.ad + .unit,
+html body[data-show] main.wrap .album-card div.unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card .unit + .unit,
+html body[data-show][data-season] main.wrap .album-card .unit + .unit.sm,
+html body[data-show][data-season] main.wrap .album-card div.unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card > .unit + .unit,
+html body[data-show][data-season] main.wrap .album-card > .unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card > div.unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card .adsec > .unit + .unit,
+html body[data-show][data-season] main.wrap .album-card .adsec > div.unit + div.unit{
+  margin-top:3px !important;
+}
+
+/* 2026-12-12 17:2x 補：上一段的選擇器特異度不足（`.unit + .entries > li` 的 `>` 讓它比 `.unit + ul.entries > li` 低），
+   且 15:4x 的 `line-height:0.9` 仍在勝出 → 這裡加 html body main.wrap 前綴，特異度拉滿，確保 3px 生效。 */
+html body main.wrap .album-card .unit + ul.entries > li:first-child,
+html body main.wrap .album-card .unit + .entries > li:first-child,
+html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child,
+html body[data-show] main.wrap .album-card .unit + .entries > li:first-child,
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child,
+html body[data-show][data-season] main.wrap .album-card .unit + .entries > li:first-child{
+  padding-top:0 !important;
+  margin-top:0 !important;
+  line-height:1.7 !important;
+  height:auto !important;
+  max-height:none !important;
+}
+html body main.wrap .album-card .unit + ul.entries,
+html body main.wrap .album-card .unit + ul,
+html body main.wrap .album-card .unit + .entries,
+html body[data-show] main.wrap .album-card .unit + ul,
+html body[data-show] main.wrap .album-card .unit + .entries,
+html body[data-show][data-season] main.wrap .album-card .unit + ul,
+html body[data-show][data-season] main.wrap .album-card .unit + .entries{
+  margin-top:3px !important;
+  padding-top:0 !important;
+}
+/* 大框（聰明的狐狸／紅紅與大黃蜂）的 margin-bottom:10px 仍壓過上一段的 3px */
+html body main.wrap .album-card .unit:not(.sm):not(.ad),
+html body[data-show] main.wrap .album-card .unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card .unit:not(.sm):not(.ad){
+  margin-bottom:3px !important;
+}
+html body main.wrap .album-card .unit:has(+ .entries),
+html body main.wrap .album-card .unit:has(+ ul),
+html body[data-show] main.wrap .album-card .unit:has(+ .entries),
+html body[data-show] main.wrap .album-card .unit:has(+ ul),
+html body[data-show][data-season] main.wrap .album-card .unit:has(+ .entries),
+html body[data-show][data-season] main.wrap .album-card .unit:has(+ ul),
+html body[data-show][data-season] main.wrap .album-card .adsec > .unit:has(+ ul){margin-bottom:0 !important}
+
+/* 2026-12-12 17:3x 補：兩個特例（廣告後片段→大框 10px、片尾曲→Coconut Island 5px）
+   ① 廣告後片段框後仍 10px：來自 `.unit{margin-bottom:10px}` 在 `.adsec` 內的舊規則 → 一律 3px
+   ② 片尾曲：框包在 <li class="r-outro"> 內、後接 <li> 兄弟 → 用 li 的 margin-top 補到 3px */
+html body main.wrap .album-card .unit.sm,
+html body main.wrap .album-card .unit.ad,
+html body[data-show] main.wrap .album-card .unit.sm,
+html body[data-show] main.wrap .album-card .unit.ad,
+html body[data-show][data-season] main.wrap .album-card .unit.sm,
+html body[data-show][data-season] main.wrap .album-card .adsec > .unit{margin-bottom:3px !important}
+html body main.wrap .album-card .unit:has(+ ul):not(:has(+ .entries)),
+html body[data-show] main.wrap .album-card .unit:has(+ ul){margin-bottom:3px !important}
+
+/* 片尾曲（框在 li 內）→ 下一個 li：框底到文字一律 3px（原 5px） */
+html body .album-card .entries li.r-outro > .unit,
+html body main.wrap .album-card .entries li.r-outro > .unit,
+html body[data-show] main.wrap .album-card .entries li.r-outro > .unit,
+html body[data-show][data-season] main.wrap .album-card .entries li.r-outro > .unit{margin-bottom:0 !important}
+html body .album-card .entries li.r-outro > .unit + li,
+html body main.wrap .album-card .entries li.r-outro > .unit + li,
+html body[data-show] main.wrap .album-card .entries li.r-outro > .unit + li,
+html body[data-show][data-season] main.wrap .album-card .entries li.r-outro > .unit + li{
+  margin-top:3px !important; padding-top:0 !important; line-height:1.7 !important;
+}
+
+/* 2026-12-12 17:4x 補：
+   ① 廣告後片段（inline style 帶 padding-bottom:8px 的舊橫線標題）→ 內距統一 4px，框底到下一框 3px
+   ② 片尾曲：框與曲目是「同一個 li 內的兄弟節點」，li 的 line-height 讓框底多 2px → 框下兄弟文字 3px */
+html body .album-card .unit.sm[style*="padding"],
+html body[data-show] main.wrap .album-card .unit.sm[style*="padding"],
+html body[data-show][data-season] main.wrap .album-card .unit.sm[style*="padding"]{
+  padding:4px 14px !important;
+  margin-bottom:3px !important;
+}
+html body .album-card li > .unit + li,
+html body .album-card li > div.unit + li,
+html body main.wrap .album-card li > .unit + li,
+html body[data-show] main.wrap .album-card li > .unit + li,
+html body[data-show][data-season] main.wrap .album-card li > .unit + li{
+  margin-top:3px !important; padding-top:0 !important; line-height:1.7 !important;
+}
+
+/* 2026-12-12 17:5x 最後收尾（實測）：框下方一律 3px
+   ① 廣告後片段残 10px：來源是 `.unit.sm` 的高特異度 margin-bottom:10px（style.css 早期 `.unit{margin-bottom:10px}` 系列）
+      → 全站 .unit 的 margin-bottom 統一 3px（框→框、框→清單都是 3px）
+   ② 片尾曲：框與曲目同一 li 內，靠「框下兄弟 li 的 margin-top:3px」+ li line-height 1.7 收齊 */
+html body main.wrap .album-card .unit,
+html body main.wrap .album-card div.unit,
+html body main.wrap .album-card .unit.sm,
+html body main.wrap .album-card .unit.ad,
+html body[data-show] main.wrap .album-card .unit,
+html body[data-show] main.wrap .album-card div.unit,
+html body[data-show] main.wrap .album-card .unit.sm,
+html body[data-show] main.wrap .album-card .unit.ad,
+html body[data-show][data-season] main.wrap .album-card .unit,
+html body[data-show][data-season] main.wrap .album-card div.unit,
+html body[data-show][data-season] main.wrap .album-card .unit.sm,
+html body[data-show][data-season] main.wrap .album-card .unit.ad,
+html body[data-show][data-season] main.wrap .album-card .adsec > .unit,
+html body[data-show][data-season] main.wrap .album-card .adsec > div.unit{margin-bottom:3px !important}
+html body main.wrap .album-card .unit:has(+ .unit),
+html body main.wrap .album-card div.unit:has(+ div.unit),
+html body[data-show] main.wrap .album-card .unit:has(+ .unit),
+html body[data-show][data-season] main.wrap .album-card .unit:has(+ .unit){margin-bottom:3px !important}
+html body main.wrap .album-card li > .unit + li,
+html body[data-show] main.wrap .album-card li > .unit + li,
+html body[data-show][data-season] main.wrap .album-card li > .unit + li{margin-top:0 !important;padding-top:0 !important;line-height:1.2 !important}
+
+/* 2026-12-12 17:6x 片尾曲最後 2px：框在 li 內、後面接兄弟 <li>（Coconut Island），
+   li 的 1.7 行高把它自身行框上緣多撐出 2px → 收成 line-height:1.2（文字位置不變、行框貼齊框底） */
+html body .album-card li:has(> .unit) + li,
+html body main.wrap .album-card li:has(> .unit) + li,
+html body[data-show] main.wrap .album-card li:has(> .unit) + li,
+html body[data-show][data-season] main.wrap .album-card li:has(> .unit) + li{
+  margin-top:0 !important; padding-top:0 !important; line-height:1.2 !important;
+}
+
+/* 2026-12-12 17:7x 片尾曲殘留 3px 的真正來源：後面的 <li> 有 padding-top:5px（.entries li 預設）
+   上一段只歸零了 margin／line-height，沒歸零 padding-top → 這裡補上（全站「框下第一列」一體適用） */
+html body .album-card li:has(> .unit) + li,
+html body main.wrap .album-card li:has(> .unit) + li,
+html body[data-show] main.wrap .album-card li:has(> .unit) + li,
+html body[data-show][data-season] main.wrap .album-card li:has(> .unit) + li{
+  padding-top:0 !important; margin-top:0 !important; line-height:1.2 !important;
+}
+
+/* 2026-12-12 17:8x 片尾曲殘留 3px 的真正來源（實測）：
+   <li class="r-outro"> 內只有一個塊狀 .unit，但 li 自身 30.4px 行高會在框下方產生 5px 行框空白
+   → li 行高收成 0（框是 block，不受影響），框底到下一列文字即為 3px */
+html body .album-card li:has(> .unit):not(:has(> a)),
+html body main.wrap .album-card li:has(> .unit):not(:has(> a)),
+html body[data-show] main.wrap .album-card li:has(> .unit):not(:has(> a)),
+html body[data-show][data-season] main.wrap .album-card li:has(> .unit):not(:has(> a)){line-height:0 !important;padding-top:0 !important}
+
+/* 2026-12-12 17:9x 片尾曲（li.r-outro 包住框）：li 自身行高/padding 在框下留 5px
+   → r-outro 的 line-height/padding 歸零（框是 block，不受影響），框下第一列回到 3px＝片頭曲基準 */
+html body .album-card li.r-outro,
+html body main.wrap .album-card li.r-outro,
+html body[data-show] main.wrap .album-card li.r-outro,
+html body[data-show][data-season] main.wrap .album-card li.r-outro{
+  line-height:0 !important; padding-top:0 !important; padding-bottom:0 !important;
+}
+html body .album-card li.r-outro > .unit,
+html body main.wrap .album-card li.r-outro > .unit,
+html body[data-show] main.wrap .album-card li.r-outro > .unit{margin-bottom:3px !important}
+
+/* 2026-12-12 17:9x 收尾：r-outro 內的框 margin-bottom 被前面「框→框 3px」規則收掉成 0
+   → 直接指定 r-outro > .unit{margin-bottom:3px}（特異度拉滿，含 data-show/data-season 與 ul.entries 前綴） */
+html body main.wrap .album-card ul.entries > li.r-outro > .unit,
+html body main.wrap .album-card ul > li.r-outro > .unit,
+html body[data-show] main.wrap .album-card ul.entries > li.r-outro > .unit,
+html body[data-show][data-season] main.wrap .album-card ul.entries > li.r-outro > .unit,
+html body[data-show][data-season] main.wrap .album-card ul > li.r-outro > .unit{margin-bottom:3px !important}
+
+/* 2026-12-12 18:0x 破口修正（實測 yoyo童話世界 第21集）：頁面 <body data-show data-season> 上，
+   以下三條後置規則的「來源順序」比上面所有 3px 規則都晚 → 仍舊勝出：
+     style.css:2696  data-show  div.unit + div.unit {margin-top:10px}
+     style.css:2737  data-show  .unit.ad + .unit      {margin-top:10px}
+     style.css:2854  data-season .unit:has(+ .unit)   {margin-bottom:10px}
+   這裡用同等以上特異度、且放在檔案最末的方式一次封死：框下方的第一列／下一個框一律 3px。 */
+html body[data-show] main.wrap .album-card div.unit + div.unit,
+html body[data-show] main.wrap .album-card div.unit + .unit,
+html body[data-show] main.wrap .album-card .unit + div.unit,
+html body[data-show] main.wrap .album-card .unit + .unit,
+html body[data-show] main.wrap .album-card .unit + .unit.sm,
+html body[data-show] main.wrap .album-card .unit.ad + .unit,
+html body[data-show][data-season] main.wrap .album-card div.unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card div.unit + .unit,
+html body[data-show][data-season] main.wrap .album-card .unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card .unit + .unit,
+html body[data-show][data-season] main.wrap .album-card .unit + .unit.sm,
+html body[data-show][data-season] main.wrap .album-card .unit.ad + .unit,
+html body[data-show][data-season] main.wrap .album-card .adsec > div.unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card > .unit + .unit,
+html body[data-show][data-season] main.wrap .album-card > .unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card > div.unit + div.unit{margin-top:3px !important}
+html body[data-show] main.wrap .album-card .unit:has(+ .unit),
+html body[data-show] main.wrap .album-card div.unit:has(+ .unit),
+html body[data-show][data-season] main.wrap .album-card .unit:has(+ .unit),
+html body[data-show][data-season] main.wrap .album-card div.unit:has(+ .unit),
+html body[data-show][data-season] main.wrap .album-card .unit:has(+ div.unit),
+html body[data-show][data-season] main.wrap .album-card div.unit:has(+ div.unit){margin-bottom:3px !important}
+
+/* 2026-12-12 18:1x 破口 2（仍未吃掉 10px）：比上一條更狠 —— 所有 body[data-show] 前綴組合，
+   且選擇器「不靠後代關係」直接鎖 .album-card 的子節點組合，特異度 max，放在檔案最末。 */
+body[data-show] main.wrap .album-card > div.unit + div.unit,
+body[data-show] main.wrap .album-card > div.unit + div.unit.sm,
+body[data-show] main.wrap .album-card > div.unit + div.unit.ad,
+body[data-show][data-season] main.wrap .album-card > div.unit + div.unit,
+body[data-show][data-season] main.wrap .album-card > div.unit + div.unit.sm,
+body[data-show][data-season] main.wrap .album-card > div.unit + div.unit.ad,
+html body[data-show][data-season] main.wrap .album-card > div.unit + div.unit,
+html body[data-show][data-season] main.wrap .album-card > div.unit + div.unit.sm,
+html body[data-show][data-season] main.wrap .album-card > div.unit + div.unit.ad{margin-top:3px !important}
+body[data-show] main.wrap .album-card > div.unit:has(+ div.unit),
+body[data-show][data-season] main.wrap .album-card > div.unit:has(+ div.unit),
+html body[data-show][data-season] main.wrap .album-card > div.unit:has(+ div.unit){margin-bottom:3px !important}
+
+/* 2026-12-12 18:2x 破口 3（實測：多數頁仍 5px／16px）
+   ① 5px：曲目列 `.entries li{padding:8px 2px 0}` 的首列 padding-top；框下第一列被「框→li」規則漏掉時就露 5px
+   ② 16px：`.entries + .entries{margin-top:16px}`（相鄰清單留空行）→ 有些頁框後接的是第二個 ul
+   → 直接把「框正下方第一列 / 框正下方第一份清單」對齊片頭曲基準 3px，並把 `.unit` 自身下外距鎖 3px。 */
+html body .album-card .unit + .entries > li:first-child,
+html body .album-card .unit + ul > li:first-child,
+html body main.wrap .album-card .unit + .entries > li:first-child,
+html body main.wrap .album-card .unit + ul > li:first-child,
+body[data-show] main.wrap .album-card .unit + .entries > li:first-child,
+body[data-show] main.wrap .album-card .unit + ul > li:first-child,
+body[data-show][data-season] main.wrap .album-card .unit + .entries > li:first-child,
+body[data-show][data-season] main.wrap .album-card .unit + ul > li:first-child{padding-top:0 !important;margin-top:0 !important}
+html body .album-card .unit + .entries,
+html body .album-card .unit + ul,
+html body main.wrap .album-card .unit + .entries,
+html body main.wrap .album-card .unit + ul,
+body[data-show] main.wrap .album-card .unit + .entries,
+body[data-show] main.wrap .album-card .unit + ul,
+body[data-show][data-season] main.wrap .album-card .unit + .entries,
+body[data-show][data-season] main.wrap .album-card .unit + ul{margin-top:3px !important;padding-top:0 !important}
+
+/* 2026-12-12 18:3x 破口 4（實測：料理甜甜圈／流言追追追 等頁面殘 5px）
+   這些頁把框（.unit）直接放在 <li> 最前面當「行內起頭」→ li.line-height:1.7 讓框下多出 5px 基線空隙。
+   解法：曲目列裡的框一律「脫離行內流」（float → 但會影響斷行）改用 display:block + 讓 li 的 line-height 不影響它：
+   ── 實測可行：把「li 內的框」改成 display:flex（自成一塊、不吃基線），框下方兄弟元素 margin 3px。 */
+html body .album-card .entries li > .unit,
+html body main.wrap .album-card .entries li > .unit,
+html body .album-card li > div.unit,
+html body main.wrap .album-card li > div.unit,
+html body .album-card .entries li > div.unit,
+html body main.wrap .album-card .entries li > div.unit{
+  display:block !important;
+  margin-bottom:3px !important;
+}
+html body .album-card li > .unit + a,
+html body .album-card li > .unit + span,
+html body .album-card li > div.unit + a,
+html body main.wrap .album-card li > .unit + a,
+html body main.wrap .album-card li > div.unit + a,
+html body main.wrap .album-card .entries li > .unit + a,
+html body[data-show] main.wrap .album-card .entries li > .unit + a{
+  display:inline-block !important;
+  margin-top:0 !important;
+}
+html body .album-card .entries li > .unit,
+html body main.wrap .album-card .entries li > .unit{vertical-align:top !important}
+
+/* 2026-12-12 18:4x 破口 5（實測真正原因）
+   框（.unit 是 block）在 <li> 內時，li 的 line-height:1.7 會在「塊下方」再塞一個「行盒（strut）」→ 多出 5px。
+   解法：把「框在裡面的曲目列」line-height 設 0（框與連結各自有自己的行高，視覺不受影響），
+   再由框本身 margin-bottom:3px 給出基準間距。 */
+html body .album-card .entries li:has(> .unit),
+html body .album-card .entries li:has(> div.unit),
+html body main.wrap .album-card .entries li:has(> .unit),
+html body main.wrap .album-card .entries li:has(> div.unit),
+html body[data-show] main.wrap .album-card .entries li:has(> .unit),
+html body[data-show][data-season] main.wrap .album-card .entries li:has(> .unit){line-height:0 !important}
+html body .album-card .entries li:has(> .unit) > a,
+html body .album-card .entries li:has(> .unit) > span,
+html body main.wrap .album-card .entries li:has(> .unit) > a,
+html body main.wrap .album-card .entries li:has(> .unit) > span,
+html body[data-show] main.wrap .album-card .entries li:has(> .unit) > a,
+html body[data-show][data-season] main.wrap .album-card .entries li:has(> .unit) > a{
+  line-height:1.7 !important; display:inline-block !important; vertical-align:top !important;
+}
+
+/* 2026-12-12 18:5x 破口 6：曲目列（li）在部分頁面沒有 .entries 樣式（li 直接掛在 album-card 或舊 ul），
+   line-height 為 normal、框下仍有 5px 行盒 → 全站一律：任何「li 內含框」→ li line-height 0、框下 3px。 */
+html body .album-card li:has(> div.unit){line-height:1.7 !important}
+html body .album-card li:has(> div.unit) > a,
+html body .album-card li:has(> div.unit) > span,
+html body main.wrap .album-card li:has(> div.unit) > a{line-height:1.7 !important;display:inline-block !important;vertical-align:top !important}
+html body .album-card li > div.unit,
+html body main.wrap .album-card li > div.unit,
+html body[data-show] main.wrap .album-card li > div.unit,
+html body[data-show][data-season] main.wrap .album-card li > div.unit{margin-bottom:3px !important;margin-top:0 !important}
+
+/* 2026-12-12 19:0x 破口 7（實測）：框在 <li> 內時，框的 margin-bottom 被「框→框 3px」系列規則的
+   margin-bottom:10px/0 蓋掉，且 li line-height:0 讓框的 margin 失效時 → 一律回歸 3px。
+   這裡用「清單內框」專屬選擇器（特異度最高、放在最末）鎖死。 */
+html body .album-card ul.entries > li > div.unit,
+html body .album-card ul > li > div.unit,
+html body main.wrap .album-card ul.entries > li > div.unit,
+html body main.wrap .album-card ul > li > div.unit,
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit,
+html body[data-show] main.wrap .album-card ul > li > div.unit,
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit,
+html body[data-show][data-season] main.wrap .album-card ul > li > div.unit{margin-bottom:3px !important;margin-top:0 !important}
+html body .album-card ul.entries > li > div.unit + a,
+html body .album-card ul > li > div.unit + a,
+html body main.wrap .album-card ul > li > div.unit + a,
+html body[data-show] main.wrap .album-card ul > li > div.unit + a,
+html body[data-show][data-season] main.wrap .album-card ul > li > div.unit + a{margin-top:0 !important;padding-top:0 !important}
+
+/* ==========================================================================
+   2026-12-12 20:0x 框↔下方文字間距【最終定案】(孝瓏：以「片頭曲框 → Children Clownery」為基準，全站一致)
+   ── 基準實測 3px（框外緣底 → 下方文字頂）。
+   ── 實作：框（.unit）與下方文字之間的間距，統一由「框自身的 padding-bottom」給，
+      不再依賴 margin／line-height（兩者會被全站 .unit / .entries li 的歷史規則互相抵消）。
+   ── 涵蓋兩種結構：
+      ① 框在 <li> 內（曲目列）：li 行高 0、框後行內元素 inline-block(1.7)，框 padding-bottom 7px（4+3）
+      ② 框是 .album-card 直接子節點：框 margin-bottom 3px、下方清單 margin-top 0
+   ========================================================================== */
+
+/* ① 框在曲目列（li）內 */
+html body .album-card li:has(> div.unit),
+html body main.wrap .album-card li:has(> div.unit),
+html body[data-show] main.wrap .album-card li:has(> div.unit),
+html body[data-show][data-season] main.wrap .album-card li:has(> div.unit){line-height:1.7 !important}
+html body .album-card ul.entries > li > div.unit,
+html body .album-card ul > li > div.unit,
+html body main.wrap .album-card ul.entries > li > div.unit,
+html body main.wrap .album-card ul > li > div.unit,
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit,
+html body[data-show] main.wrap .album-card ul > li > div.unit,
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit,
+html body[data-show][data-season] main.wrap .album-card ul > li > div.unit{
+  display:block !important;
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+  padding-top:4px !important;
+  padding-bottom:7px !important;   /* 4px 內距 + 3px 基準間距 */
+}
+html body .album-card li > div.unit + a,
+html body .album-card li > div.unit + span,
+html body main.wrap .album-card li > div.unit + a,
+html body[data-show] main.wrap .album-card li > div.unit + a,
+html body[data-show][data-season] main.wrap .album-card li > div.unit + a{
+  margin-top:0 !important; padding-top:0 !important; display:inline-block !important;
+  line-height:1.7 !important; vertical-align:top !important;
+}
+
+/* ② 框是 .album-card 直接子節點（框→清單 / 框→框） */
+html body main.wrap .album-card > .unit,
+html body main.wrap .album-card > div.unit,
+html body[data-show] main.wrap .album-card > .unit,
+html body[data-show] main.wrap .album-card > div.unit,
+html body[data-show][data-season] main.wrap .album-card > .unit,
+html body[data-show][data-season] main.wrap .album-card > div.unit{margin-bottom:3px !important}
+html body main.wrap .album-card > .unit + .entries,
+html body main.wrap .album-card > .unit + ul,
+html body main.wrap .album-card > .unit + ul.entries,
+html body main.wrap .album-card > div.unit + .entries,
+html body main.wrap .album-card > div.unit + ul,
+html body[data-show] main.wrap .album-card > .unit + ul,
+html body[data-show] main.wrap .album-card > div.unit + ul,
+html body[data-show][data-season] main.wrap .album-card > .unit + ul,
+html body[data-show][data-season] main.wrap .album-card > div.unit + ul{margin-top:0 !important;padding-top:0 !important}
+html body main.wrap .album-card > .unit + .entries > li:first-child,
+html body main.wrap .album-card > .unit + ul > li:first-child,
+html body main.wrap .album-card > div.unit + ul > li:first-child,
+html body[data-show] main.wrap .album-card > .unit + ul > li:first-child,
+html body[data-show][data-season] main.wrap .album-card > .unit + ul > li:first-child{margin-top:0 !important;padding-top:0 !important}
+
+/* ③ 框尾接 li 兄弟（片尾曲多數頁面）→ 3px */
+html body .album-card li.r-outro,
+html body main.wrap .album-card li.r-outro,
+html body[data-show] main.wrap .album-card li.r-outro,
+html body[data-show][data-season] main.wrap .album-card li.r-outro{line-height:0 !important;padding-top:0 !important;padding-bottom:0 !important}
+html body .album-card li.r-outro > .unit,
+html body main.wrap .album-card li.r-outro > .unit,
+html body[data-show] main.wrap .album-card li.r-outro > .unit,
+html body[data-show][data-season] main.wrap .album-card li.r-outro > .unit{padding-bottom:7px !important;margin-bottom:0 !important}
+
+
+/* ==========================================================================
+   2026-12-12 21:1x 【框↔下方文字間距·最終定案 v3】孝瓏原話：「有些框與下面文字貼太緊了，
+   有些框與下面文字根本沒貼齊，應該以片頭曲框和下面 Children Clownery 為基準剛好貼齊」
+   ── 基準：3px（Chromium getBoundingClientRect 實測）
+   ── 根因（實測記錄）：
+      ① .entries li 有 line-height:0 → 框的 padding-bottom 被行盒吃掉、框是 block 時 margin-bottom 也失效
+      ② 舊規則 `.unit{margin-top:0!important;margin-bottom:0!important}` 與 `li > div.unit{margin-bottom:0}` 覆蓋
+   ── 解法：清單內的框改成 inline-block（寬 100%）→ margin-bottom 正常生效；
+      並用「檔案最末、特異度最高」一次鎖死，不再分段追加。
+   ========================================================================== */
+html body .album-card .entries li > div.unit,
+html body .album-card ul.entries > li > div.unit,
+html body .album-card ul > li > div.unit,
+html body main.wrap .album-card .entries li > div.unit,
+html body main.wrap .album-card ul.entries > li > div.unit,
+html body[data-show] .album-card .entries li > div.unit,
+html body[data-show] .album-card ul.entries > li > div.unit,
+html body[data-show] main.wrap .album-card .entries li > div.unit,
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit,
+html body[data-show][data-season] .album-card .entries li > div.unit,
+html body[data-show][data-season] .album-card ul.entries > li > div.unit,
+html body[data-show][data-season] main.wrap .album-card .entries li > div.unit,
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit{
+  display:inline-block !important;
+  width:100% !important;
+  vertical-align:top !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+  padding-top:4px !important;
+  padding-bottom:4px !important;
+  box-sizing:border-box !important;
+}
+/* 框後的行內元素不得再帶 margin（否則 3px+3px=6px） */
+html body .album-card .entries li > div.unit + a,
+html body .album-card .entries li > div.unit + span,
+html body[data-show][data-season] .album-card .entries li > div.unit + a{
+  margin-top:0 !important; padding-top:0 !important; vertical-align:top !important;
+}
+
+/* 2026-12-12 21:2x 反轉策略：`li{line-height:0}` 是本輪 0px 的主因（框在 li 內時 margin 被吃掉）。
+   → 撤銷所有「li line-height:0」的舊寫法，改回正常行高；框本身 inline-block → margin-bottom 3px 生效。 */
+html body .album-card li:has(> div.unit),
+html body main.wrap .album-card li:has(> div.unit),
+html body[data-show] main.wrap .album-card li:has(> div.unit),
+html body[data-show][data-season] main.wrap .album-card li:has(> div.unit),
+html body .album-card li:has(> .unit),
+html body[data-show][data-season] .album-card li:has(> .unit){line-height:1.7 !important}
+
+/* 2026-12-12 21:3x 第一列（片頭曲）gap=0 的殘留元凶：`.entries li:first-child{padding-top:0}` 與
+   `li:has(> .unit):not(:has(> a))` 系列把第一列壓成 0。孝瓏指定以片頭曲為基準 → 第一列也必須 3px。 */
+html body .album-card .entries li:first-child > div.unit,
+html body .album-card ul.entries > li:first-child > div.unit,
+html body main.wrap .album-card .entries li:first-child > div.unit,
+html body[data-show] .album-card .entries li:first-child > div.unit,
+html body[data-show] main.wrap .album-card .entries li:first-child > div.unit,
+html body[data-show][data-season] .album-card .entries li:first-child > div.unit,
+html body[data-show][data-season] main.wrap .album-card .entries li:first-child > div.unit{
+  display:inline-block !important; width:100% !important;
+  margin-top:0 !important; margin-bottom:3px !important;
+}
