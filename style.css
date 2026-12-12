@@ -3776,8 +3776,10 @@ html body[data-show][data-season] main.wrap .album-card .blankline:has(+ .unit),
 html body:not(.x) .album-card ul.entries > li.blankline[style]:has(+ .unit),
 html body:not(.x) .album-card .entries > li.blankline[style]:has(+ .unit),
 html body:not(.x) .album-card .blankline[style]:has(+ .unit){
+  padding-top:0 !important;
   padding-bottom:0 !important;
-  margin-bottom:0 !important;
+  line-height:27.2px !important;
+  font-size:16px !important;
 }
 n
 /* ---- ⑥ 框下第一列貼齊框（inline style 由同步器寫 pt0） ---- */
@@ -3856,24 +3858,19 @@ html body[data-show][data-season] main.wrap .album-card .entries + .blankline + 
 html body[data-show][data-season] main.wrap .album-card > .blankline + .unit,
 html body:not(.x) .album-card .blankline:has(+ .unit) + .unit,
 html body:not(.x) .album-card .blankline:has(+ div.unit) + div.unit{
-  margin-top:13.4px !important;
+  margin-top:-21.1px !important;
 }
 
-/* ⑥c 空行後接「普通列 li」或「片頭/片尾列」或「廣告區塊」→ 同樣 13.4px（孝瓏定案） */
-html body:not(.x) main.wrap .album-card .blankline + li,
-html body:not(.x) main.wrap .album-card .entries > .blankline + li,
-html body:not(.x) .album-card .entries > .blankline + li,
-html body:not(.x) main.wrap .album-card ul.entries > li.blankline + li,
-html body:not(.x) .album-card ul.entries > li.blankline + li,
-html body:not(.x) main.wrap .album-card > .entries > li.blankline + li,
-html body:not(.x) .album-card .blankline + li,
-html body:not(.x) main.wrap .album-card .blankline + .r-intro,
-html body:not(.x) main.wrap .album-card .blankline + .r-outro,
-html body:not(.x) .album-card .blankline + .r-intro,
-html body:not(.x) .album-card .blankline + .r-outro,
-html body:not(.x) main.wrap .album-card .blankline + .adsec,
-html body:not(.x) .album-card .blankline + .adsec{
-  margin-top:13.4px !important;
+/* ⑥c 空行後接一般列 li（非框）→ 讓「空行底 → 該列文字上緣」也等於 13.4px：
+     li 有 5.1px 上內距 + 字上留白 2px → margin-top 6.3px。
+     接框的 li（內含 .unit）不在此列，交由框自身 -21.1px 處理。 */
+html body:not(.x) main.wrap .album-card .blankline + li:not(:has(.unit)),
+html body:not(.x) main.wrap .album-card .entries > .blankline + li:not(:has(.unit)),
+html body:not(.x) main.wrap .album-card ul.entries > li.blankline + li:not(:has(.unit)),
+html body:not(.x) .album-card .entries > .blankline + li:not(:has(.unit)),
+html body:not(.x) .album-card ul.entries > li.blankline + li:not(:has(.unit)),
+html body:not(.x) .album-card .blankline + li:not(:has(.unit)){
+  margin-top:6.3px !important;
 }
 
 /* 片頭／片尾框的第一個框（框直接是 li 的第一個子節點）不需要額外上外距 */
