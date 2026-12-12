@@ -27,86 +27,11 @@ CSS = ROOT / "style.css"
 MARK_BEGIN = "/* ==== UNIT-SIZE-SYNC BEGIN ==== */"
 MARK_END = "/* ==== UNIT-SIZE-SYNC END ==== */"
 
-BLOCK = """/* ==== UNIT-SIZE-SYNC BEGIN ==== */
-/* 2026-12-12 21:5x 重寫（孝瓏定案三條，經 Playwright 實測）
-   ① 文字↔文字：ink 之間約 15px（li 上下 padding 6px + ink 留白）
-   ② 文字↔框（框在文字下方）：貼齊（該列 padding-bottom 0）
-   ③ 框↔文字（框在文字上方）：框 margin-bottom 3px、該列 padding-top 0
-   ④ 反白等高：框內所有行內元素 line-height 27.2px、字級 16px
-   ⑤ 大框文字左對齊，框內文字垂直置中
-   ⚠️ 關鍵：貼齊靠「同步器寫 inline style」實現（CSS 特異度戰打不完），
-      這裡只提供基準樣式。 */
-
-/* 基準：清單內的列 */
-html body .album-card ul.entries > li:not(.blankline):not(.r-intro):not(.r-outro),
-html body .album-card .entries > li:not(.blankline):not(.r-intro):not(.r-outro){
-  display:block !important;
-  padding:6px 2px !important;
-  margin:0 !important;
-  line-height:27.2px !important;
-  font-size:16px !important;
-}
-
-/* 空行：不撐高，只佔一個正常行距 */
-html body .album-card ul.entries > li.blankline,
-html body .album-card .entries > li.blankline{
-  display:block !important;
-  padding:0 !important;
-  margin:0 !important;
-  height:27.2px !important;
-  min-height:27.2px !important;
-  max-height:27.2px !important;
-  line-height:27.2px !important;
-}
-
-/* 列內行內元素：反白等高 */
-html body .album-card ul.entries > li > a,
-html body .album-card ul.entries > li > span,
-html body .album-card .entries > li > a,
-html body .album-card .entries > li > span{
-  line-height:27.2px !important;
-  font-size:16px !important;
-  vertical-align:baseline !important;
-}
-
-/* 框（.unit）：小框 36px、大框 48.59px，內文字垂直置中；大框左對齊 */
-html body .album-card .unit{
-  box-sizing:border-box !important;
-  margin-top:0 !important;
-  margin-bottom:3px !important;
-  display:flex !important;
-  align-items:center !important;
-  padding-top:0 !important;
-  padding-bottom:0 !important;
-}
-html body .album-card .unit.sm{
-  height:36px !important;
-  min-height:36px !important;
-  max-height:36px !important;
-  padding-left:14px !important;
-  padding-right:14px !important;
-  line-height:24px !important;
-  font-size:16px !important;
-  justify-content:flex-start !important;
-  text-align:left !important;
-}
-html body .album-card .unit:not(.sm):not(.ad){
-  height:48.59px !important;
-  min-height:48.59px !important;
-  max-height:48.59px !important;
-  padding-left:14px !important;
-  padding-right:14px !important;
-  line-height:28.6px !important;
-  font-size:22px !important;
-  justify-content:flex-start !important;
-  text-align:left !important;
-}
-/* 框內含 SVG/圖片（標誌）→ 靠 flex 置中即可，不加額外 padding */
-html body .album-card .unit:has(svg),
-html body .album-card .unit:has(img){
-  line-height:1 !important;
-}
-""" + MARK_END + "\n"
+BLOCK = (
+    '/* ==== UNIT-SIZE-SYNC BEGIN ==== */\n/* 2026-12-12 23:5x 重寫（孝瓏定案；Playwright 實測像素）\n   ✔ 框左緣 = 影片框左緣 = 曲目文字 ink 左緣（同一條垂直線）\n   ✔ 空行（選取反白）左緣 = 同一條線\n   ※ HTML 每列有 inline style（padding:5px 2px 5px 或 padding-top/bottom），\n     inline !important 會贏本表 → 空行規則一律用 `:not(.x) … [style]` 提高優先權硬壓掉\n   ✔ 空行底邊 → 框上緣（border 外緣）= 15px\n   ✔ 框↔框 3px；框↔其下第一列貼齊；文字↔文字 6px padding\n   實作：ul.entries 左右 padding 0；li 左右 padding 0；.unit margin 0；\n        空行 padding 上下 5px、左右 0；框前空行 padding-bottom 10px（5+10=15px） */\n\n/* ---- ① 清單與一般列 ---- */\nhtml body .album-card ul.entries,\nhtml body .album-card .entries{\n  padding-left:0 !important;\n  padding-right:0 !important;\n  margin:0 !important;\n}\nhtml body .album-card ul.entries > li:not(.blankline):not(.r-intro):not(.r-outro),\nhtml body .album-card .entries > li:not(.blankline):not(.r-intro):not(.r-outro){\n  display:block !important;\n  padding:6px 0 !important;\n  margin:0 !important;\n  line-height:27.2px !important;\n  font-size:16px !important;\n}\n\n/* ---- ② 空行：左右 0（反白左緣＝文字 ink 左緣）、上下 5px ---- */\nhtml body .album-card ul.entries > li.blankline,\nhtml body .album-card .entries > li.blankline,\nhtml body .album-card div.blankline,\nhtml body .album-card .blankline,\nhtml body:not(.x) .album-card ul.entries > li.blankline[style],\nhtml body:not(.x) .album-card .entries > li.blankline[style],\nhtml body:not(.x) .album-card div.blankline[style],\nhtml body:not(.x) .album-card .blankline[style]{\n  display:block !important;\n  padding-left:0 !important;\n  padding-right:0 !important;\n  padding-top:5px !important;\n  padding-bottom:5px !important;\n  margin:0 !important;\n  height:auto !important;\n  min-height:0 !important;\n  max-height:none !important;\n  line-height:27.2px !important;\n  font-size:16px !important;\n  background:none !important;\n  border:0 !important;\n}\n\n/* ---- ③ 列內行內元素：反白等高 ---- */\nhtml body .album-card ul.entries > li > a,\nhtml body .album-card ul.entries > li > span,\nhtml body .album-card .entries > li > a,\nhtml body .album-card .entries > li > span{\n  line-height:27.2px !important;\n  font-size:16px !important;\n  vertical-align:baseline !important;\n}\n\n/* ---- ④ 框：左緣對齊、尺寸固定、內文垂直置中靠左 ---- */\nhtml body .album-card .unit{\n  box-sizing:border-box !important;\n  margin:0 !important;\n  display:flex !important;\n  align-items:center !important;\n  justify-content:flex-start !important;\n  text-align:left !important;\n  vertical-align:top !important;\n  line-height:0 !important;\n  padding-top:0 !important;\n  padding-bottom:0 !important;\n}\nhtml body .album-card .unit.sm{\n  height:36px !important;\n  min-height:36px !important;\n  max-height:36px !important;\n  padding-left:14px !important;\n  padding-right:14px !important;\n  line-height:24px !important;\n  font-size:16px !important;\n}\nhtml body .album-card .unit:not(.sm):not(.ad){\n  height:48.59px !important;\n  min-height:48.59px !important;\n  max-height:48.59px !important;\n  padding-left:14px !important;\n  padding-right:14px !important;\n  line-height:28.6px !important;\n  font-size:22px !important;\n}\nhtml body .album-card .unit:has(svg),\nhtml body .album-card .unit:has(img){line-height:1 !important}\n/* 框的上外距預設 0（避免全站舊規則打架），只有「空行後接框」才給 15px（見 ⑤） */\nhtml body .album-card .unit{margin-top:0 !important}\n\n/* ---- ⑤ 框前空行：空行底邊 → 框上緣 = 15px（padding 5+10） ---- */\nhtml body .album-card li.blankline:has(+ .unit),\nhtml body .album-card li.blankline:has(+ div.unit),\nhtml body .album-card div.blankline:has(+ .unit),\nhtml body .album-card div.blankline:has(+ div.unit),\nhtml body .album-card .blankline:has(+ .unit),\nhtml body .album-card .blankline:has(+ div.unit),\nhtml body .album-card ul.entries > li.blankline:has(+ .unit),\nhtml body .album-card .entries > li.blankline:has(+ .unit),\nhtml body main.wrap .album-card ul.entries > li.blankline:has(+ .unit),\nhtml body main.wrap .album-card .entries > li.blankline:has(+ .unit),\nhtml body[data-show] main.wrap .album-card ul.entries > li.blankline:has(+ .unit),\nhtml body[data-show] main.wrap .album-card .entries > li.blankline:has(+ .unit),\nhtml body[data-show][data-season] main.wrap .album-card ul.entries > li.blankline:has(+ .unit),\nhtml body[data-show][data-season] main.wrap .album-card .entries > li.blankline:has(+ .unit),\nhtml body[data-show] main.wrap .album-card .blankline:has(+ .unit),\nhtml body[data-show][data-season] main.wrap .album-card .blankline:has(+ .unit),\nhtml body:not(.x) .album-card ul.entries > li.blankline[style]:has(+ .unit),\nhtml body:not(.x) .album-card .entries > li.blankline[style]:has(+ .unit),\nhtml body:not(.x) .album-card .blankline[style]:has(+ .unit){\n  padding-bottom:10px !important;\n  margin-bottom:0 !important;\n}\nn\n/* ---- ⑥ 框下第一列貼齊框（inline style 由同步器寫 pt0） ---- */\nhtml body .album-card li.u4-after-unit,\nhtml body .album-card li.u4-before-unit{\n  min-height:0 !important;\n  box-sizing:border-box !important;\n  line-height:27.2px !important;\n  display:block !important;\n  vertical-align:top !important;\n}\nhtml body .album-card .unit + .entries,\nhtml body .album-card .unit + ul.entries{margin-top:0 !important;padding-top:0 !important}\n\n/* ---- ⑦ 片頭曲／片尾曲列：框滿寬靠左、高度 36px、文字在框下 ---- */\nhtml body .album-card ul.entries > li.r-intro,\nhtml body .album-card .entries > li.r-intro,\nhtml body .album-card ul.entries > li.r-outro,\nhtml body .album-card .entries > li.r-outro{\n  display:block !important;\n  width:100% !important;\n  min-height:0 !important;\n  box-sizing:border-box !important;\n  height:auto !important;\n  line-height:0 !important;\n  font-size:16px !important;\n  padding:0 0 6px !important;\n  margin:0 !important;\n  vertical-align:top !important;\n}\nhtml body .album-card li.r-intro > .unit,\nhtml body .album-card li.r-outro > .unit,\nhtml body .album-card li.r-intro > div.unit,\nhtml body .album-card li.r-outro > div.unit{\n  display:flex !important;\n  align-items:center !important;\n  justify-content:flex-start !important;\n  width:100% !important;\n  min-width:0 !important;\n  height:36px !important;\n  min-height:36px !important;\n  max-height:36px !important;\n  margin:0 !important;\n  padding:0 14px !important;\n  box-sizing:border-box !important;\n  line-height:22.4px !important;\n  font-size:16px !important;\n  vertical-align:top !important;\n}\n\n/* 空行底邊 → 框上緣（border 外緣）＝ 15px：框自身讓出 15px 上外距，與空行 padding 不重疊計算 */\nhtml body .album-card .blankline + .unit,\nhtml body .album-card .blankline + div.unit,\nhtml body .album-card li.blankline + .unit,\nhtml body .album-card li.blankline + div.unit,\nhtml body .album-card ul.entries > li.blankline + .unit,\nhtml body .album-card .entries > li.blankline + .unit,\nhtml body main.wrap .album-card .blankline + .unit,\nhtml body main.wrap .album-card .blankline + div.unit,\nhtml body main.wrap .album-card ul.entries > li.blankline + .unit,\nhtml body[data-show] main.wrap .album-card .blankline + .unit,\nhtml body[data-show] main.wrap .album-card .blankline + div.unit,\nhtml body[data-show] main.wrap .album-card ul.entries > li.blankline + .unit,\nhtml body[data-show][data-season] main.wrap .album-card .blankline + .unit,\nhtml body[data-show][data-season] main.wrap .album-card .blankline + div.unit,\nhtml body[data-show][data-season] main.wrap .album-card ul.entries > li.blankline + .unit,\nhtml body[data-show][data-season] main.wrap .album-card .adsec > .blankline + .unit,\nhtml body[data-show][data-season] main.wrap .album-card .entries + .blankline + .unit,\nhtml body[data-show][data-season] main.wrap .album-card > .blankline + .unit,\nhtml body:not(.x) .album-card .blankline:has(+ .unit) + .unit,\nhtml body:not(.x) .album-card .blankline:has(+ div.unit) + div.unit{\n  margin-top:15px !important;\n}\n\n/* 片頭／片尾框的第一個框（框直接是 li 的第一個子節點）不需要額外上外距 */\nhtml body .album-card li.r-intro > .unit:first-child,\nhtml body .album-card li.r-outro > .unit:first-child{margin-top:0 !important}\n/* ==== UNIT-SIZE-SYNC END ==== */\n'
+    + MARK_END
+    + "\n"
+)
 
 
 def read_css():
@@ -195,7 +120,7 @@ def tag_unit_neighbors():
             tag = html[p_:gt+1]
             if 'class="' in tag:
                 cls = 'u4-after-unit' if kind == 'after' else 'u4-before-unit'
-                new = tag.replace('class="', f'class="{cls} ', 1)
+                new = tag.replace('class="', f'class="{cls} ', 1) if cls not in tag else tag
             else:
                 cls = 'u4-after-unit' if kind == 'after' else 'u4-before-unit'
                 new = tag[:-1] + f' class="{cls}">'
@@ -209,7 +134,10 @@ def tag_unit_neighbors():
             else:
                 pt, pb = '6px', '3px'
             if 'style="' in tag:
-                tag2 = _re.sub(r'style="([^"]*)"', lambda m2: 'style="' + m2.group(1).rstrip(';') + f';padding-top:{pt} !important;padding-bottom:{pb} !important"', tag)
+                def _clean(m2):
+                    v = _re.sub(r'(?:^|;)\s*(?:padding(?:-top|-bottom|-left|-right)?|margin-top)\s*:[^;]*', '', m2.group(1)).strip('; ;')
+                    return 'style="' + (v + ';' if v else '') + f'padding-top:{pt} !important;padding-bottom:{pb} !important"'
+                tag2 = _re.sub(r'style="([^"]*)"', _clean, tag)
             else:
                 tag2 = tag[:-1] + f' style="padding-top:{pt} !important;padding-bottom:{pb} !important">'
             return tag2

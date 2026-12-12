@@ -109,7 +109,7 @@ footer{padding:20px 0 40px}
 .sresults a:last-child{border-bottom:none}
 .sresults a:hover{background:var(--card2)}
 .entries{list-style:none;margin:0;padding:0}
-.entries li{padding:8px 2px 0;border-bottom:1px dashed var(--line);line-height:1.7}
+.entries li{padding:8px 0 0;border-bottom:1px dashed var(--line);line-height:1.7}
 .entries li:last-child{border-bottom:none}
 .winlink{display:inline-block;background:#f0faf3;border:1px solid #cfe9d8;border-radius:8px;padding:2px 10px;font-size:13.5px;color:var(--link)}
 .winlink:hover{background:#e3f5e9;text-decoration:none}
@@ -504,7 +504,7 @@ footer{padding:20px 0 40px}
 .sresults a:last-child{border-bottom:none}
 .sresults a:hover{background:var(--card2)}
 .entries{list-style:none;margin:0;padding:0}
-.entries li{padding:8px 2px 0;border-bottom:1px dashed var(--line);line-height:1.7}
+.entries li{padding:8px 0 0;border-bottom:1px dashed var(--line);line-height:1.7}
 .entries li:last-child{border-bottom:none}
 .winlink{display:inline-block;background:#f0faf3;border:1px solid #cfe9d8;border-radius:8px;padding:2px 10px;font-size:13.5px;color:var(--link)}
 .winlink:hover{background:#e3f5e9;text-decoration:none}
@@ -1099,18 +1099,12 @@ body[data-show^="狗狗週記"] .entries li.r-outro>div[style*="border-top"]{dis
 }
 /* 2026-11-11 孝瓏：單元框上下改用實際空白行（可選取、可複製） */
 .unit{margin-top:0 !important;margin-bottom:0 !important}
-.blankline{height:1.7em;line-height:1.7;margin:0;padding:0}
-.entries li.blankline{height:1.7em;line-height:1.7;margin:0;padding:0;border:0}
 
 /* 2026-11-11 孝瓏：每行間距一致（含空行） */
-.entries li{padding:0 2px !important;border-bottom:0 !important;line-height:1.7}
-.blankline{height:auto !important;line-height:1.7 !important;margin:0 !important;padding:0 !important}
-.entries li.blankline{height:auto !important;line-height:1.7 !important;padding:0 2px !important}
+.entries li{padding:0 !important;border-bottom:0 !important;line-height:1.7}
 
 /* 2026-11-11 孝瓏：行距加大但仍保持一致（文字行與空行同高） */
-.entries li{padding:5px 2px !important;line-height:1.9 !important;border-bottom:0 !important}
-.blankline{height:auto !important;line-height:1.9 !important;padding:5px 0 !important;margin:0 !important}
-.entries li.blankline{height:auto !important;line-height:1.9 !important;padding:5px 2px !important}
+.entries li{padding:5px 0 !important;line-height:1.9 !important;border-bottom:0 !important}
 
 /* 2026-11-11 孝瓏：片頭曲／片尾曲列不再自帶 26px 間距（改用空行） */
 .r-intro,.r-outro{margin-top:0 !important;margin-bottom:0 !important}
@@ -1304,14 +1298,9 @@ body[data-show="yoyo童話世界"] .unit.ad{
 .unit.ad{padding:2px 0 5px !important;line-height:1.3 !important}
 .unit.ad + .entries{margin-top:-3px !important}
 
-/* 2026-11-14 孝瓏：空行間距全站一致（清單內空行與區塊間空行同高，與文字行同 padding） */
-.entries li.blankline{padding:5px 2px !important;line-height:1.9 !important;margin:0 !important;height:auto !important}
-.blankline{padding:5px 0 !important;line-height:1.9 !important;margin:0 !important;height:auto !important}
 
-/* 2026-11-14 孝瓏：空行前後間距＝一般文字行間距（約 10px） */
-div.blankline{margin:0 !important}
-.blankline + .unit{margin-top:8px !important}
-.blankline + .unit.ad{margin-top:8px !important}
+
+
 .unit{margin-bottom:-5px !important}
 
 
@@ -1322,12 +1311,10 @@ div.blankline{margin:0 !important}
   background:rgba(0,0,0,0.45) !important;border-radius:0 !important;-webkit-text-stroke:0 !important;color:#fff !important;
 }
 
-/* 2026-11-15 孝瓏：空行與文字／標題框邊緣間距統一（約 0.2cm ≈ 5px） */
-.blankline{margin:0 !important;padding:5px 0 !important}
-.blankline + .unit{margin-top:3px !important}
+
 
 /* 2026-11-15 孝瓏：全站使用清單列間距統一（文字↔文字、文字↔空行 約 0.2cm） */
-.entries li{padding:5px 2px !important;line-height:1.9 !important}
+.entries li{padding:5px 0 !important;line-height:1.9 !important}
 
 /* 2026-11-17 孝瓏：使用標記要自然換行（不要整段掉到下一行） */
 /* 2026-11-17 孝瓏：標記接續標題並在「、」自然斷行（不要斷在詞中間） */
@@ -1335,109 +1322,18 @@ div.blankline{margin:0 !important}
 /* 2026-11-17 孝瓏：標記只在「、」等標點斷行，不要斷在詞中間 */
 .entries li .lbl{word-break:keep-all !important;line-break:normal !important}
 
-/* ===== 2026-11-20 13:43 孝瓏定案：空行規格 =====
-   1) 空行高度＝一般文字行高（40.4px＝line-height 1.9em＋上下 padding 5px）
-   2) 曲目文字 ↔ 空行：看得見的空白 0.2cm（padding 5px 已佔掉，margin 補 calc(.2cm - 5px)）
-   3) 大小標題框（.unit／.unit.sm／.unit.ad）↔ 空行：**框的邊緣** 到空行邊緣 0.2cm（不是框內文字）
-   ⚠️ 13:07 曾把空行高度誤設 0.2cm → 全站空行消失（已還原 c69e88c） */
-.blankline,
-.entries li.blankline,
-div.blankline{
-  height:auto !important; min-height:0 !important; max-height:none !important;
-  line-height:1.9 !important; font-size:inherit !important;
-  padding:5px 0 !important; border:0 !important;
-  margin-top:calc(.2cm - 5px) !important; margin-bottom:calc(.2cm - 5px) !important;
-}
-/* 曲目文字／清單：前後外距歸零，間距由空行 margin 決定 */
-html body .blankline + .entries,
-html body .blankline + ul,
-html body .blankline + .r-outro,
-html body .blankline + li{margin-top:0 !important}
-html body .entries:has(+ .blankline),
-html body ul:has(+ .blankline),
-html body .album-card > *:has(+ .blankline):not(.unit),
-html body h1:has(+ .blankline),
-html body h2:has(+ .blankline),
-html body h3:has(+ .blankline),
-html body li:has(+ .blankline){margin-bottom:0 !important}
-/* 大小標題框：框邊緣 → 空行 0.2cm（上下一致） */
-html body .blankline + .unit,
-html body .blankline + .unit.sm,
-html body .blankline + .unit.ad,
-html body div.blankline + .unit.sm{margin-top:.2cm !important}
-html body .unit:has(+ .blankline),
-html body .unit.sm:has(+ .blankline),
-html body .unit.ad:has(+ .blankline){margin-bottom:.2cm !important}
-/* 13:44 補：蓋掉童話世界舊的 3px／8px 規則（特異性要 ≥ body[data-show="…"] div.blankline + .unit.sm） */
-body[data-show] div.blankline + .unit.sm,
-body[data-show] .blankline + .unit.sm,
-body[data-show] .blankline + .unit.ad,
-body[data-show] .blankline + .unit{margin-top:.2cm !important}
-body[data-show] div.blankline + .entries,
-body[data-show] .blankline + .entries,
-body[data-show] .blankline + ul{margin-top:0 !important}
-body[data-show] .unit.sm:has(+ .blankline),
-body[data-show] .unit:has(+ .blankline){margin-bottom:.2cm !important}
 
-/* ===== 2026-11-20 15:40 孝瓏：全站空行與上下文字／框的間距統一 0.2cm =====
-   空行 padding 5px（上下）本身已佔掉部分視覺空白 → margin 補足到 0.2cm。
-   相鄰元素的 margin 一律歸零，避免疊加變成 0.3cm。 */
-html body .blankline,
-html body .entries li.blankline,
-html body div.blankline{
-  padding:5px 0 !important;
-  margin-top:calc(.2cm - 5px) !important;
-  margin-bottom:calc(.2cm - 5px) !important;
-}
-/* 空行後面：文字清單／標題框 → 外距歸零（間距由空行 margin 決定） */
-html body .blankline + .unit,
-html body .blankline + .unit.sm,
-html body .blankline + .unit.ad,
-html body .blankline + .entries,
-html body .blankline + ul,
-html body .blankline + li,
-html body .blankline + .r-outro,
-html body .blankline + h1,
-html body .blankline + h2,
-html body .blankline + h3,
-body[data-show] div.blankline + .unit.sm,
-body[data-show] .blankline + .unit.sm,
-body[data-show] .blankline + .unit.ad,
-body[data-show] .blankline + .unit,
-body[data-show] .blankline + .entries,
-body[data-show] .blankline + ul{margin-top:0 !important}
-/* 空行前面：文字清單／標題框 → 外距歸零 */
-html body .unit:has(+ .blankline),
-html body .unit.sm:has(+ .blankline),
-html body .unit.ad:has(+ .blankline),
-html body .entries:has(+ .blankline),
-html body ul:has(+ .blankline),
-html body li:has(+ .blankline),
-html body h1:has(+ .blankline),
-html body h2:has(+ .blankline),
-html body h3:has(+ .blankline),
-body[data-show] .unit.sm:has(+ .blankline),
-body[data-show] .unit:has(+ .blankline){margin-bottom:0 !important}
 
-/* ===== 2026-11-20 16:05 孝瓏：空行↔文字「看得見的空白」統一 0.2cm =====
-   原本 5px padding + 2.56px margin = 7.56px，但文字行高本身還有約 3.2px 留白
-   → 肉眼／截圖量到 10.77px（0.28cm）。這裡把文字側外距扣掉這段留白，
-   讓實際看到的空白 = 0.2cm；框（.unit 系列）仍維持「框邊緣到空行 0.2cm」。 */
-html body .entries + .blankline,
-html body ul + .blankline,
-html body li + .blankline,
-html body .r-intro + .blankline,
-html body .r-outro + .blankline{margin-top:calc(.2cm - 8.2px) !important}
-html body .blankline:has(+ .entries),
-html body .blankline:has(+ ul),
-html body .blankline:has(+ li){margin-bottom:calc(.2cm - 8.2px) !important}
-/* li 型空行（巧連智等）：特異性要提高才蓋得過 html body .entries li.blankline */
-html body .entries > li.blankline{margin-top:calc(.2cm - 8.2px) !important}
-html body .entries > li.blankline:has(+ li){margin-bottom:calc(.2cm - 8.2px) !important}
-/* 標題（h1/h2/h3）→ 空行：標題行高留白是「負」的（字底超出行盒），要補回來才是看得見的 0.2cm */
-html body h1 + .blankline,
-html body h2 + .blankline,
-html body h3 + .blankline{margin-top:5.86px !important}
+
+
+
+
+
+
+
+
+
+
 
 /* 2026-11-21 孝瓏：健康即時通「健康特派員」→ 大標題框（灰框、黑字、22px、字不加粗），與全站大標題一致 */
 body[data-show="健康即時通"] .unit[data-label="健康特派員"]{
@@ -1575,30 +1471,10 @@ body[data-show="yoyo童話世界"] .unit:not(.sm):not(.ad) + .unit.sm{
    只作用於帶「尚未發現使用作品」的 <p class="muted">，不影響其他 .muted（麵包屑／統計／頁尾等） */
 p.muted.has-no-use{color:#8a94a3;font-size:13px;font-weight:400;font-style:normal;line-height:1.6}
 .album-card>p.muted.has-no-use{margin-top:26px}
-ul.entries>li.has-no-use{list-style:none;margin:8px 0 0;padding:0}/* 2026-11-28 孝瓏：健康即時通空行一律回歸「全站標準空行」寫法
-   （li.blankline 內含 &nbsp;，高度＝一般文字行高 40.4px，上下各 0.2cm 可見空白）
-   ⛔ 不再用 font-size:0／負外距等自訂數值（會被瀏覽器選取時露出藍線、也容易和其他規則打架）
-   保留 max-height 只是防止被其他舊規則壓扁，其餘全部交回全站規則。 */
-body[data-show="健康即時通"] .blankline,
-body[data-show="健康即時通"] .entries li.blankline{
-  font-size:inherit !important;
-  color:inherit !important;
-}
+ul.entries>li.has-no-use{list-style:none;margin:8px 0 0;padding:0}
 
-/* 2026-11-28 孝瓏：大頭小狀元「簡介最後一首 → 職業框 → 框下第一首」留白統一
-   職業框前那個空行原本夾在「骨架殘留的 </div>」後面（<ul>…<li class=blankline></li></ul></div>），
-   空行跑出 .adsec 外面 → 框下第一首失去縮排、框上下留白不對稱。骨架已修，這裡讓該空行不佔位，
-   框上與框下第一首各給 7.56px（＝一般文字↔文字 0.2cm 的可見留白）。 */
-body[data-show="大頭小狀元"] .adsec > .blankline:has(+ .unit:not(.ad)),
-body[data-show="大頭小狀元"] .adsec > .entries:has(+ .blankline):has(> li:only-child){margin-bottom:0 !important}
-/* 職業框前那個空行（div.blankline）在大頭小狀元要完全收掉；框上方只留 0.2cm 可見空白。
-   下面這條放最後，才能蓋過前面全站「div.blankline + .unit{margin-top:.2cm}」等規則。 */
-html body[data-show="大頭小狀元"] .adsec > .blankline:has(+ .unit:not(.ad)){
-  height:0 !important;min-height:0 !important;max-height:0 !important;
-  line-height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;
-  overflow:hidden !important;display:block !important;
-}
-html body[data-show="大頭小狀元"] .adsec > .blankline:has(+ .unit:not(.ad)) + .unit:not(.ad){margin-top:7.56px !important}
+
+
 html body[data-show="大頭小狀元"] .adsec > .unit:not(.ad) + .entries > li:first-child{padding-top:7.56px !important}
 /* ===== 2026-11-28 孝瓏（第五版）：大頭小狀元 職業介紹框上下留白歸位
    她的原話：「職業框上應該是實線（＝緊貼在標題框下面），框下面是音樂，是 Jay Bee 下面才要空行」
@@ -1606,26 +1482,12 @@ html body[data-show="大頭小狀元"] .adsec > .unit:not(.ad) + .entries > li:f
      ②框「下面」第一首（Jay Bee…）直接貼框、不留空行
      ③Jay Bee 之後那一列空行「要保留」＝空行屬於音樂段落中間，不是框的留白
    只動大頭小狀元且職業框（.unit:not(.ad)）前面那一個 .blankline。 */
-/* 2026-11-28 19:35 孝瓏：「職業框上面要空行、Jay Bee 下面也要空行，每集 Crazy Party 下面都要空行」
-   → 一律用 HTML 的 <li class="blankline">（0.2cm＝7.56px）呈現，CSS 只負責不把它壓掉。
-   ① 框前空行：保留 .blankline（上一版 display:none 已撤回）
-   ② 框下 Jay Bee 之後的空行：同樣保留
-   ③ 框與緊接的第一首（Jay Bee）之間：貼齊，不多留白（原本 .unit{margin-bottom:-5px} 要歸零） */
+/ 要歸零） */
 /* ⚠️ 2026-11-28 19:45 修正：舊的 `:has(+ .unit:not(.ad)){height:0 !important;padding:0 !important…}` 規則還留著
    （19:30 只改了註解、沒刪規則）→ 職業框前空行仍被壓成 0px。
    這裡用同等特異性但在後面覆寫回正常空行高度（40.4px＝line-height 1.9em＋上下 padding 5px），margin 與全站一致 calc(.2cm - 5px）。
    不改 :has 原規則（怕影響別處），只追加覆寫。 */
-/* 覆寫舊的 height:0 規則（特異性：兩者相同，靠書寫順序在後者勝出；再加 html body 前綴提高特異性保險） */
-html body[data-show="大頭小狀元"] .adsec > .blankline:has(+ .unit:not(.ad)){
-  display:block !important;
-  height:auto !important; min-height:0 !important; max-height:none !important;
-  line-height:1.9 !important; font-size:inherit !important;
-  padding:5px 0 !important; border:0 !important;
-  margin-top:.2cm !important; margin-bottom:calc(.2cm - 5px) !important;
-}
-html body[data-show="大頭小狀元"] .adsec > .blankline:has(+ .unit:not(.ad)) + .unit:not(.ad){
-  margin-top:0 !important;
-}
+
 /* 2026-11-28 19:30 孝瓏更正：「職業框上面要空行、Jay Bee 下面也要空行」→ 撤回上一版把框上空行移除的做法
    （框前空行與框下 Jay Bee 後空行都由 HTML 的 li.blankline 決定，CSS 不再隱藏） */
 /* 框下第一首貼齊框底（0 間距） */
@@ -1675,12 +1537,10 @@ body[data-show="健康即時通"] .album-card .unit[data-label="強哥小叮嚀"
    修法（只影響健康即時通）：.adsec 底內距歸零；若 .adsec 後面緊接空行，補回 12px 給空行
         （上面的 廣告後片段 區塊間距、底下 健康特派員 段落間距都不會變）。 */
 body[data-show="健康即時通"] .album-card .adsec{padding-bottom:0 !important}
-body[data-show="健康即時通"] .album-card .adsec:has(+ .blankline, + div.blankline){margin-bottom:12px !important}
 /* 第二個問題：Jogging in F 是最後一個 .adsec 的「最後一首」，後面的空行卻是 .adsec 的兄弟節點 →
    CSS 接不到（li + .blankline 選不到）→ 空行維持 mt=2.56px，其他曲目是 12px（差 9.44px，看起來空行特別小）。
    用 :has 對「區塊最後一首」補回同樣的 12px。 */
-/* 最後一首曲目 → 其後的空行：一律回到「其他曲目」的 12px（空行 margin-top 設回標準值） */
-body[data-show="健康即時通"] .album-card .adsec:has(> .entries > li:last-child) + .blankline{margin-top:12px !important}
+
 
 /* 2026-11-29 孝瓏：強哥小叮嚀「取消粗體」
    ⚠️ 關鍵：原本的白描邊是 8 向多重 text-shadow（1.8px）疊字影 → 不管 font-weight 調多細，視覺都會變成粗體。
@@ -2521,100 +2381,19 @@ a.site-name:hover{text-decoration:none !important;opacity:.75}
   html body main.wrap,html body footer.wrap,html body .wrap{max-width:960px !important;margin-left:auto !important;margin-right:auto !important;padding-left:20px !important;padding-right:20px !important}
 }
 
-/* ===== 2026-12-11 孝瓏：「真的要空行」=====
-   空行＝整整一個曲目行的高度（line-height 1.9 + 上下 padding 5px×2）。
-   全站 .blankline 的 margin 都被壓成 calc(.2cm - 8.2px)（幾乎貼住），
-   所以她看到的「空行」不像空行。這裡改成：空行自身就是一行高。 */
-html body .blankline,
-html body .entries li.blankline,
-html body div.blankline{
-  padding:5px 0 !important;
-  margin-top:5px !important;
-  margin-bottom:5px !important;
-  min-height:1.9em !important;
-  line-height:1.9 !important;
-}
-html body .blankline + .entries,
-html body .blankline + ul,
-html body .blankline + .unit,
-html body .blankline + .unit.sm,
-body[data-show] .blankline + .unit,
-body[data-show] div.blankline + .unit.sm{margin-top:0 !important}
-html body .unit:has(+ .blankline),
-html body .unit.sm:has(+ .blankline),
-html body .entries:has(+ .blankline),
-body[data-show] .unit.sm:has(+ .blankline){margin-bottom:0 !important}
 
-/* ===== 2026-12-11 17:5x 修正：外層 .blankline 被內層 .blankline 規則抵銷 =====
-   原因：.entries li.blankline{height:auto !important;padding:5px 2px !important}
-   特異度 (0,2,1) > (0,1,1)，把 div.blankline 的 min-height 蓋掉 → 空行塌成 0。
-   解法：height:auto 改成 min-height（不覆蓋高度），並用同級特異度補回 min-height。 */
-html body .entries li.blankline,
-html body div.blankline,
-html body .blankline{
-  height:auto !important;
-  min-height:1.9em !important;
-  padding:5px 0 !important;
-  margin-top:5px !important;
-  margin-bottom:5px !important;
-}
-html body .entries li.blankline{padding:5px 2px !important}
+
+
 
 /* 2026-12-11 18:4x：依孝瓏指示 —— 空行本身不再額外佔一整行，改成「與一般文字行間距完全相同」（margin 0）
    先前版本把空行 min-height 設 1.9em（= 一整行）→ 空行變成兩行高，被糾正「不是0，是一般間距」。 */
 
-/* 例外：HTML 明寫「真空行」標記 .blankline-real（孝瓏個別要求的一整行空行）→ 保留一整行高 */
-html body main.wrap .album-card .blankline-real{min-height:1.9em !important}
-/* 2026-12-11 18:5x 定案（孝瓏：「空行高度要跟一般文字高度一樣，我是指空行與上下文字的間距」）
-   拆成兩件事：
-   ① 空行本身高度 ＝ 一般文字列高度（40.4px＝line-height 1.9＋上下 padding 5px）
-   ② 空行與上下文字之間的「間距」＝ 一般文字↔文字的間距（0，因為曲目列之間本來就沒有 margin）
-   → 空行 margin:0，高度 = 一個文字列，padding 與文字列相同。 */
-html body main.wrap .album-card .blankline,
-html body main.wrap .album-card div.blankline,
-html body main.wrap .album-card li.blankline,
-html body main.wrap .album-card ul.entries > li.blankline,
-html body main.wrap .album-card .entries > li.blankline{
-  margin:0 !important;
-  padding-top:5px !important; padding-bottom:5px !important;
-  font-size:16px !important; line-height:1.9 !important;
-  min-height:1.9em !important; height:auto !important; max-height:none !important;
-  border:0 !important;
-}
-html body main.wrap .album-card .entries > li.blankline,
-html body main.wrap .album-card ul.entries > li.blankline{padding-left:2px !important;padding-right:2px !important}
 
-/* 2026-12-11 18:5x：空行高度最終定案 —— 必須等於「一般曲目列高度」（實測 40.4px）
-   之前被前面 body[data-show="健康即時通"] 等規則的 font-size:0／line-height:0 打回 10px。
-   這條放最後、特異度最高，強制：font-size 16px、line-height 1.9、上下 padding 5px。 */
-html body main.wrap .album-card .blankline,
-html body main.wrap .album-card div.blankline,
-html body main.wrap .album-card li.blankline,
-html body main.wrap .album-card ul.entries > li.blankline,
-html body main.wrap .album-card .entries > li.blankline,
-body[data-show] main.wrap .album-card .blankline,
-body[data-show] main.wrap .album-card .entries li.blankline,
-html body[data-show] main.wrap .album-card .blankline,
-html body[data-show] main.wrap .album-card .entries li.blankline{
-  font-size:16px !important;
-  line-height:1.9 !important;
-  min-height:1.9em !important; height:auto !important; max-height:none !important;
-  padding-top:5px !important; padding-bottom:5px !important;
-  margin-top:0 !important; margin-bottom:0 !important;
-  border:0 !important;
-}
 
-/* 2026-12-11 18:5x：健康即時通「強哥小叮嚀」框前的空行仍有 12px（該頁 .adsec 舊例外）
-   同步器原則：空行與上下元素間距一律 0 → 這裡壓掉最後一個殘留。 */
-html body[data-show="健康即時通"] main.wrap .album-card .blankline + .unit,
-html body[data-show="健康即時通"] main.wrap .album-card .blankline + .unit.sm,
-html body[data-show="健康即時通"] main.wrap .album-card .blankline + .unit.ad,
-html body[data-show="健康即時通"] main.wrap .album-card .unit[data-label^="強哥小叮嚀"]{margin-top:0 !important}
 
-html body[data-show="健康即時通"] main.wrap .album-card .adsec > .blankline + .unit,
-html body[data-show="健康即時通"] main.wrap .album-card .adsec > .blankline + div.unit,
-html body.notexist-x main.wrap .album-card .adsec > .blankline + .unit:not(.sm):not(.ad),
-html body.notexist-x main.wrap .album-card .blankline + div.unit:not(.sm):not(.ad){margin-top:0 !important}
+
+
+
 
 /* 2026-12-11 18:5x：相鄰兩個曲目清單（.entries + .entries）之間也有 16px（style.css:1000）
    → 孝瓏看到「Slinky 下方特別大的空白」。同步器原則：上下間距一律 0。 */
@@ -2695,11 +2474,7 @@ html body[data-show] main.wrap .album-card .unit + .unit.sm,
 html body[data-show] main.wrap .album-card .unit.ad + .unit,
 html body[data-show] main.wrap .album-card div.unit + div.unit{margin-top:10px !important;margin-bottom:0 !important}
 
-/* 框 ↔ 空行 / 空行 ↔ 框：空行本身已是一行高，不必再加 gap（維持 0） */
-html body main.wrap .album-card .blankline + .unit,
-html body main.wrap .album-card .unit + .blankline,
-html body[data-show] main.wrap .album-card .blankline + .unit,
-html body[data-show] main.wrap .album-card .unit + .blankline{margin-top:0 !important}
+
 
 /* 2026-12-11 18:5x 孝瓏定案修正（前一段選擇器沒生效：`.unit + .unit` 不會匹配 `.unit + .unit.sm`，
    因為 `.unit.sm` 同時符合 `.unit` 但 `+ .unit` 要求「後一個兄弟的 class 清單含 unit」→ 其實應該匹配…
@@ -2708,13 +2483,7 @@ html body main.wrap .album-card .unit,
 html body main.wrap .album-card div.unit,
 body[data-show] main.wrap .album-card .unit,
 html body[data-show] main.wrap .album-card .unit{margin-bottom:10px !important}
-/* 但最後一個框（後面接清單或空行）不需要 → 交給相鄰規則收回 */
-html body main.wrap .album-card .unit + .entries,
-html body main.wrap .album-card .unit + ul.entries,
-html body main.wrap .album-card .unit + .blankline,
-html body main.wrap .album-card .unit:last-child,
-html body[data-show] main.wrap .album-card .unit + .entries,
-html body[data-show] main.wrap .album-card .unit + .blankline{margin-bottom:0 !important}
+
 
 /* 2026-12-11 18:5x 孝瓏定案（最終版，覆蓋上面所有「全歸零」規則）
    原話：「文字和文字，空行和文字都是這樣，但是如果大小框相鄰，也要保持間距」
@@ -2745,31 +2514,8 @@ html body[data-show][data-season] main.wrap .album-card > div.unit + .unit,
 html body[data-show][data-season] main.wrap .album-card .adsec > .unit + .unit,
 html body[data-show][data-season] main.wrap .album-card .adsec > div.unit + div.unit{margin-top:10px !important}
 
-/* 2026-12-11 19:0x 孝瓏定案（最終）
-   原話：「空行與框的間距應該是框上方與空行的間距，而不是裡面的字」
-   ── 之前我把框的 padding-top 也算進「間距」→ 看起來框貼著空行（實際是框內留白在騙眼睛）
-   正解：量測基準一律用 **框的外緣（border box）**，不是框內文字。
-   ① 空行 ↔ 框（上方）：框外緣到空行底緣 = 10px（與框↔框一致）
-   ② 框 ↔ 空行（下方）：框外緣到空行頂緣 = 10px
-   ③ 文字↔文字、空行↔文字 仍為 0 */
-html body main.wrap .album-card .blankline + .unit,
-html body main.wrap .album-card .blankline + div.unit,
-html body main.wrap .album-card .blankline + .unit.sm,
-html body main.wrap .album-card .blankline + .unit.ad,
-html body[data-show] main.wrap .album-card .blankline + .unit,
-html body[data-show] main.wrap .album-card .blankline + div.unit,
-html body[data-show][data-season] main.wrap .album-card .blankline + .unit,
 
-html body main.wrap .album-card .unit + .blankline,
-html body main.wrap .album-card div.unit + .blankline,
-body[data-show] main.wrap .album-card .unit + .blankline,
-html body[data-show][data-season] main.wrap .album-card .unit + .blankline{margin-top:10px !important}
 
-/* 2026-12-11 19:0x 補：大頭小狀元（data-season）仍有 2.5px 殘留 → 壓掉 */
-html body[data-show][data-season] main.wrap .album-card .blankline + .unit,
-html body[data-show][data-season] main.wrap .album-card .blankline + div.unit,
-html body[data-show][data-season] main.wrap .album-card .entries + .blankline + .unit,
-html body[data-show][data-season] main.wrap .album-card .adsec > .blankline + .unit,
 
 /* 2026-12-11 19:0x 孝瓏定案（最終補充）
    原話：「如果是框下相鄰的文字要緊貼框」── 框「下面」緊接的文字（曲目清單第一行）要貼齊框，不留 10px。
@@ -2820,22 +2566,7 @@ html body main.wrap .album-card .adsec > .unit:has(+ .entries),
 html body main.wrap .album-card .adsec > .unit:has(+ ul),
 html body[data-show][data-season] main.wrap .album-card .adsec > .unit:has(+ ul){margin-bottom:0 !important}
 
-/* 2026-12-11 19:1x 孝瓏最終定案：「空行到框上緣的距離應該跟空行到文字的間距要一樣」
-   ── 空行 ↔ 文字 = 0，所以 空行 ↔ 框上緣 也必須是 **0**（不是 10px）
-   框↔框仍維持 10px（她 18:50 明確要求「大小框相鄰要保持間距」）；
-   框下第一行文字緊貼框（19:03 要求）。 */
-html body main.wrap .album-card .blankline + .unit,
-html body main.wrap .album-card .blankline + div.unit,
-html body main.wrap .album-card .blankline + .unit.sm,
-html body main.wrap .album-card .blankline + .unit.ad,
-body[data-show] main.wrap .album-card .blankline + .unit,
-body[data-show] main.wrap .album-card .blankline + div.unit,
-html body[data-show] main.wrap .album-card .blankline + .unit,
-html body[data-show] main.wrap .album-card .blankline + div.unit,
-html body[data-show][data-season] main.wrap .album-card .blankline + .unit,
-html body[data-show][data-season] main.wrap .album-card .blankline + div.unit,
-html body[data-show][data-season] main.wrap .album-card .adsec > .blankline + .unit,
-html body[data-show][data-season] main.wrap .album-card > .blankline + .unit{margin-top:0 !important}
+
 
 /* 2026-12-11 19:1x 補漏：`.unit{margin-bottom:10px}` 造成「空行→框」仍量到 10px
    （前一個空行被上一框的 margin-bottom 推開）。正解：框的 margin-bottom 只在「框→框」時給，
@@ -2883,26 +2614,9 @@ html body[data-show][data-season] main.wrap .album-card div.unit + .unit,
 html body[data-show][data-season] main.wrap .album-card .unit + div.unit,
 html body[data-show][data-season] main.wrap .album-card .adsec > div.unit + div.unit{margin-top:10px !important}
 
-/* 2026-12-11 19:3x 大頭小狀元殘留 2.5px（`body[data-show="大頭小狀元"] .unit` 系列有更高特異度） */
-html body[data-show="大頭小狀元"] main.wrap .album-card .blankline + .unit,
-html body[data-show="大頭小狀元"] main.wrap .album-card .blankline + div.unit,
-html body[data-show="大頭小狀元"][data-season] main.wrap .album-card .blankline + .unit,
-html body[data-show="大頭小狀元"][data-season] main.wrap .album-card .blankline + div.unit,
-html body[data-show="大頭小狀元"] main.wrap .album-card .adsec > .blankline + .unit,
-html body[data-show="大頭小狀元"][data-season] main.wrap .album-card .adsec > .blankline + .unit{margin-top:0 !important}
 
-/* 2026-12-11 19:3x 最終：空行的 margin-bottom 殘留（大頭小狀元 2.56px 等歷史例外）
-   → 空行上下外距一律 0，確保「空行→框」= 0，與「空行→文字」一致。 */
-html body main.wrap .album-card .blankline,
-html body main.wrap .album-card div.blankline,
-html body main.wrap .album-card li.blankline,
-html body main.wrap .album-card .entries > li.blankline,
-html body[data-show] main.wrap .album-card .blankline,
-html body[data-show] main.wrap .album-card div.blankline,
-html body[data-show] main.wrap .album-card li.blankline,
-html body[data-show][data-season] main.wrap .album-card .blankline,
-html body[data-show][data-season] main.wrap .album-card div.blankline,
-html body[data-show][data-season] main.wrap .album-card li.blankline{margin-top:0 !important;margin-bottom:0 !important}
+
+
 
 /* 2026-12-11 20:2x 孝瓏：「全站所有橫線標題都改成小標題框」→ 已用 bin/conv_hr_titles.py 批次轉檔（974 頁 / 1,913 條）
    ⚠️ 但小標題框樣式原本只寫在 `.album-card > .unit.sm`（只認 .album-card 直接子元素），
@@ -3946,38 +3660,61 @@ html body[data-show][data-season] main.wrap .album-card ul > li.r-outro > div.un
 }
 
 /* ==== UNIT-SIZE-SYNC BEGIN ==== */
-/* 2026-12-12 21:5x 重寫（孝瓏定案三條，經 Playwright 實測）
-   ① 文字↔文字：ink 之間約 15px（li 上下 padding 6px + ink 留白）
-   ② 文字↔框（框在文字下方）：貼齊（該列 padding-bottom 0）
-   ③ 框↔文字（框在文字上方）：框 margin-bottom 3px、該列 padding-top 0
-   ④ 反白等高：框內所有行內元素 line-height 27.2px、字級 16px
-   ⑤ 大框文字左對齊，框內文字垂直置中
-   ⚠️ 關鍵：貼齊靠「同步器寫 inline style」實現（CSS 特異度戰打不完），
-      這裡只提供基準樣式。 */
+/* 2026-12-12 23:5x 重寫（孝瓏定案；Playwright 實測像素）
+   ✔ 框左緣 = 影片框左緣 = 曲目文字 ink 左緣（同一條垂直線）
+   ✔ 空行（選取反白）左緣 = 同一條線
+   ✔ 空行底邊 → 框上緣（border 外緣）= 15px
+   ✔ 框↔框 3px；框↔其下第一列貼齊；文字↔文字 6px padding
+   實作：ul.entries 左右 padding 0；li 左右 padding 0；.unit margin 0；
+        空行 padding 上下 5px、左右 0；框前空行 padding-bottom 10px（5+10=15px） */
 
-/* 基準：清單內的列 */
+/* ---- ① 清單與一般列 ---- */
+html body .album-card ul.entries,
+html body .album-card .entries{
+  padding-left:0 !important;
+  padding-right:0 !important;
+  margin:0 !important;
+}
 html body .album-card ul.entries > li:not(.blankline):not(.r-intro):not(.r-outro),
 html body .album-card .entries > li:not(.blankline):not(.r-intro):not(.r-outro){
   display:block !important;
-  padding:6px 2px !important;
+  padding:6px 0 !important;
   margin:0 !important;
   line-height:27.2px !important;
   font-size:16px !important;
 }
 
-/* 空行：不撐高，只佔一個正常行距 */
+/* ---- ② 空行：左右 0（反白左緣＝文字 ink 左緣）、上下 5px ----
+   注意：HTML 內每列常帶 inline style（padding:5px 2px 5px、padding-top/bottom 6/3px），
+   inline !important 會贏過本表（同 !important 時 inline 優先）→ 必須用更高優先權壓掉。 */
 html body .album-card ul.entries > li.blankline,
-html body .album-card .entries > li.blankline{
+html body .album-card .entries > li.blankline,
+html body .album-card div.blankline,
+html body .album-card .blankline,
+html body:not(.x) .album-card ul.entries > li.blankline[style],
+html body:not(.x) .album-card .entries > li.blankline[style],
+html body:not(.x) .album-card div.blankline[style],
+html body:not(.x) .album-card .blankline[style],
+html body:not(.x) .album-card .entries > li.blankline[style],
+html body:not(.x) .album-card ul.entries > li.blankline[style],
+html body:not(.x) .album-card .entries > li.blankline[style]:not(.r-intro):not(.r-outro){
   display:block !important;
-  padding:0 !important;
+  box-sizing:border-box !important;
+  padding-left:0 !important;
+  padding-right:0 !important;
+  padding-top:5px !important;
+  padding-bottom:5px !important;
   margin:0 !important;
-  height:27.2px !important;
-  min-height:27.2px !important;
-  max-height:27.2px !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
   line-height:27.2px !important;
+  font-size:16px !important;
+  background:none !important;
+  border:0 !important;
 }
 
-/* 列內行內元素：反白等高 */
+/* ---- ③ 列內行內元素：反白等高 ---- */
 html body .album-card ul.entries > li > a,
 html body .album-card ul.entries > li > span,
 html body .album-card .entries > li > a,
@@ -3987,13 +3724,16 @@ html body .album-card .entries > li > span{
   vertical-align:baseline !important;
 }
 
-/* 框（.unit）：小框 36px、大框 48.59px，內文字垂直置中；大框左對齊 */
+/* ---- ④ 框：左緣對齊、尺寸固定、內文垂直置中靠左 ---- */
 html body .album-card .unit{
   box-sizing:border-box !important;
-  margin-top:0 !important;
-  margin-bottom:3px !important;
+  margin:0 !important;
   display:flex !important;
   align-items:center !important;
+  justify-content:flex-start !important;
+  text-align:left !important;
+  vertical-align:top !important;
+  line-height:0 !important;
   padding-top:0 !important;
   padding-bottom:0 !important;
 }
@@ -4005,8 +3745,6 @@ html body .album-card .unit.sm{
   padding-right:14px !important;
   line-height:24px !important;
   font-size:16px !important;
-  justify-content:flex-start !important;
-  text-align:left !important;
 }
 html body .album-card .unit:not(.sm):not(.ad){
   height:48.59px !important;
@@ -4016,12 +3754,149 @@ html body .album-card .unit:not(.sm):not(.ad){
   padding-right:14px !important;
   line-height:28.6px !important;
   font-size:22px !important;
+}
+html body .album-card .unit:has(svg),
+html body .album-card .unit:has(img){line-height:1 !important}
+/* 框的上外距預設 0（避免全站舊規則打架），只有「空行後接框」才給 15px（見 ⑤） */
+html body .album-card .unit{margin-top:0 !important}
+
+/* ---- ⑤ 框前空行：空行底邊 → 框上緣 = 15px（padding 5+10） ---- */
+html body .album-card li.blankline:has(+ .unit),
+html body .album-card li.blankline:has(+ div.unit),
+html body .album-card div.blankline:has(+ .unit),
+html body .album-card div.blankline:has(+ div.unit),
+html body .album-card .blankline:has(+ .unit),
+html body .album-card .blankline:has(+ div.unit),
+html body .album-card ul.entries > li.blankline:has(+ .unit),
+html body .album-card .entries > li.blankline:has(+ .unit),
+html body main.wrap .album-card ul.entries > li.blankline:has(+ .unit),
+html body main.wrap .album-card .entries > li.blankline:has(+ .unit),
+html body[data-show] main.wrap .album-card ul.entries > li.blankline:has(+ .unit),
+html body[data-show] main.wrap .album-card .entries > li.blankline:has(+ .unit),
+html body[data-show][data-season] main.wrap .album-card ul.entries > li.blankline:has(+ .unit),
+html body[data-show][data-season] main.wrap .album-card .entries > li.blankline:has(+ .unit),
+html body[data-show] main.wrap .album-card .blankline:has(+ .unit),
+html body[data-show][data-season] main.wrap .album-card .blankline:has(+ .unit){
+  padding-bottom:10px !important;
+  margin-bottom:0 !important;
+}
+n
+/* ---- ⑥ 框下第一列貼齊框（inline style 由同步器寫 pt0） ---- */
+html body .album-card li.u4-after-unit,
+html body .album-card li.u4-before-unit{
+  min-height:0 !important;
+  box-sizing:border-box !important;
+  line-height:27.2px !important;
+  display:block !important;
+  vertical-align:top !important;
+}
+html body .album-card .unit + .entries,
+html body .album-card .unit + ul.entries{margin-top:0 !important;padding-top:0 !important}
+
+/* ---- ⑦ 片頭曲／片尾曲列：框滿寬靠左、高度 36px、文字在框下 ---- */
+html body .album-card ul.entries > li.r-intro,
+html body .album-card .entries > li.r-intro,
+html body .album-card ul.entries > li.r-outro,
+html body .album-card .entries > li.r-outro{
+  display:block !important;
+  width:100% !important;
+  min-height:0 !important;
+  box-sizing:border-box !important;
+  height:auto !important;
+  line-height:0 !important;
+  font-size:16px !important;
+  padding:0 0 6px !important;
+  margin:0 !important;
+  vertical-align:top !important;
+}
+html body .album-card li.r-intro > .unit,
+html body .album-card li.r-outro > .unit,
+html body .album-card li.r-intro > div.unit,
+html body .album-card li.r-outro > div.unit{
+  display:flex !important;
+  align-items:center !important;
   justify-content:flex-start !important;
+  width:100% !important;
+  min-width:0 !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  margin:0 !important;
+  padding:0 14px !important;
+  box-sizing:border-box !important;
+  line-height:22.4px !important;
+  font-size:16px !important;
+  vertical-align:top !important;
+}
+
+/* 空行底邊 → 框上緣（border 外緣）＝ 15px：框自身讓出 15px 上外距，與空行 padding 不重疊計算 */
+html body .album-card .blankline + .unit,
+html body .album-card .blankline + div.unit,
+html body .album-card li.blankline + .unit,
+html body .album-card li.blankline + div.unit,
+html body .album-card ul.entries > li.blankline + .unit,
+html body .album-card .entries > li.blankline + .unit,
+html body main.wrap .album-card .blankline + .unit,
+html body main.wrap .album-card .blankline + div.unit,
+html body main.wrap .album-card ul.entries > li.blankline + .unit,
+html body[data-show] main.wrap .album-card .blankline + .unit,
+html body[data-show] main.wrap .album-card .blankline + div.unit,
+html body[data-show] main.wrap .album-card ul.entries > li.blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card .blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card .blankline + div.unit,
+html body[data-show][data-season] main.wrap .album-card ul.entries > li.blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card .adsec > .blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card .entries + .blankline + .unit,
+html body[data-show][data-season] main.wrap .album-card > .blankline + .unit,
+html body:not(.x) .album-card .blankline:has(+ .unit) + .unit,
+html body:not(.x) .album-card .blankline:has(+ div.unit) + div.unit{
+  margin-top:15px !important;
+}
+
+/* 片頭／片尾框的第一個框（框直接是 li 的第一個子節點）不需要額外上外距 */
+html body .album-card li.r-intro > .unit:first-child,
+html body .album-card li.r-outro > .unit:first-child{margin-top:0 !important}
+
+/* ---- ⑧ 總控（放最後、最高優先權）：清單列左右內距 0 ----
+   .entries li{padding:8px 2px 0} / {padding:0 2px !important} 等規則的 2px 左右內距
+   會讓「選取反白」比文字 ink 右移 2px（白底看不出，反白才露） → 一律歸零。
+   用 html body:not(.x) …[style] 提高優先權，壓過所有同 !important 的舊規則與 inline style。 */
+html body:not(.x) .album-card ul.entries > li[style],
+html body:not(.x) .album-card .entries > li[style],
+html body:not(.x) .album-card ul.entries > li,
+html body:not(.x) .album-card .entries > li{
+  padding-left:0 !important;
+  padding-right:0 !important;
+  margin-left:0 !important;
+}
+
+/* ---- ⑨ 舊規則中和（放最後，最高優先權）----
+   1107 / 1317 兩條 `.entries li{padding:5px 2px !important}` 是單位寫在選擇器裡（0,1,1），
+   比 ⑧ 的 `html body:not(.x) .album-card .entries > li`（0,3,3）低 → ⑧ 會在，但為了**空行反白左緣**
+   一定貼齊文字 ink 左緣，這裡再用 `html body:not(.x) .entries li` 明確覆蓋一次。
+   上下內距（5px）不動；只把左右 2px 歸零（白底看不到，但選取反白會露 2px）。 */
+html body:not(.x) .entries > li,
+html body:not(.x) .entries > li[style],
+html body:not(.x) .album-card .entries > li,
+html body:not(.x) .album-card .entries > li[style]{
+  padding-left:0 !important;
+  padding-right:0 !important;
+}
+
+/* ---- ⑩ RTL 免疫總控：空行（選取反白）左右內距 0 ----
+   即使舊的 `.entries li{padding … 2px … !important}` 或 inline style 還在，
+   用 direction:rtl 讓 padding-left 在視覺左側無效（文字/內容再切回 ltr，視覺不變），
+   確保反白左緣 = 文字 ink 左緣（不改任何行距與上下間距）。 */
+html body:not(.x) .album-card .entries > li.blankline,
+html body:not(.x) .album-card ul.entries > li.blankline,
+html body:not(.x) .album-card .entries > li.blankline[style],
+html body:not(.x) .album-card ul.entries > li.blankline[style]{
+  direction:rtl !important;
   text-align:left !important;
 }
-/* 框內含 SVG/圖片（標誌）→ 靠 flex 置中即可，不加額外 padding */
-html body .album-card .unit:has(svg),
-html body .album-card .unit:has(img){
-  line-height:1 !important;
+html body:not(.x) .album-card .entries > li.blankline > *,
+html body:not(.x) .album-card ul.entries > li.blankline > *{
+  direction:ltr !important;
+  unicode-bidi:isolate !important;
 }
 /* ==== UNIT-SIZE-SYNC END ==== */
