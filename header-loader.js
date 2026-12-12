@@ -17,15 +17,20 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261212b';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261212d';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
-  /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
-  if(!document.getElementById('u4h-style')){
-    var l = document.createElement('link');
-    l.id = 'u4h-style'; l.rel = 'stylesheet';
-    l.href = HBASE + 'style.css?v=196';  /* 2026-12-12：v170 快取會蓋掉新版框樣式（框內粗體/框下間距修不掉）→ 跟頁面 style.css?v= 同步 */
-    document.head.appendChild(l);
-  }
+  /* ① 樣式：頁面自己已經載入 style.css（本地／同 repo）→ 不再重複注入 HBASE（GitHub Pages）版本。
+     2026-12-12 修正：原本注入線上 style.css?v=196 會「後蓋前」把本地新版框/空行樣式整個壓掉，
+     導致反白左緣、空行↔框 15px 怎麼改都無效。改為：只有頁面完全沒有 style.css 時才注入。 */
+  (function(){
+    var hasLocal=!!document.querySelector('link[rel=stylesheet][href*="style.css"]');
+    if(!hasLocal && !document.getElementById('u4h-style')){
+      var l = document.createElement('link');
+      l.id = 'u4h-style'; l.rel = 'stylesheet';
+      l.href = HBASE + 'style.css?v=196';
+      document.head.appendChild(l);
+    }
+  })();
   /* ①-b 頁眉保險樣式（2026-12-07）：各單元自己的 CSS 會蓋掉 style.css 的頁眉樣式
         （例：first-origins 的 .navbtn 設成透明）→ 這裡用 ID 選擇器＋!important 鎖住，全站一律同一套外觀 */
   if(!document.getElementById('u4h-css')){
