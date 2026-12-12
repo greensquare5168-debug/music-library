@@ -23,7 +23,7 @@
   if(!document.getElementById('u4h-style')){
     var l = document.createElement('link');
     l.id = 'u4h-style'; l.rel = 'stylesheet';
-    l.href = HBASE + 'style.css?v=170';
+    l.href = HBASE + 'style.css?v=196';
     document.head.appendChild(l);
   }
   /* ①-b 頁眉保險樣式（2026-12-07）：各單元自己的 CSS 會蓋掉 style.css 的頁眉樣式

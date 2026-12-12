@@ -17,13 +17,13 @@
 
   /* 共用的 header.html 永遠在 music-library 站根（唯一正本） */
   var HBASE = 'https://greensquare5168-debug.github.io/music-library/';
-  var HV = '20261211z';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
+  var HV = '20261212b';   /* 改 header.html 後把這個版本號 +1，強迫瀏覽器重抓 */
 
   /* ① 樣式：所有單元共用同一份 style.css，確保頁眉外觀一致 */
   if(!document.getElementById('u4h-style')){
     var l = document.createElement('link');
     l.id = 'u4h-style'; l.rel = 'stylesheet';
-    l.href = HBASE + 'style.css?v=170';
+    l.href = HBASE + 'style.css?v=196';  /* 2026-12-12：v170 快取會蓋掉新版框樣式（框內粗體/框下間距修不掉）→ 跟頁面 style.css?v= 同步 */
     document.head.appendChild(l);
   }
   /* ①-b 頁眉保險樣式（2026-12-07）：各單元自己的 CSS 會蓋掉 style.css 的頁眉樣式
