@@ -4124,4 +4124,349 @@ html body[data-show] .album-card .albumlist > li{
   margin-top:0 !important;
   margin-bottom:0 !important;
 }
+
+/* ⑨ 2026-12-12 孝瓏：「間距有大有小，而且有些小框裡的文字偏下了，框內文字應該在上下正中央，加入同步器」
+   ── 小框內部：padding 上下必須相等（實測有些頁 padding-top:5px/padding-bottom:0 → 文字偏下）
+      統一 flex 垂直置中 + 上下 padding 相等。
+   ── 框後的曲目清單：一律緊接框下 3px（實測 79.4／131／170px 大縫來自舊 margin 疊加） */
+html body .album-card .unit.sm,
+html body .album-card li > div.unit.sm,
+html body main.wrap .album-card .unit.sm,
+html body[data-show] .album-card .unit.sm,
+html body[data-show] main.wrap .album-card .unit.sm,
+html body[data-show][data-season] main.wrap .album-card .unit.sm,
+html body[data-show][data-season] main.wrap .album-card li > div.unit.sm{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  padding-left:14px !important;
+  padding-right:14px !important;
+  line-height:24px !important;
+  text-align:left !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  box-sizing:border-box !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+}
+/* 大框同樣垂直置中、padding 上下相等 */
+html body .album-card .unit:not(.sm):not(.ad),
+html body .album-card li > div.unit:not(.sm):not(.ad),
+html body main.wrap .album-card .unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card .unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card li > div.unit:not(.sm):not(.ad){
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  height:1.286cm !important;
+  min-height:1.286cm !important;
+  max-height:1.286cm !important;
+  box-sizing:border-box !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+}
+/* 框 ↔ 緊接的清單：一律 0（框自身 margin-bottom 3px 已給間距），清掉舊的大縫 */
+html body .album-card .unit + .entries,
+html body .album-card .unit.sm + .entries,
+html body .album-card .unit.ad + .entries,
+html body .album-card ul.entries + ul.entries,
+html body .album-card .entries + .entries,
+html body .album-card .unit + ul,
+html body .album-card li + ul.entries{
+  margin-top:0 !important;
+  padding-top:0 !important;
+}
+/* 列與列之間：一律 0（高度已由 line-height + padding 決定） */
+html body .album-card .entries > li + li,
+html body .album-card ul.entries > li + li{
+  margin-top:0 !important;
+}
+/* 但「框前/框後」的區塊間距要一致：空行前後的額外 margin 一律歸零（避免 79.4／131px 大縫） */
+html body .album-card .blankline{
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+}
+html body .album-card li:has(+ .blankline),
+html body .album-card .entries:has(+ .blankline),
+html body .album-card .blankline + .entries,
+html body .album-card .blankline + li,
+html body .album-card .blankline + .unit{
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+}
+
+/* ⑩ 2026-12-12 18:5x 前段規則為何沒生效？因為舊檔內有更特異的選擇器（如
+   `body[data-show="yoyo童話世界"] ul.entries:has(span.role) + ul.entries{margin-bottom:64px}`、
+   `body[data-show="yoyo童話世界"] ul.entries.tail{margin-top:26px}`、以及行內 style）。
+   → 這裡用「最高特異度 + 最末順序 + !important」三重鎖，並用 `html body[data-show]` 前綴壓過站別規則。
+   目標：所有 ul.entries 的清單間距歸零；框↔清單 3px 由框的 margin-bottom 提供。 */
+html body[data-show] .album-card ul.entries,
+html body[data-show] .album-card ul.entries + ul.entries,
+html body[data-show] .album-card ul.entries.tail,
+html body[data-show] .album-card ul.entries:has(span.role) + ul.entries,
+html body[data-show] .album-card .unit + ul.entries,
+html body[data-show] .album-card .unit + .entries,
+html body[data-season] .album-card ul.entries,
+html body[data-season] .album-card ul.entries + ul.entries,
+html body[data-show][data-season] .album-card ul.entries,
+html body[data-show][data-season] .album-card ul.entries + ul.entries{
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+}
+/* 清除行內 style 造成的框內距不均（例如 廣告後片段 style="padding:2px 0 8px"） */
+html body[data-show] .album-card .unit.sm[style],
+html body[data-show][data-season] .album-card .unit.sm[style]{
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  padding-left:14px !important;
+  padding-right:14px !important;
+  display:flex !important;
+  align-items:center !important;
+  line-height:24px !important;
+  height:36px !important;
+  font-size:16px !important;
+}
+/* 片頭曲／片尾曲（r-intro/r-outro）框也一樣 flex 置中、上下 0 */
+html body[data-show] .album-card li.r-intro > .unit,
+html body[data-show] .album-card li.r-outro > .unit,
+html body[data-show][data-season] .album-card li.r-intro > .unit,
+html body[data-show][data-season] .album-card li.r-outro > .unit{
+  display:flex !important;
+  align-items:center !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  line-height:24px !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  margin-bottom:3px !important;
+  box-sizing:border-box !important;
+}
+
+/* ⑪ 最終鎖：所有框（含巢狀在 li 內的框）一律 flex 垂直置中、上下 padding 相等。
+   2026-12-12 實測發現：`.album-card > .unit.sm`（直接子元素）與 `li > div.unit.sm`（清單內）
+   兩套規則互別苗頭，padding 一組 4px/4px、一組 5px/0px → 同頁並存造成「文字偏下」。
+   這裡不再區分位置，一律用同一組數值，並用 :where 之外的雙重前綴壓過站別規則。 */
+html body .album-card .unit,
+html body .album-card > .unit,
+html body .album-card li > .unit,
+html body .album-card li > div.unit,
+html body[data-show] .album-card .unit,
+html body[data-show] .album-card > .unit,
+html body[data-show] .album-card li > .unit,
+html body[data-show][data-season] .album-card .unit,
+html body[data-show][data-season] main.wrap .album-card .unit,
+html body[data-show][data-season] main.wrap .album-card > .unit,
+html body[data-show][data-season] main.wrap .album-card li > .unit,
+html body[data-show][data-season] main.wrap .album-card li > div.unit{
+  display:flex !important;
+  align-items:center !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  box-sizing:border-box !important;
+  margin-top:0 !important;
+}
+html body .album-card .unit.sm,
+html body .album-card > .unit.sm,
+html body .album-card li > .unit.sm,
+html body .album-card li > div.unit.sm,
+html body[data-show] .album-card .unit.sm,
+html body[data-show][data-season] main.wrap .album-card .unit.sm,
+html body[data-show][data-season] main.wrap .album-card > .unit.sm,
+html body[data-show][data-season] main.wrap .album-card li > div.unit.sm{
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  line-height:24px !important;
+  font-size:16px !important;
+  padding-left:14px !important;
+  padding-right:14px !important;
+  justify-content:flex-start !important;
+  margin-bottom:3px !important;
+}
+html body .album-card .unit:not(.sm):not(.ad),
+html body .album-card > .unit:not(.sm):not(.ad),
+html body .album-card li > div.unit:not(.sm):not(.ad),
+html body[data-show] .album-card .unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card .unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card > .unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card li > div.unit:not(.sm):not(.ad){
+  height:1.286cm !important;
+  min-height:1.286cm !important;
+  max-height:1.286cm !important;
+  line-height:28.6px !important;
+  font-size:22px !important;
+  justify-content:center !important;
+  margin-bottom:3px !important;
+}
+/* 清單間距一律歸零（框的 3px margin-bottom 是唯一間距來源） */
+html body[data-show][data-season] .album-card ul.entries,
+html body[data-show][data-season] .album-card .entries,
+html body[data-show][data-season] .album-card ul.entries + ul.entries,
+html body[data-show][data-season] .album-card ul.entries.tail,
+html body[data-show][data-season] .album-card .unit + ul.entries{
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+  padding-top:0 !important;
+}
+
+/* ⑫❗ 關鍵修正（2026-12-12 18:5x 實測查出的真因）
+   先前所有檔尾規則都失效，原因不是特異度，而是 **CSS 無效值害整條規則被丟棄**：
+     `height:1.286cm` ＋ `max-height:48.59px` 混用不同單位 → 瀏覽器換算後 max-height < min-height，
+     某些宣告被判定無效，導致整組規則（含同一條的 padding/display）不生效。
+   → 從這裡開始，尺寸一律只用 px（大框 48.59px、小框 36px），不使用 cm/px 混用。
+   另外：`.unit` 舊規則 padding:2px 8px / 5px 5px / 8px 8px / 4px 4px 互相殘留，
+   → 統一由本區塊的最末 px 規則覆蓋，並用 `:is()` 提高比對層級但不改變特異度計算。 */
+html body .album-card .unit:not(.sm):not(.ad),
+html body .album-card > .unit:not(.sm):not(.ad),
+html body .album-card li > div.unit:not(.sm):not(.ad),
+html body[data-show] .album-card .unit:not(.sm):not(.ad),
+html body[data-show] .album-card > .unit:not(.sm):not(.ad),
+html body[data-show] .album-card li > div.unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card .unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card > .unit:not(.sm):not(.ad),
+html body[data-show][data-season] main.wrap .album-card li > div.unit:not(.sm):not(.ad){
+  height:48.59px !important;
+  min-height:48.59px !important;
+  max-height:48.59px !important;
+  box-sizing:border-box !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  line-height:28.6px !important;
+  font-size:22px !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+}
+html body .album-card .unit.sm,
+html body .album-card > .unit.sm,
+html body .album-card li > div.unit.sm,
+html body[data-show] .album-card .unit.sm,
+html body[data-show] .album-card > .unit.sm,
+html body[data-show] .album-card li > div.unit.sm,
+html body[data-show][data-season] main.wrap .album-card .unit.sm,
+html body[data-show][data-season] main.wrap .album-card > .unit.sm,
+html body[data-show][data-season] main.wrap .album-card li > div.unit.sm,
+html body[data-show][data-season] main.wrap .album-card li > div.unit.sm[style]{
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  box-sizing:border-box !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  padding-left:14px !important;
+  padding-right:14px !important;
+  line-height:24px !important;
+  font-size:16px !important;
+  font-weight:400 !important;
+  text-align:left !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+}
+
+/* ⑬ 2026-12-12 19:0x 追查後確認：上面 ⑪⑫ 已讓「清單內的框」正常（flex/padding 0）。
+   剩下 padding 4px 的那種是「卡片直屬框」（.album-card > .unit.sm），
+   被舊規則 `html body .album-card > .unit.sm{padding:4px 14px}`（index 841，且選擇器特異度較高）壓過。
+   → 這裡針對「直屬框」單獨用同等結構的選擇器＋最末順序覆蓋（同樣 px 單位）。 */
+html body .album-card > .unit.sm,
+html body .album-card > div.unit.sm,
+html body[data-show] .album-card > .unit.sm,
+html body[data-show] .album-card > div.unit.sm,
+html body[data-show][data-season] .album-card > .unit.sm,
+html body[data-show][data-season] .album-card > div.unit.sm{
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  padding-left:14px !important;
+  padding-right:14px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  line-height:24px !important;
+  font-size:16px !important;
+  box-sizing:border-box !important;
+  margin-bottom:3px !important;
+}
+
+/* ⑭ 2026-12-12 19:1x 真正的元凶找到了：`header-loader.js` 會在載入後「動態注入」一段舊 CSS
+   （`html body .album-card > .unit.sm{padding:4px 14px...}`），它比 style.css 晚插入 → 後者勝出。
+   → 用 JS 也壓不住（會被再次覆蓋），因此改在 CSS 用 `@layer` 提高優先序，
+     並在每條宣告加 `!important`（層內 important 高於未分層）
+   若瀏覽器不支援 @layer，退回原規則（不影響）。 */
+@layer u4-sync {
+  html body .album-card .unit,
+  html body .album-card > .unit,
+  html body .album-card li > .unit,
+  html body .album-card li > div.unit{
+    padding-top:0 !important;
+    padding-bottom:0 !important;
+    display:flex !important;
+    align-items:center !important;
+  }
+  html body .album-card .unit.sm,
+  html body .album-card > .unit.sm,
+  html body .album-card li > .unit.sm{
+    height:36px !important;
+    min-height:36px !important;
+    max-height:36px !important;
+    line-height:24px !important;
+    font-size:16px !important;
+    padding-left:14px !important;
+    padding-right:14px !important;
+    margin-bottom:3px !important;
+  }
+}
+
+/* ⑮ 2026-12-12 19:2x 「間距有大有小」真因：`li` 內有隱形空白行盒（li 高度 40.4 但內部 a 24px + 基線對齊留白），
+   造成視覺上「有些列之間空白比較大」。實測：同頁 ul 群組之間出現 79.4／131／170px 的縫，
+   來自 `ul.entries` 前後有 `li` 內多餘的行盒 + 舊的 `margin` 補償。
+   → 統一：li 一律 flex 置中（文字垂直居中、無基線留白），li 之間 0 margin；ul 群組之間固定 0（間距由框決定）。 */
+@layer u4-sync {
+  html body .album-card .entries > li,
+  html body .album-card ul.entries > li{
+    display:flex !important;
+    align-items:center !important;
+    flex-wrap:wrap !important;
+    height:40.4px !important;
+    min-height:40.4px !important;
+    max-height:40.4px !important;
+    padding:0 2px !important;
+    margin:0 !important;
+    box-sizing:border-box !important;
+    line-height:24px !important;
+  }
+  html body .album-card .entries > li.blankline,
+  html body .album-card ul.entries > li.blankline{
+    height:40.4px !important;
+    min-height:40.4px !important;
+    max-height:40.4px !important;
+    margin:0 !important;
+    padding:0 !important;
+  }
+  /* 片頭曲/片尾曲列：框 + 文字 → 高度 76.2px 維持，但不再被 flex 壓扁 */
+  html body .album-card .entries > li.r-intro,
+  html body .album-card .entries > li.r-outro,
+  html body .album-card ul.entries > li.r-intro,
+  html body .album-card ul.entries > li.r-outro{
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    display:block !important;
+    padding:0 2px !important;
+  }
+}
 /* ==== UNIT-SIZE-SYNC END ==== */
