@@ -3183,3 +3183,105 @@ html body .album-card .unit + .entries > li:first-child a,
 html body .album-card .unit + .entries > li:first-child .lbl,
 html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child a,
 html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child a{line-height:0.95 !important}
+
+/* 2026-12-12 16:4x 孝瓏：「片尾曲沒貼齊框」「Rushing Around 貼太緊、蓋到框緣」
+   ── 診斷：r-intro / r-outro 這兩列的文字是在 <li> 內的 <a>，不屬於任何 .unit 框，
+      所以上面那批「.unit + .entries > li:first-child」規則完全管不到它們（它們是靠 li 自己的行高）。
+   ① 片尾曲（li.r-outro）：框底 → 文字上緣要貼齊（與框下第一首同節奏：peek 1.5px，不壓線）
+   ② 所有「框下緊接的曲目列」（不只看 first-child）：文字不可壓到框外緣、不可太緊
+   作法：li 行高收到 1、a 行高 0.95，並給 padding-top 1px 當防重疊緩衝。
+   只在 .unit 是緊鄰前一個兄弟（+）時套用，不影響清單中段的正常行距。 */
+/* ⚠️ 只收「框在同一列」的情況（.unit 在 li 內）。r-outro 的框在 <li> 外面，若把該 li 行高收 1
+   會讓行框少 9px → 文字反而被推下去多出空隙（實測片尾曲空隙比片頭曲大 9px）。
+   所以 li 行高一律不動，只把「框後那個 a」的行高收到 0.95。 */
+html body .album-card ul.entries > li.r-outro > a,
+html body .album-card ul.entries > li.r-intro > a,
+html body[data-show] main.wrap .album-card ul.entries > li.r-outro > a,
+html body[data-show] main.wrap .album-card ul.entries > li.r-intro > a{line-height:0.95 !important;display:inline-block !important;vertical-align:top !important}
+html body .album-card ul.entries > li.r-outro .lbl,
+html body .album-card ul.entries > li.r-intro .lbl{line-height:1 !important}
+
+/* 2026-12-12 16:5x 孝瓏：「Rushing Around 貼太緊、蓋到框緣」
+   量測（Chromium 實測）：.unit 框底 → 後方文字的 line-box 上緣 = **-5px**（文字行框已進入框內 5px）。
+   原因：.entries li{padding:8px 2px 0; line-height:1.7} → 行框 = 16×1.7 = 27.2px，比字高 16px 多 11.2px，
+         其中約 5.6px 落在文字上方 → 視覺上文字頂到框的 border。
+   修法：框後面那一列（非第一個）li 的 line-height 收 1.05，行框 ≈ 字高 → 文字回到框下方，
+         並保留 1px padding-top 防重疊。與「片頭曲／片尾曲」那條的 1.5px 視覺節奏對齊。
+   ⚠️ 只套在「框的下面那個 li」，清單中段維持原本 1.7 行距，不動其他頁面觀感。 */
+html body .album-card .blankline + ul.entries > li:first-child,
+html body .album-card .blankline + .entries > li:first-child,
+html body[data-show] main.wrap .album-card .blankline + ul.entries > li:first-child,
+html body[data-show][data-season] main.wrap .album-card .blankline + ul.entries > li:first-child{line-height:1.05 !important;padding-top:1px !important}
+
+/* 2026-12-12 16:5x（第二版，取代上一條 1.05 那條）
+   實測：.unit.sm 框底 → 後方文字 line-box 上緣 = -5px（行框進入框內）。
+   .entries li 預設 line-height 1.7（16×1.7=27.2px），多出約 5.6px 在文字上方 → 文字貼/壓框。
+   目標：框底 → 字 ink 上緣 ≈ 1.5px（與片頭曲那條一致）。
+   作法：框「後面那一列」li 收 line-height 到 0.95（22.8px→行框比字高 2.8px，多出 1.4px 在上方）
+        ＋ padding-top 0。只影響緊接框之後的第一列，其餘行距不動。 */
+html body .album-card .unit + .entries > li,
+html body .album-card .unit + ul.entries > li,
+html body main.wrap .album-card .unit + .entries > li,
+html body main.wrap .album-card .unit + ul.entries > li,
+html body[data-show] main.wrap .album-card .unit + .entries > li,
+html body[data-show] main.wrap .album-card .unit + ul.entries > li,
+html body[data-show][data-season] main.wrap .album-card .unit + .entries > li,
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li{line-height:0.95 !important;padding-top:0 !important}
+/* 該列裡的連結與標籤也一起收，避免 a 行高又把它頂下去 */
+html body .album-card .unit + ul.entries > li:first-child a,
+html body .album-card .unit + ul.entries > li:first-child .lbl,
+html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child a,
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child a{line-height:0.95 !important}
+
+/* 2026-12-12 17:0x 孝瓏：「Rushing Around 蓋到框緣」——最終版
+   實測：.unit（含 .unit.sm）框底 → 後方文字 line-box 上緣 = **-5px**（文字上行框跑進框內 5px）。
+   ⚠️ 前兩版都改錯目標：真正在框下面的 <li> 是「框的兄弟節點之後那個 li」，不是第一個 li
+      （第一個 li 內的 a 是「片頭曲框自己下面那首」，那個 gap 已是 0，不能再動）。
+   修法：框「之後那一列」（.unit + ul.entries > li，含第 2 列起）line-height 收 0.95 → 行框多出的
+        上方空白由 5.6px 降到 1.4px，文字 ink 回到框外 → 不再蓋線；padding-top 給 1px 防重疊。 */
+html body .album-card ul.entries > li,
+html body main.wrap .album-card ul.entries > li{line-height:1.05 !important}
+html body .album-card ul.entries > li > a,
+html body main.wrap .album-card ul.entries > li > a{line-height:1.05 !important}
+html body .album-card .unit + ul.entries > li,
+html body .album-card .unit + .entries > li,
+html body main.wrap .album-card .unit + ul.entries > li,
+html body main.wrap .album-card .unit + .entries > li,
+html body[data-show] main.wrap .album-card .unit + ul.entries > li,
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li{padding-top:1px !important}
+
+/* 2026-12-12 17:1x 孝瓏：「Rushing Around 蓋到框緣」——決定版
+   實測（Chromium）：框是 .album-card 的直接子元素，框之後是 <ul class="entries">（UL line-height 25.6px），
+   框底 → 第一行文字 ink 上緣 = **-5px**（文字跑進框內 5px，看起來壓到框線）。
+   原因：UL 行高 25.6 比字高 16px 多 9.6px，約 4.8px 落在文字上方。
+   修法：緊接框之後的 UL 本身行高收 1.05（16.8px，多出 0.8px 在上方）→ 文字 ink 回到框外約 4px，
+         比片頭曲那條的 1.5px 稍寬一點，不會顯得貼死。只動「框 → 清單」這一種銜接。 */
+html body .album-card > .unit + ul.entries,
+html body .album-card > .unit + .entries,
+html body main.wrap .album-card > .unit + ul.entries,
+html body main.wrap .album-card > .unit + .entries,
+html body[data-show] main.wrap .album-card > .unit + ul.entries,
+html body[data-show][data-season] main.wrap .album-card > .unit + ul.entries{line-height:1.05 !important}
+
+/* 2026-12-12 17:2x 孝瓏：「Rushing Around 蓋到框緣」——真正的原因找到了
+   實測（Chromium 量 box 幾何）：
+     框（.unit.sm）border-bottom → 下一列 <a> 的 **box top = 927.94**，而框底 = 927.94 → 幾何 gap = 0，
+     但 <a> 是 inline，實測 offsetHeight/rect height = **24px**（字級 16px）→ 行框多出的 8px
+     一半（4px）落在文字上方 → 綠色文字的 ink 直接壓到框線下緣。
+   根因：`.entries li{line-height:1.9}`（16×1.9=30.4）。前面幾版改的 UL/li 行高都被這條蓋掉。
+   修法：框「之後那一個清單」的第一列 li 與其 a，行高收到 1.05；只動「緊接框的第一列」，
+         其他列仍維持 1.9 的一致行距（孝瓏 11/15 定的規格不變）。 */
+html body .album-card > .unit + ul.entries > li:first-child,
+html body .album-card > .unit + .entries > li:first-child,
+html body main.wrap .album-card > .unit + ul.entries > li:first-child,
+html body main.wrap .album-card > .unit + .entries > li:first-child,
+html body[data-show] main.wrap .album-card > .unit + ul.entries > li:first-child,
+html body[data-show][data-season] main.wrap .album-card > .unit + ul.entries > li:first-child,
+html body .album-card ul.entries > li:first-child:has(~ .blankline),
+html body[data-show] main.wrap .album-card ul.entries > li:first-child:has(~ .blankline){line-height:1.05 !important;padding-top:0 !important}
+html body .album-card > .unit + ul.entries > li:first-child > a,
+html body .album-card > .unit + .entries > li:first-child > a,
+html body main.wrap .album-card > .unit + ul.entries > li:first-child > a,
+html body[data-show] main.wrap .album-card > .unit + ul.entries > li:first-child > a,
+html body[data-show][data-season] main.wrap .album-card > .unit + ul.entries > li:first-child > a,
+html body .album-card ul.entries > li:first-child:has(~ .blankline) > a{line-height:1.05 !important;display:inline-block !important;vertical-align:top !important}
