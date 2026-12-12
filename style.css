@@ -3141,14 +3141,14 @@ html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:
 html body .album-card .unit + ul.entries > li:first-child,
 html body .album-card .unit + .entries > li:first-child,
 html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child,
-html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:0 !important;margin-top:0 !important;line-height:1.7 !important;overflow:visible !important;height:auto !important}
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:0 !important;margin-top:0 !important;line-height:0.9 !important;overflow:visible !important;height:auto !important}
 html body .album-card .unit + ul.entries > li:first-child .lbl,
 html body .album-card .unit + .entries > li:first-child .lbl{line-height:1.2 !important;margin-top:0 !important;padding-top:0 !important}
 /* 框下第一首：文字行框上緣貼齊框底（line-height 收 1.1，不再有 5px 行距空隙） */
 html body .album-card .unit + ul.entries > li:first-child,
 html body .album-card .unit + .entries > li:first-child,
 html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child,
-html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:1px !important;line-height:1.1 !important}
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:0 !important;margin-top:0 !important;line-height:0.9 !important}
 html body .unit + .entries, html body[data-show] .album-card .unit + .entries, html body .album-card .unit + .entries{margin-top:0 !important}
 
 /* 2026-12-12 15:2x 孝瓏第二次反映「框裡的字還是沒取消粗體」：
@@ -3174,3 +3174,12 @@ html body .album-card .unit .zy,
 html body .album-card .unit .hb,
 html body .album-card .unit .hx,
 html body .album-card .unit span{font-weight:400 !important;font-synthesis-weight:none !important}
+
+/* 2026-12-12 16:2x 孝瓏：「框與下面文字又沒貼齊」→ 量到仍有 4.5px 白縫（li 行框比字高、a 行高 17.6 > 字高 16）
+   框下第一首的 a／.lbl 行高同步收 0.95，讓文字 ink 上緣真的貼住框線。放檔案最末確保勝出。 */
+html body .album-card .unit + ul.entries > li:first-child a,
+html body .album-card .unit + ul.entries > li:first-child .lbl,
+html body .album-card .unit + .entries > li:first-child a,
+html body .album-card .unit + .entries > li:first-child .lbl,
+html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child a,
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child a{line-height:0.95 !important}
