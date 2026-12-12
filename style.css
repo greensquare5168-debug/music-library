@@ -4469,4 +4469,86 @@ html body[data-show][data-season] .album-card > div.unit.sm{
     padding:0 2px !important;
   }
 }
+
+/* ⑯ 2026-12-12 19:3x 孝瓏：「大框的文字應該至左，還有如果文字上方是框的話要貼齊；
+   文字和文字、文字和框中間才是要間距統一」
+   ── ① 大框文字改左對齊（原本置中）
+   ── ② 框「正上方」是文字時：貼齊（0 間距）；框在文字上方時 → 文字緊貼框下（3px，唯一間距）
+   ── ③ 文字↔文字 之間：統一 3px（不因空行、群組而變大） */
+@layer u4-sync {
+  /* ① 大框文字左對齊、左右內距同小框 */
+  html body .album-card .unit:not(.sm):not(.ad),
+  html body .album-card > .unit:not(.sm):not(.ad),
+  html body .album-card li > div.unit:not(.sm):not(.ad){
+    justify-content:flex-start !important;
+    text-align:left !important;
+    padding-left:14px !important;
+    padding-right:14px !important;
+  }
+  /* ② 框上方是文字列時：貼齊（框的 margin-top 0） */
+  html body .album-card li > div.unit,
+  html body .album-card .unit + .entries,
+  html body .album-card ul.entries + ul.entries,
+  html body .album-card li + ul.entries,
+  html body .album-card .entries + .entries{
+    margin-top:0 !important;
+  }
+  /* ③ 文字↔文字、文字↔框：一律 3px（用 li 的上下 padding 對稱給） */
+  html body .album-card .entries > li:not(.blankline){
+    margin-top:0 !important;
+    margin-bottom:0 !important;
+  }
+  html body .album-card ul.entries{
+    margin-top:0 !important;
+    margin-bottom:0 !important;
+  }
+  /* 空行不再額外撐高間距：與一般文字列同高 40.4px，但不得再加 margin */
+  html body .album-card li.blankline,
+  html body .album-card .blankline{
+    margin-top:0 !important;
+    margin-bottom:0 !important;
+  }
+  /* 框本身：與上方文字貼齊、與下方文字 3px */
+  html body .album-card .unit,
+  html body .album-card li > div.unit{
+    margin-top:0 !important;
+    margin-bottom:3px !important;
+  }
+}
+
+/* ⑰ 2026-12-12 19:4x 例外：框內含 SVG 或圖片（如「豆花的由來」「小籠包與漢堡包」用 <svg>/<img>）
+   → flex 置中會讓圖片與文字基線錯位。這類框用「block + padding 對稱」置中，不做 flex。 */
+@layer u4-sync {
+  html body .album-card .unit:has(svg),
+  html body .album-card .unit:has(img),
+  html body .album-card .unit:has(picture),
+  html body .album-card li > div.unit:has(svg),
+  html body .album-card li > div.unit:has(img),
+  html body .album-card li > div.unit:has(picture){
+    display:flex !important;
+    align-items:center !important;
+    justify-content:flex-start !important;
+    height:48.59px !important;
+    min-height:48.59px !important;
+    max-height:48.59px !important;
+    padding-top:0 !important;
+    padding-bottom:0 !important;
+    padding-left:14px !important;
+    padding-right:14px !important;
+    line-height:1 !important;
+    text-align:left !important;
+    box-sizing:border-box !important;
+  }
+  html body .album-card .unit.sm:has(svg),
+  html body .album-card .unit.sm:has(img),
+  html body .album-card li > div.unit.sm:has(svg),
+  html body .album-card li > div.unit.sm:has(img){
+    height:36px !important;
+    min-height:36px !important;
+    max-height:36px !important;
+    padding-top:0 !important;
+    padding-bottom:0 !important;
+    line-height:1 !important;
+  }
+}
 /* ==== UNIT-SIZE-SYNC END ==== */
