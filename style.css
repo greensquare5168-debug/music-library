@@ -3819,3 +3819,128 @@ html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.un
   width:auto !important;
   display:block !important;
 }
+
+/* 2026-12-12 23:0x 孝瓏：「片頭曲和片尾曲的框高度應該是小框的高度才對」
+   → 之前把片頭/片尾內距加大成 8px（高度 44）是錯的，要回到小框（.sm）原生高度 36px。
+   只撤銷「內距」，寬度對齊與 3px 間距保留。 */
+html body .album-card ul.entries > li > div.unit[data-label="片頭曲"],
+html body .album-card ul > li > div.unit[data-label="片頭曲"],
+html body main.wrap .album-card ul > li > div.unit[data-label="片頭曲"],
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit[data-label="片頭曲"],
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit[data-label="片頭曲"],
+html body .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body .album-card ul > li > div.unit[data-label="片尾曲"],
+html body main.wrap .album-card ul > li > div.unit[data-label="片尾曲"],
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body .album-card li.r-intro > div.unit,
+html body .album-card li.r-outro > div.unit,
+html body[data-show][data-season] main.wrap .album-card li.r-intro > div.unit,
+html body[data-show][data-season] main.wrap .album-card li.r-outro > div.unit{
+  padding-top:4px !important;
+  padding-bottom:4px !important;
+  font-size:16px !important;
+  line-height:22.4px !important;
+  margin-bottom:3px !important;
+  margin-left:-2px !important;
+  margin-right:-2px !important;
+  width:auto !important;
+  display:block !important;
+  box-sizing:border-box !important;
+}
+
+/* 2026-12-12 23:1x 片尾曲在某些頁面落在 r-outro 之外的 li（34px）→ 一律補到小框 36px。
+   用 li 裡的實際結構（不只 r-outro）鎖定，確保任何位置的片頭/片尾都是小框高度。 */
+html body .album-card li > div.unit[data-label="片頭曲"],
+html body .album-card li > div.unit[data-label="片尾曲"],
+html body main.wrap .album-card li > div.unit[data-label="片頭曲"],
+html body main.wrap .album-card li > div.unit[data-label="片尾曲"],
+html body[data-show] main.wrap .album-card li > div.unit[data-label="片頭曲"],
+html body[data-show] main.wrap .album-card li > div.unit[data-label="片尾曲"]{
+  padding-top:5px !important;
+  padding-bottom:5px !important;
+  font-size:16px !important;
+  line-height:22.4px !important;
+  margin-bottom:3px !important;
+  margin-left:-2px !important;
+  margin-right:-2px !important;
+  width:auto !important;
+  display:block !important;
+  box-sizing:border-box !important;
+}
+
+/* 2026-12-12 23:2x 片尾曲框實測 34px（小框 36px）：差 2px 來自 li.r-outro 內的框被套到
+   `padding:4px 14px` 但字級行高不同。直接鎖死高度＝小框 36px（28 內容高 + 8 內距），
+   用 min-height 保證不受字級/行高影響。 */
+html body .album-card li > div.unit[data-label="片頭曲"],
+html body .album-card li > div.unit[data-label="片尾曲"],
+html body main.wrap .album-card li > div.unit[data-label="片頭曲"],
+html body main.wrap .album-card li > div.unit[data-label="片尾曲"],
+html body[data-show] main.wrap .album-card li > div.unit[data-label="片頭曲"],
+html body[data-show] main.wrap .album-card li > div.unit[data-label="片尾曲"],
+html body[data-show][data-season] main.wrap .album-card li > div.unit[data-label="片頭曲"],
+html body[data-show][data-season] main.wrap .album-card li > div.unit[data-label="片尾曲"]{
+  min-height:36px !important;
+  height:36px !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+}
+
+/* 2026-12-12 23:3x 重要釐清：多數頁面「片頭曲／片尾曲」框的 data-label 是「開場／回顧」（片頭曲／片尾曲
+   只是顯示文字或 class），所以用 data-label 抓不到。孝瓏要的是「片頭曲和片尾曲的框高度＝小框高度」。
+   → 改用結構判定：li.r-intro / li.r-outro 內的框（不論 label 叫什麼）一律小框高度 36px。 */
+html body .album-card li.r-intro > div.unit,
+html body .album-card li.r-outro > div.unit,
+html body main.wrap .album-card li.r-intro > div.unit,
+html body main.wrap .album-card li.r-outro > div.unit,
+html body[data-show] main.wrap .album-card li.r-intro > div.unit,
+html body[data-show] main.wrap .album-card li.r-outro > div.unit,
+html body[data-show][data-season] main.wrap .album-card li.r-intro > div.unit,
+html body[data-show][data-season] main.wrap .album-card li.r-outro > div.unit{
+  min-height:36px !important;
+  height:36px !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  font-size:16px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+  width:auto !important;
+  box-sizing:border-box !important;
+}
+
+/* 2026-12-12 23:4x 最後收斂：把先前「片尾曲 8px 內距」等舊追加全部覆蓋，
+   片頭曲／片尾曲框一律 36px 高（flex 置中）、與小框同高；間距 3px。
+   用 :where 提升不了特異度，改用「元素層級 + 最末順序 + !important」三重鎖。 */
+html body .album-card li.r-intro > div.unit,
+html body .album-card li.r-outro > div.unit,
+html body .album-card ul > li.r-intro > div.unit,
+html body .album-card ul > li.r-outro > div.unit,
+html body .album-card .entries li.r-intro > div.unit,
+html body .album-card .entries li.r-outro > div.unit,
+html body main.wrap .album-card li.r-intro > div.unit,
+html body main.wrap .album-card li.r-outro > div.unit,
+html body[data-show] main.wrap .album-card .entries li.r-intro > div.unit,
+html body[data-show] main.wrap .album-card .entries li.r-outro > div.unit,
+html body[data-show][data-season] main.wrap .album-card .entries li.r-intro > div.unit,
+html body[data-show][data-season] main.wrap .album-card .entries li.r-outro > div.unit,
+html body[data-show][data-season] main.wrap .album-card ul > li.r-intro > div.unit,
+html body[data-show][data-season] main.wrap .album-card ul > li.r-outro > div.unit{
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  line-height:36px !important;
+  font-size:16px !important;
+  display:block !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+  width:auto !important;
+  box-sizing:border-box !important;
+}
