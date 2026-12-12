@@ -3141,10 +3141,7 @@ html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:
 html body .album-card .unit + ul.entries > li:first-child,
 html body .album-card .unit + .entries > li:first-child,
 html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child,
-html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{overflow:visible !important;height:auto !important;display:block !important}
-html body .album-card .unit + ul.entries > li:first-child a,
-html body .album-card .unit + .entries > li:first-child a,
-html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child a{display:block !important;line-height:1.15 !important}
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:7px !important;margin-top:0 !important;line-height:1.7 !important;overflow:visible !important;height:auto !important}
 html body .album-card .unit + ul.entries > li:first-child .lbl,
 html body .album-card .unit + .entries > li:first-child .lbl{line-height:1.2 !important;margin-top:0 !important;padding-top:0 !important}
 html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:0 !important;margin-top:0 !important;line-height:1.2 !important}
