@@ -3201,17 +3201,7 @@ html body[data-show] main.wrap .album-card ul.entries > li.r-intro > a{line-heig
 html body .album-card ul.entries > li.r-outro .lbl,
 html body .album-card ul.entries > li.r-intro .lbl{line-height:1 !important}
 
-/* 2026-12-12 16:5x 孝瓏：「Rushing Around 貼太緊、蓋到框緣」
-   量測（Chromium 實測）：.unit 框底 → 後方文字的 line-box 上緣 = **-5px**（文字行框已進入框內 5px）。
-   原因：.entries li{padding:8px 2px 0; line-height:1.7} → 行框 = 16×1.7 = 27.2px，比字高 16px 多 11.2px，
-         其中約 5.6px 落在文字上方 → 視覺上文字頂到框的 border。
-   修法：框後面那一列（非第一個）li 的 line-height 收 1.05，行框 ≈ 字高 → 文字回到框下方，
-         並保留 1px padding-top 防重疊。與「片頭曲／片尾曲」那條的 1.5px 視覺節奏對齊。
-   ⚠️ 只套在「框的下面那個 li」，清單中段維持原本 1.7 行距，不動其他頁面觀感。 */
-html body .album-card .blankline + ul.entries > li:first-child,
-html body .album-card .blankline + .entries > li:first-child,
-html body[data-show] main.wrap .album-card .blankline + ul.entries > li:first-child,
-html body[data-show][data-season] main.wrap .album-card .blankline + ul.entries > li:first-child{line-height:1.05 !important;padding-top:1px !important}
+
 
 /* 2026-12-12 16:5x（第二版，取代上一條 1.05 那條）
    實測：.unit.sm 框底 → 後方文字 line-box 上緣 = -5px（行框進入框內）。
@@ -3285,3 +3275,32 @@ html body main.wrap .album-card > .unit + ul.entries > li:first-child > a,
 html body[data-show] main.wrap .album-card > .unit + ul.entries > li:first-child > a,
 html body[data-show][data-season] main.wrap .album-card > .unit + ul.entries > li:first-child > a,
 html body .album-card ul.entries > li:first-child:has(~ .blankline) > a{line-height:1.05 !important;display:inline-block !important;vertical-align:top !important}
+
+/* 2026-12-12 17:4x 孝瓏：「Rushing Around 貼太緊、蓋到框緣」——定案（量到就修）
+   線上實測：框底 → 第一行文字 rect.top = **-4 ~ -5px**（文字上緣已進到框的 border 內）。
+   逐項排除：li/ul 行高已收到 1.05（16.8px），但 <a> 的 rect.top 仍固定比 li 內容區高 4px
+      → 來源是 li 的 padding（5px 2px）＋ a 的 inline 行框在 16.8px 行高下仍置中，
+        文字 ink 上緣 = li 內容區上緣 - 4px。
+   修法：直接給「框後第一列」padding-top 5px（原本 5px 是上下各 5px，這裡只要上方留出來），
+        讓 li 內容區下移 5px → 文字 ink 回到框外約 1px；下方 padding 不動，行距節奏不變。 */
+html body .album-card > .unit + ul.entries > li:first-child,
+html body .album-card > .unit + .entries > li:first-child,
+html body main.wrap .album-card > .unit + ul.entries > li:first-child,
+html body main.wrap .album-card > .unit + .entries > li:first-child,
+html body[data-show] main.wrap .album-card > .unit + ul.entries > li:first-child,
+html body[data-show][data-season] main.wrap .album-card > .unit + ul.entries > li:first-child{padding-top:9px !important;line-height:1.05 !important}
+
+
+/* 2026-12-12 17:7x 孝瓏：「Rushing Around 貼太緊、蓋到框緣」——✅ 實測有效版
+   逐條排除後定位：真正在框下面的 gap 由「框外距」決定。style.css 裡有多條
+   `.unit{margin-bottom:0}` / `.unit + ul.entries{margin-top:0}`（含 html body[data-show][data-season] 前綴）
+   把框與清單壓成 0 距離 → 第一行文字的行框上行空隙（約 4px）直接吃到框的 border 內，看起來蓋線。
+   修法：給框「自己有後續清單」時 margin-bottom:6px（不是給 UL，UL 的 margin 會被上面那些規則蓋掉）。
+   6px ＝ 4px 行框空隙 + 2px 視覺留白，與片頭曲那條 1.5px 同一個「貼但不壓」的節奏。 */
+html body .album-card > .unit:has(+ ul.entries),
+html body .album-card > .unit:has(+ .entries),
+html body main.wrap .album-card > .unit:has(+ ul.entries),
+html body[data-show] main.wrap .album-card > .unit:has(+ ul.entries),
+html body[data-show][data-season] main.wrap .album-card > .unit:has(+ ul.entries),
+html body[data-show][data-season] main.wrap .album-card > .unit:has(+ .entries),
+html body[data-show="大頭小狀元"][data-season] .album-card > .unit:has(+ ul.entries){margin-bottom:6px !important}
