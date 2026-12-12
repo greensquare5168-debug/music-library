@@ -4551,4 +4551,79 @@ html body[data-show][data-season] .album-card > div.unit.sm{
     line-height:1 !important;
   }
 }
+
+/* ⑱ 2026-12-12 19:0x 孝瓏：「曲目-作者的反白 和 括號文字的反白 不一樣高，應該一樣高」
+   根因：全站只有「框下第一列」有 `line-height:1.7`（27.2px），其餘列被壓成 24px →
+   同一行內 `a`（曲目-作者）與 `span.lbl`（括號）若行高不同，選取反白就會出現「一塊高、一塊矮」。
+   → 一律統一：清單內每列 li、li 內所有 a/span 的 line-height 都固定 27.2px（=16px × 1.7），
+     字級 16px 不變。這樣任何一列全選時，藍底都是同一條 27.2px 高的帶狀。 */
+@layer u4-sync {
+  html body .album-card .entries > li,
+  html body .album-card ul.entries > li{
+    line-height:27.2px !important;
+  }
+  html body .album-card .entries > li > *,
+  html body .album-card ul.entries > li > *,
+  html body .album-card .entries > li a,
+  html body .album-card .entries > li span,
+  html body .album-card .entries > li .lbl,
+  html body .album-card .entries > li .same,
+  html body .album-card .entries > li .rnsub{
+    line-height:27.2px !important;
+    font-size:16px !important;
+    vertical-align:baseline !important;
+  }
+  /* 空行不得撐高反白帶 */
+  html body .album-card .entries > li.blankline,
+  html body .album-card ul.entries > li.blankline{
+    line-height:40.4px !important;
+  }
+}
+
+/* ⑲ 2026-12-12 19:1x 覆蓋順序修正：⑮ 的 `li > *` 把 line-height 設成 24px，且寫在 ⑱ 之後 → 蓋掉 27.2px。
+   → 這裡以「更長選擇器 + 最末」重下一次（同屬 @layer u4-sync，後寫者勝）。 */
+@layer u4-sync {
+  html body .album-card .entries > li a,
+  html body .album-card .entries > li span,
+  html body .album-card .entries > li a.same,
+  html body .album-card .entries > li span.lbl,
+  html body .album-card .entries > li span.rnsub,
+  html body .album-card ul.entries > li a,
+  html body .album-card ul.entries > li span,
+  html body .album-card ul.entries > li span.lbl,
+  html body .album-card li > a,
+  html body .album-card li > span{
+    line-height:27.2px !important;
+    font-size:16px !important;
+    display:inline !important;
+    vertical-align:baseline !important;
+  }
+}
+
+/* ⑳ 2026-12-12 19:2x 最終鎖定（孝瓏：反白必須等高）
+   診斷結論：`a` 被別的規則設成 display:block（祖先 .r-intro 等殘留），其 line box 高 27.2px，
+   但 Range 量到的文字 rect 只有 24px（＝字型本身高度），而 `.lbl` 在某些頁不同 → 選取時一高一矮。
+   唯一保證「反白等高」的寫法：**li 內所有行內元素的行高與字級完全一致，且不吃 vertical-align 差異**。
+   → 這裡用 inline（不是 inline-block/block），line-height 27.2px、font-size 16px，並把 rnsub 例外排除。 */
+@layer u4-sync {
+  html body .album-card li > a,
+  html body .album-card li > span,
+  html body .album-card li > a.lnk,
+  html body .album-card li > span.lbl,
+  html body .album-card li > a.same,
+  html body .album-card li > span.muted{
+    display:inline !important;
+    line-height:27.2px !important;
+    font-size:16px !important;
+    vertical-align:baseline !important;
+    margin-top:0 !important;
+    margin-bottom:0 !important;
+    padding-top:0 !important;
+    padding-bottom:0 !important;
+  }
+  /* li 本體：行高固定 27.2px，讓整列的反白帶高度一致 */
+  html body .album-card .entries > li:not(.blankline):not(.r-intro):not(.r-outro){
+    line-height:27.2px !important;
+  }
+}
 /* ==== UNIT-SIZE-SYNC END ==== */
