@@ -46,10 +46,19 @@ def apply():
     txt = read_css()
     if has_block(txt):
         i = txt.index(MARK_BEGIN)
-        j = txt.index(MARK_END) + len(MARK_END)
+        # 2026-12-12 修正：舊寫法用 index() 找「第一個」END，區塊後面若還殘留舊 END
+        # 會變成每次都多留一個 → 用 rindex 找最後一個，一次清乾淨
+        j = txt.rindex(MARK_END) + len(MARK_END)
         txt = txt[:i] + BLOCK.strip() + txt[j:]
     else:
         txt = txt.rstrip() + "\n\n" + BLOCK
+    # 保險：把區塊後方殘留的重複 END 標記清掉
+    while txt.count(MARK_END) > 1:
+        k = txt.rindex(MARK_END)
+        ls = txt.rindex("\n", 0, k) + 1
+        le = txt.find("\n", k)
+        le = len(txt) if le == -1 else le + 1
+        txt = txt[:ls] + txt[le:]
     CSS.write_text(txt, encoding="utf-8")
     print("✅ style.css 已注入 UNIT-SIZE-SYNC 區塊（大框 1.286cm／小框 36px／間距 3px）")
 
