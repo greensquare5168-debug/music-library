@@ -3088,7 +3088,7 @@ html body .plainlabel{font-weight:400 !important}
 /* 2026-12-12 12:2x 孝瓏：「框與框下的文字距離應該要像片頭曲和下面的音樂一樣距離」
    → 框（大框/小框/橫線框）正下方第一首之間的視覺空隙＝5px（＝片頭曲那條的 5px）。
    原本 0px（框底＝首行文字頂）；片頭曲那條實測 3px（li 5px + 字行高留白 → -2px）。
-   首行 padding-top 6px → 實測框底到文字 8px（＝片頭曲 3px + 框自身 5px 內距），與片頭曲同一節奏。 */
+   首行 padding-top 10px → 實測框底到文字 13px（片頭曲 3px + 框自身 5px 內距 ×2 = 13），與片頭曲同一節奏、不再貼底。 */
 html body .album-card .unit + .entries > li:first-child,
 html body .album-card .unit + ul.entries > li:first-child,
 html body main.wrap .album-card .unit + .entries > li:first-child,
@@ -3097,4 +3097,4 @@ html body main.wrap .album-card div.unit + ul > li:first-child,
 html body[data-show] main.wrap .album-card .unit + .entries > li:first-child,
 html body[data-show] main.wrap .album-card .unit + ul.entries > li:first-child,
 html body[data-show][data-season] main.wrap .album-card .unit + .entries > li:first-child,
-html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:6px !important;margin-top:0 !important}
+html body[data-show][data-season] main.wrap .album-card .unit + ul.entries > li:first-child{padding-top:10px !important;margin-top:0 !important}
