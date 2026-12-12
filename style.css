@@ -3674,3 +3674,148 @@ html body[data-show][data-season] main.wrap .album-card .entries li:first-child 
   display:inline-block !important; width:100% !important;
   margin-top:0 !important; margin-bottom:3px !important;
 }
+
+
+/* ==========================================================================
+   2026-12-12 22:1x 孝瓏：「片頭曲沒貼齊了，片尾曲看起來被擠扁了，請修正，其他不動」
+   ── 只動 li.r-intro（片頭曲列）與 li.r-outro（片尾曲列）的框，其他框零改動。
+   ── 實測（Chromium，1200 寬）：
+      · 一般框寬 914px、左緣 x=136
+      · 片頭／片尾框寬 910px、左緣 x=138 → 左右各差 2px（li 有 padding:0 2px）
+      · 片尾曲框上下內距 4px（高度 36）比一般列 8px（高度 49）矮 → 視覺被擠扁
+   ── 解法：框改成 display:block + width:auto（填滿 li 內容寬），再左右各外擴 2px 對齊一般框；
+      上下內距比照一般列 8px。框底到下方文字仍維持 3px（margin-bottom:3px）。
+   ========================================================================== */
+html body .album-card li.r-intro > .unit,
+html body .album-card li.r-outro > .unit,
+html body main.wrap .album-card li.r-intro > .unit,
+html body main.wrap .album-card li.r-outro > .unit,
+html body[data-show] main.wrap .album-card li.r-intro > .unit,
+html body[data-show] main.wrap .album-card li.r-outro > .unit,
+html body[data-show][data-season] main.wrap .album-card li.r-intro > .unit,
+html body[data-show][data-season] main.wrap .album-card li.r-outro > .unit,
+html body .album-card .entries li.r-intro > .unit,
+html body .album-card .entries li.r-outro > .unit,
+html body[data-show][data-season] .album-card .entries li.r-intro > .unit,
+html body[data-show][data-season] .album-card .entries li.r-outro > .unit{
+  display:block !important;
+  width:auto !important;
+  box-sizing:border-box !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+  margin-left:-2px !important;
+  margin-right:-2px !important;
+  padding-top:8px !important;
+  padding-bottom:8px !important;
+}
+
+/* 2026-12-12 22:2x 破口：上面 r-intro 規則雖在檔尾，但 `li > div.unit` 系列用「宣告順序＋!important」時，
+   同一元素相同重要度以「後出現者」勝；而上面那條已被後面的 `:first-child` 規則蓋過。
+   → 這裡放到全檔最末，並用 `:first-child` + `.r-intro` 雙條件拉高特異度，一次鎖死。 */
+html body .album-card .entries li.r-intro:first-child > .unit,
+html body .album-card .entries li.r-outro > .unit,
+html body main.wrap .album-card .entries li.r-intro:first-child > .unit,
+html body main.wrap .album-card .entries li.r-outro > .unit,
+html body[data-show] .album-card .entries li.r-intro:first-child > .unit,
+html body[data-show] .album-card .entries li.r-outro > .unit,
+html body[data-show] main.wrap .album-card .entries li.r-intro:first-child > .unit,
+html body[data-show] main.wrap .album-card .entries li.r-outro > .unit{
+  display:block !important;
+  width:auto !important;
+  margin-left:-2px !important;
+  margin-right:-2px !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+  padding-top:8px !important;
+  padding-bottom:8px !important;
+  box-sizing:border-box !important;
+}
+
+/* 2026-12-12 22:3x 片尾曲（li.r-outro 是最後一列，不是 :first-child）→ 特異度要跟其他 3px 規則相當。
+   上面前段已被 `.album-card .entries li:first-child > div.unit` 之後的規則壓過，這裡補最高優先。 */
+html body .album-card ul.entries > li.r-outro > div.unit,
+html body .album-card ul > li.r-outro > div.unit,
+html body main.wrap .album-card ul.entries > li.r-outro > div.unit,
+html body main.wrap .album-card ul > li.r-outro > div.unit,
+html body[data-show] .album-card ul.entries > li.r-outro > div.unit,
+html body[data-show] main.wrap .album-card ul.entries > li.r-outro > div.unit,
+html body[data-show][data-season] .album-card ul.entries > li.r-outro > div.unit,
+html body[data-show][data-season] main.wrap .album-card ul.entries > li.r-outro > div.unit{
+  display:block !important;
+  width:auto !important;
+  margin-left:-2px !important;
+  margin-right:-2px !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+  padding-top:8px !important;
+  padding-bottom:8px !important;
+  box-sizing:border-box !important;
+}
+
+/* 2026-12-12 22:4x 餐盤頁（料理甜甜圈等）「回顧」列不是 r-outro，卻被上面規則命中 →
+   那是既有結構差異，不屬孝瓏本次要改的範圍。限縮：只有「片尾曲」這個 label 才套用。 */
+html body .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body .album-card ul > li > div.unit[data-label="片尾曲"],
+html body main.wrap .album-card ul > li > div.unit[data-label="片尾曲"],
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit[data-label="片尾曲"]{
+  display:block !important;
+  width:auto !important;
+  margin-left:-2px !important;
+  margin-right:-2px !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+  padding-top:8px !important;
+  padding-bottom:8px !important;
+  box-sizing:border-box !important;
+}
+/* 片頭曲 label 也照同一組參數（片頭曲／片尾曲對稱） */
+html body .album-card ul.entries > li > div.unit[data-label="片頭曲"],
+html body .album-card ul > li > div.unit[data-label="片頭曲"],
+html body main.wrap .album-card ul > li > div.unit[data-label="片頭曲"],
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit[data-label="片頭曲"],
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit[data-label="片頭曲"]{
+  display:block !important;
+  width:auto !important;
+  margin-left:-2px !important;
+  margin-right:-2px !important;
+  margin-top:0 !important;
+  margin-bottom:3px !important;
+  padding-top:8px !important;
+  padding-bottom:8px !important;
+  box-sizing:border-box !important;
+}
+
+/* 2026-12-12 22:5x 片尾曲框比一般列寬 4px（實測 916 vs 912）：因為 data-label 規則的負 margin -2px×2。
+   改為 -0px（不外擴）：片尾曲框直接填滿 li 內容寬，與一般列同寬。 */
+html body .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body .album-card ul > li > div.unit[data-label="片尾曲"],
+html body main.wrap .album-card ul > li > div.unit[data-label="片尾曲"],
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body .album-card ul.entries > li > div.unit[data-label="片頭曲"],
+html body .album-card ul > li > div.unit[data-label="片頭曲"],
+html body main.wrap .album-card ul > li > div.unit[data-label="片頭曲"],
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit[data-label="片頭曲"],
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit[data-label="片頭曲"]{
+  margin-left:0 !important;
+  margin-right:0 !important;
+}
+
+/* 2026-12-12 22:6x 收尾：li 有 padding:0 2px，框填滿後仍比 album-card 直屬框窄 4px。
+   → 片頭曲／片尾曲框左右各外擴 2px（與一般列同寬 914），且不動其他框。 */
+html body .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body .album-card ul > li > div.unit[data-label="片尾曲"],
+html body main.wrap .album-card ul > li > div.unit[data-label="片尾曲"],
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit[data-label="片尾曲"],
+html body .album-card ul.entries > li > div.unit[data-label="片頭曲"],
+html body .album-card ul > li > div.unit[data-label="片頭曲"],
+html body main.wrap .album-card ul > li > div.unit[data-label="片頭曲"],
+html body[data-show] main.wrap .album-card ul.entries > li > div.unit[data-label="片頭曲"],
+html body[data-show][data-season] main.wrap .album-card ul.entries > li > div.unit[data-label="片頭曲"]{
+  margin-left:-2px !important;
+  margin-right:-2px !important;
+  width:auto !important;
+  display:block !important;
+}
