@@ -3665,10 +3665,10 @@ html body[data-show][data-season] main.wrap .album-card ul > li.r-outro > div.un
    ✔ 空行（選取反白）左緣 = 同一條線
    ※ HTML 每列有 inline style（padding:5px 2px 5px 或 padding-top/bottom），
      inline !important 會贏本表 → 空行規則一律用 `:not(.x) … [style]` 提高優先權硬壓掉
-   ✔ 空行底邊 → 框上緣（border 外緣）= 15px
-   ✔ 框↔框 3px；框↔其下第一列貼齊；文字↔文字 6px padding
+   ✔ 空行底邊 → 框上緣（border 外緣）= 13.4px（＝文字↔文字間距）
+   ✔ 框↔框 3px；框↔其下第一列貼齊；文字↔文字 5.1px padding（ink 間距 12.2→13.4）
    實作：ul.entries 左右 padding 0；li 左右 padding 0；.unit margin 0；
-        空行 padding 上下 5px、左右 0；框前空行 padding-bottom 10px（5+10=15px） */
+        空行 padding 上下 5px、左右 0 */
 
 /* ---- ① 清單與一般列 ---- */
 html body .album-card ul.entries,
@@ -3680,7 +3680,7 @@ html body .album-card .entries{
 html body .album-card ul.entries > li:not(.blankline):not(.r-intro):not(.r-outro),
 html body .album-card .entries > li:not(.blankline):not(.r-intro):not(.r-outro){
   display:block !important;
-  padding:6px 0 !important;
+  padding:5.1px 0 !important;
   margin:0 !important;
   line-height:27.2px !important;
   font-size:16px !important;
@@ -3753,10 +3753,10 @@ html body .album-card .unit:not(.sm):not(.ad){
 }
 html body .album-card .unit:has(svg),
 html body .album-card .unit:has(img){line-height:1 !important}
-/* 框的上外距預設 0（避免全站舊規則打架），只有「空行後接框」才給 15px（見 ⑤） */
+/* 框的上外距預設 0（避免全站舊規則打架），只有「空行後接框」才給 13.4px（見 ⑤） */
 html body .album-card .unit{margin-top:0 !important}
 
-/* ---- ⑤ 框前空行：空行底邊 → 框上緣 = 15px（padding 5+10） ---- */
+/* ---- ⑤ 框前空行：空行底邊 → 框上緣 = 8.4+5 = 13.4px（＝文字↔文字間距） ---- */
 html body .album-card li.blankline:has(+ .unit),
 html body .album-card li.blankline:has(+ div.unit),
 html body .album-card div.blankline:has(+ .unit),
@@ -3776,7 +3776,7 @@ html body[data-show][data-season] main.wrap .album-card .blankline:has(+ .unit),
 html body:not(.x) .album-card ul.entries > li.blankline[style]:has(+ .unit),
 html body:not(.x) .album-card .entries > li.blankline[style]:has(+ .unit),
 html body:not(.x) .album-card .blankline[style]:has(+ .unit){
-  padding-bottom:10px !important;
+  padding-bottom:8.4px !important;
   margin-bottom:0 !important;
 }
 n
@@ -3791,6 +3791,13 @@ html body .album-card li.u4-before-unit{
 }
 html body .album-card .unit + .entries,
 html body .album-card .unit + ul.entries{margin-top:0 !important;padding-top:0 !important}
+/* ⑥b 空行後接「另一組 ul.entries」時也給同樣的 13.4px，否則上下兩段會貼死 */
+html body:not(.x) .album-card .blankline + .entries,
+html body:not(.x) main.wrap .album-card .blankline + .entries,
+html body:not(.x) .album-card .blankline + ul.entries,
+html body:not(.x) main.wrap .album-card .blankline + ul.entries{
+  margin-top:13.4px !important;
+}
 
 /* ---- ⑦ 片頭曲／片尾曲列：框滿寬靠左、高度 36px、文字在框下 ---- */
 html body .album-card ul.entries > li.r-intro,
@@ -3828,7 +3835,7 @@ html body .album-card li.r-outro > div.unit{
   vertical-align:top !important;
 }
 
-/* 空行底邊 → 框上緣（border 外緣）＝ 15px：框自身讓出 15px 上外距，與空行 padding 不重疊計算 */
+/* 空行底邊 → 框上緣（border 外緣）＝ 13.4px：與「文字↔文字」同一個間距（孝瓏 2026-12-12 定案） */
 html body .album-card .blankline + .unit,
 html body .album-card .blankline + div.unit,
 html body .album-card li.blankline + .unit,
@@ -3849,7 +3856,19 @@ html body[data-show][data-season] main.wrap .album-card .entries + .blankline + 
 html body[data-show][data-season] main.wrap .album-card > .blankline + .unit,
 html body:not(.x) .album-card .blankline:has(+ .unit) + .unit,
 html body:not(.x) .album-card .blankline:has(+ div.unit) + div.unit{
-  margin-top:15px !important;
+  margin-top:13.4px !important;
+}
+
+/* ⑥c 空行後接「普通列 li」或「片頭/片尾列」或「廣告區塊」→ 同樣 13.4px（孝瓏定案） */
+html body:not(.x) main.wrap .album-card .blankline + li,
+html body:not(.x) main.wrap .album-card .entries > .blankline + li,
+html body:not(.x) .album-card .entries > .blankline + li,
+html body:not(.x) .album-card .blankline + li,
+html body:not(.x) .album-card .blankline + .r-intro,
+html body:not(.x) .album-card .blankline + .r-outro,
+html body:not(.x) main.wrap .album-card .blankline + .adsec,
+html body:not(.x) .album-card .blankline + .adsec{
+  margin-top:13.4px !important;
 }
 
 /* 片頭／片尾框的第一個框（框直接是 li 的第一個子節點）不需要額外上外距 */
