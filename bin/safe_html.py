@@ -80,11 +80,17 @@ def validate(old_text, new_text, path="?"):
     return (not reasons), reasons
 
 
-def safe_write(path, new_text, dry_run=False, min_ratio=None):
-    """驗證後才原子寫入。驗證失敗 → raise ValueError，原檔不動。"""
-    global MIN_RATIO
+def safe_write(path, new_text, dry_run=False, min_ratio=None, tag_tolerance=None):
+    """驗證後才原子寫入。驗證失敗 → raise ValueError，原檔不動。
+
+    tag_tolerance：明確縮小標籤數容差（只給「本來就該刪掉幾筆 li」的刻意修改用，
+                   例：孝瓏指定刪掉曲目頁一筆錯誤使用紀錄）。預設 None＝用全域 0.98。
+    """
+    global MIN_RATIO, TAG_TOLERANCE
     if min_ratio is not None:
         MIN_RATIO = min_ratio
+    if tag_tolerance is not None:
+        TAG_TOLERANCE = tag_tolerance
     old_text = ""
     if os.path.exists(path):
         with open(path, encoding="utf-8") as fh:
