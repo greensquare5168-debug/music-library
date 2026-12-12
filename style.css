@@ -3756,7 +3756,7 @@ html body .album-card .unit:has(img){line-height:1 !important}
 /* 框的上外距預設 0（避免全站舊規則打架），只有「空行後接框」才給 13.4px（見 ⑤） */
 html body .album-card .unit{margin-top:0 !important}
 
-/* ---- ⑤ 框前空行：空行底邊 → 框上緣 = 8.4+5 = 13.4px（＝文字↔文字間距） ---- */
+/* ---- ⑤ 框前空行：上下內距歸 0 → 空行框高度＝行高 27.2px，空行底→框上緣再由 ⑤b 給 13.4px ---- */
 html body .album-card li.blankline:has(+ .unit),
 html body .album-card li.blankline:has(+ div.unit),
 html body .album-card div.blankline:has(+ .unit),
@@ -3776,7 +3776,7 @@ html body[data-show][data-season] main.wrap .album-card .blankline:has(+ .unit),
 html body:not(.x) .album-card ul.entries > li.blankline[style]:has(+ .unit),
 html body:not(.x) .album-card .entries > li.blankline[style]:has(+ .unit),
 html body:not(.x) .album-card .blankline[style]:has(+ .unit){
-  padding-bottom:8.4px !important;
+  padding-bottom:0 !important;
   margin-bottom:0 !important;
 }
 n
@@ -3863,7 +3863,12 @@ html body:not(.x) .album-card .blankline:has(+ div.unit) + div.unit{
 html body:not(.x) main.wrap .album-card .blankline + li,
 html body:not(.x) main.wrap .album-card .entries > .blankline + li,
 html body:not(.x) .album-card .entries > .blankline + li,
+html body:not(.x) main.wrap .album-card ul.entries > li.blankline + li,
+html body:not(.x) .album-card ul.entries > li.blankline + li,
+html body:not(.x) main.wrap .album-card > .entries > li.blankline + li,
 html body:not(.x) .album-card .blankline + li,
+html body:not(.x) main.wrap .album-card .blankline + .r-intro,
+html body:not(.x) main.wrap .album-card .blankline + .r-outro,
 html body:not(.x) .album-card .blankline + .r-intro,
 html body:not(.x) .album-card .blankline + .r-outro,
 html body:not(.x) main.wrap .album-card .blankline + .adsec,
