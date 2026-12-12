@@ -34,7 +34,8 @@ if [ "$SYNC_RC" != "0" ]; then
 fi
 
 echo "④c 名稱同步（頁面改名 → 曲目頁使用作品連結文字跟著更新；2026-12-11 孝瓏要求）…"
-python3 bin/sync_names.py --apply | head -3
+python3 bin/sync_names.py --apply
+python3 bin/sync_track_layout.py --apply | head -3
 
 echo "⑤ 連結健檢…"
 OUT=$(python3 bin/linkcheck_site.py | head -1)
